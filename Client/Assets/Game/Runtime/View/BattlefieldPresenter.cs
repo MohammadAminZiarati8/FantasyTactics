@@ -19,10 +19,15 @@ namespace Game.View
         [SerializeField] private Mesh tree, log, tall, low;
 
         [SerializeField] private CombatantPresentation combatants = new();
+        [SerializeField] private BattleCameraSettings cameraSettings = new();
+        private string active;
         private GameObject layout;
         private Mesh floor;
+        private MeshFilter selection;
         public BattlefieldGrid Grid { get; private set; }
         public BattlefieldView Field { get; private set; }
+        public BattleCamera CameraRig { get; private set; }
+        internal CellPosition? SelectedCell { get; private set; }
 
         public void Show(BattlefieldView field, Camera camera, IReadOnlyDictionary<string, Mesh> models,
             string activeId = null)
@@ -43,8 +48,8 @@ namespace Game.View
                 terrain.transform.SetParent(layout.transform, false);
                 Build(field, terrain);
                 combatants.Build(layout.transform, field, Grid, models, SurfaceHeights);
+                CameraRig = new BattleCamera(camera, Grid, layout.GetComponentsInChildren<MeshRenderer>(), cameraSettings);
                 SetHighlights(activeId);
-                Frame(camera);
                 Field = field;
             }
             catch
@@ -54,8 +59,53 @@ namespace Game.View
             }
         }
 
-        public void SetHighlights(string activeId, string inspectedId = null) =>
+        public void SetHighlights(string activeId, string inspectedId = null)
+        {
             combatants.SetHighlights(activeId, inspectedId);
+            if (activeId != null && activeId != active)
+                CameraRig.Focus(combatants.BoundsOf(activeId), true);
+            active = activeId;
+        }
+
+        public void FocusOn(string id) => CameraRig.Focus(combatants.BoundsOf(id), false);
+
+        // A view-only cursor. Picking a cell makes no claim about legal moves or targets.
+        internal void MarkCell(CellPosition position)
+        {
+            if (!selection)
+            {
+                var cursor = new GameObject("Selected Cell");
+                cursor.transform.SetParent(layout.transform, false);
+                cursor.transform.localScale = Vector3.one * cellSize;
+                selection = cursor.AddComponent<MeshFilter>();
+                var mesh = new Mesh { name = "Cell corners" };
+                var vertices = new List<Vector3>();
+                var indices = new List<int>();
+                var uv = new List<Vector2>();
+                for (int i = 0; i < 4; i++)
+                {
+                    var turn = Quaternion.Euler(0, i * 90, 0);
+                    int start = vertices.Count;
+                    foreach (var point in new Vector2[] { new(-.48f, .22f), new(-.48f, .48f), new(-.22f, .48f),
+                        new(-.22f, .43f), new(-.43f, .43f), new(-.43f, .22f) })
+                    {
+                        vertices.Add(turn * new Vector3(point.x, 0, point.y));
+                        uv.Add(Vector2.right);
+                    }
+                    foreach (int index in new[] { 0, 1, 4, 0, 4, 5, 1, 2, 3, 1, 3, 4 }) indices.Add(start + index);
+                }
+                mesh.SetVertices(vertices);
+                mesh.SetUVs(0, uv);
+                mesh.SetTriangles(indices, 0);
+                selection.sharedMesh = mesh;
+                var renderer = cursor.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = combatants.MarkerMaterial;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            float height = SurfaceHeights(Field.CellAt(position)).Marker;
+            selection.transform.localPosition = Grid.LocalCentre(position, height * cellSize);
+            SelectedCell = position;
+        }
 
         private void Build(BattlefieldView field, GameObject terrain)
         {
@@ -143,30 +193,11 @@ namespace Game.View
             }
         }
 
-        // Fit the projected bounds once, including raised features at the north edge.
-        private void Frame(Camera camera)
-        {
-            var eye = camera.transform;
-            var bounds = new Bounds(eye.InverseTransformPoint(transform.position), Vector3.zero);
-            foreach (var renderer in layout.GetComponentsInChildren<MeshRenderer>())
-            {
-                var box = renderer.bounds;
-                for (int i = 0; i < 8; ++i)
-                {
-                    var corner = new Vector3((i & 1) == 0 ? box.min.x : box.max.x,
-                        (i & 2) == 0 ? box.min.y : box.max.y, (i & 4) == 0 ? box.min.z : box.max.z);
-                    bounds.Encapsulate(eye.InverseTransformPoint(corner));
-                }
-            }
-            camera.orthographic = true;
-            camera.orthographicSize = 1.1f * Mathf.Max(bounds.extents.y, bounds.extents.x / camera.aspect);
-            float distance = bounds.extents.z + camera.nearClipPlane + cellSize;
-            eye.position = eye.TransformPoint(bounds.center) - eye.forward * distance;
-            camera.farClipPlane = distance + bounds.extents.z + cellSize;
-        }
-
         public void Clear()
         {
+            if (selection) Release(selection.sharedMesh);
+            selection = null;
+            SelectedCell = null;
             if (layout)
             {
                 layout.SetActive(false);
@@ -178,6 +209,8 @@ namespace Game.View
             floor = null;
             Field = null;
             Grid = null;
+            CameraRig = null;
+            active = null;
         }
 
         internal static void Release(UnityEngine.Object item)

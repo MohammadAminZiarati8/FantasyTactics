@@ -16,14 +16,14 @@ class SelectionTests(unittest.TestCase):
     def test_routes(self):
         for path, expected in {
             runner.RULES + "Board/Movement.cs": {"Movement"},
-            runner.RULES + "Board/Battlefield.cs": {"Board", "App", "ContentLoad", "GridView"},
-            runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App", "ContentLoad", "GridView"},
-            runner.RULES + "Combat/Vitals.cs": {"Combat", "App", "ContentLoad", "GridView"},
+            runner.RULES + "Board/Battlefield.cs": {"Board", "App", "ContentLoad", "GridView", "BattleInput"},
+            runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App", "ContentLoad", "GridView", "BattleInput"},
+            runner.RULES + "Combat/Vitals.cs": {"Combat", "App", "ContentLoad", "GridView", "BattleInput"},
             runner.TESTS + "CombatTests.cs": {"Combat"},
             runner.TESTS + "BattleSetupTests.cs": {"Board"},
             runner.TESTS + "BattleSetupTests.cs.meta": {"Board"},
             runner.TESTS + "CampaignTests.cs": {"Campaign"},
-            "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad", "GridView"},
+            "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad", "GridView", "BattleInput"},
             "Content/Account-Progression.json": {"progression"},
             "Prototypes/Campaign/Campaign-Map-FA.html": {"fields"},
             "Docs/GDD-FA.md": set(),
@@ -31,10 +31,10 @@ class SelectionTests(unittest.TestCase):
             runner.APP + "Board/Removed.cs.meta": {"App"},
             runner.APP_TESTS + "BattlefieldReaderTests.cs": {"App"},
             runner.APP_TESTS.rstrip("/") + ".meta": {"App"},
-            runner.APP + "Game.App.asmdef.meta": {"App", "selector", "ContentLoad", "GridView"},
-            runner.APP + "BattlefieldDefinition.cs": {"App", "ContentLoad", "GridView"},
-            runner.APP + "BattlefieldReader.cs.meta": {"App", "ContentLoad", "GridView"},
-            runner.APP + "BattlefieldView.cs": {"App", "ContentLoad", "GridView"},
+            runner.APP + "Game.App.asmdef.meta": {"App", "selector", "ContentLoad", "GridView", "BattleInput"},
+            runner.APP + "BattlefieldDefinition.cs": {"App", "ContentLoad", "GridView", "BattleInput"},
+            runner.APP + "BattlefieldReader.cs.meta": {"App", "ContentLoad", "GridView", "BattleInput"},
+            runner.APP + "BattlefieldView.cs": {"App", "ContentLoad", "GridView", "BattleInput"},
             runner.APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
             runner.APP_PROJECT: {"App", "selector"},
             "DotNet/App/Game.App.csproj": {"App", "selector"},
@@ -72,9 +72,9 @@ class SelectionTests(unittest.TestCase):
                     self.assertIn("RunConfiguration.TreatNoTestsAsError=true", cmd)
 
     def test_board_includes_movement_and_campaign(self):
-        self.assertEqual({"Board", "App", "fields", "progression", "ContentLoad", "GridView"}, runner.select([
+        self.assertEqual({"Board", "App", "fields", "progression", "ContentLoad", "GridView", "BattleInput"}, runner.select([
             runner.RULES + "Board/Battlefield.cs", "Content/Campaign-Fields.json"]))
-        self.assertEqual({"Board", "Combat", "App", "ContentLoad", "GridView"}, runner.select([
+        self.assertEqual({"Board", "Combat", "App", "ContentLoad", "GridView", "BattleInput"}, runner.select([
             runner.TESTS + "BattleSetupTests.cs", runner.RULES + "Board/Movement.cs",
             runner.RULES + "Combat/Vitals.cs", runner.TESTS + "CampaignTests.cs"]))
 
@@ -92,10 +92,10 @@ class SelectionTests(unittest.TestCase):
                     checks = runner.select([path])
                     expected = {"selector", "ContentLoad"}
                     if folder in (runner.ADAPTERS, runner.BOOTSTRAP):
-                        expected.add("GridView")
+                        expected.update({"GridView", "BattleInput"})
                     self.assertEqual(expected, checks)
                     self.assertEqual(["Tools/test_selection.py"], [c[-1] for c in runner.commands(checks)])
-        self.assertEqual([], list(runner.commands({"ContentLoad", "GridView"})))
+        self.assertEqual([], list(runner.commands({"ContentLoad", "GridView", "BattleInput"})))
 
     def test_grid_assets_sources_and_metadata_select_only_view_and_dependency_checks(self):
         paths = [runner.VIEW + "BattlefieldGrid.cs", runner.VIEW + "BattlefieldPresenter.cs",
@@ -120,8 +120,42 @@ class SelectionTests(unittest.TestCase):
         for path in paths:
             with self.subTest(path=path):
                 checks = runner.select([path])
-                self.assertEqual({"selector", "GridView"}, checks)
+                expected = {"selector", "GridView"}
+                if not path.startswith(runner.GRID_TESTS.rstrip("/")):
+                    expected.add("BattleInput")
+                self.assertEqual(expected, checks)
                 self.assertEqual(["Tools/test_selection.py"], [c[-1] for c in runner.commands(checks)])
+
+    def test_battle_input_assets_bindings_and_deleted_sources(self):
+        paths = [runner.INPUT_ACTIONS, runner.VIEW + "Input/BattleInput.cs", runner.VIEW + "Input/CameraButton.cs",
+                 runner.INPUT_TESTS + "Game.BattleInput.Tests.asmdef", runner.INPUT_TESTS + "GestureTests.cs"]
+        paths += [p + ".meta" for p in paths] + [folder.rstrip("/") + ".meta" for folder in runner.INPUT_MODULES]
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            for name in paths:
+                path = runner.ROOT / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+            for path in paths:
+                with self.subTest(path=path):
+                    self.assertEqual({"selector", "BattleInput"}, runner.select([path]))
+            camera = runner.VIEW + "Input/BattleCamera.cs"
+            self.assertEqual({"selector", "BattleInput", "GridView"}, runner.select([camera]))
+            self.assertEqual(runner.ALL, runner.select(["Client/Assets/Unknown.inputactions"]))
+            state = Path(temp) / "baseline.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            (runner.ROOT / runner.INPUT_ACTIONS).unlink()
+            before = state.read_bytes()
+            output = io.StringIO()
+            with patch.object(runner, "STATE", state), patch("sys.argv", ["run_tests.py"]), \
+                    patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(output):
+                run.return_value.returncode = 1
+                self.assertEqual(1, runner.main())
+                self.assertEqual(before, state.read_bytes())
+                run.assert_called_once()
+            self.assertEqual(1, output.getvalue().count("--filter BattleInput"))
+            self.assertIn("Unity Play Mode", output.getvalue())
+            self.assertNotIn("dotnet", output.getvalue())
 
     def test_deleted_material_and_scene_still_require_play_mode_and_do_not_advance_preview(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -154,6 +188,8 @@ class SelectionTests(unittest.TestCase):
         plan = output.getvalue()
         self.assertEqual(1, plan.count("--filter-type category --filter ContentLoad"))
         self.assertEqual(1, plan.count("--filter-type category --filter GridView"))
+        self.assertEqual(1, plan.count("--filter-type category --filter BattleInput"))
+        self.assertNotIn("TestCategory=BattleInput", plan)
         self.assertNotIn("TestCategory=GridView", plan)
         self.assertNotIn("TestCategory=ContentLoad", plan)
         self.assertEqual(1, plan.count(runner.PROJECT))
@@ -194,11 +230,13 @@ class SelectionTests(unittest.TestCase):
     def test_project_references_match_selective_dependencies(self):
         # Unused assembly references do not appear in the compiled DLLs.
         for module, dependencies in {
-            "Rules": [], "App": ["Game.Rules"], "View": ["Game.App"], "Adapters": ["Game.App"],
+            "Rules": [], "App": ["Game.Rules"], "Adapters": ["Game.App"],
+            "View": ["Game.App", "Unity.InputSystem", "UnityEngine.UI"],
             "Bootstrap": ["Game.View", "Game.Adapters", "Game.App", "Game.Rules"],
             "Editor": ["Game.Adapters"],
             "ContentLoad.Tests": ["Game.App", "Game.Adapters", "Game.Bootstrap", "Game.Editor"],
             "GridView.Tests": ["Game.App", "Game.View", "Game.Bootstrap"],
+            "BattleInput.Tests": ["Game.App", "Game.View", "Game.Bootstrap", "Unity.InputSystem"],
             "Rules.Tests": ["Game.Rules"], "App.Tests": ["Game.App"],
         }.items():
             folder = "Tests/EditMode" if module.endswith(".Tests") else "Runtime"

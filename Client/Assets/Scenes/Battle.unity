@@ -367,8 +367,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 932843131}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.43837115, y: 0, z: 0, w: 0.89879405}
-  m_LocalPosition: {x: -0, y: 7.092097, z: -5.5409536}
+  m_LocalRotation: {x: 0.38268343, y: 0, z: 0, w: 0.9238795}
+  m_LocalPosition: {x: 0, y: 6.363961, z: -6.363961}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -434,6 +434,15 @@ MonoBehaviour:
     thickness: 0.037
     opacity: 0.68
     silhouetteOpacity: 0.87
+  cameraSettings:
+    Inclination: 45
+    RotationStep: 90
+    RotationSeconds: 0.28
+    MinZoom: 0.8
+    MaxZoom: 3
+    FocusSeconds: 0.32
+    FocusMargin: 0.1
+    AutoFocus: 1
 --- !u!4 &1731254510
 Transform:
   m_ObjectHideFlags: 0
@@ -458,6 +467,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1967393766}
+  - component: {fileID: 1967393767}
   - component: {fileID: 1967393765}
   m_Layer: 0
   m_Name: Battle
@@ -466,6 +476,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1967393767
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967393764}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d27a9b08b11848118d16d92d16e43cde, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.View::Game.View.BattleInput
+  dragPixelsAt720p: 10
+  holdSeconds: 0.5
+  wheelZoom: 0.15
 --- !u!114 &1967393765
 MonoBehaviour:
   m_ObjectHideFlags: 0

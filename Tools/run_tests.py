@@ -22,6 +22,9 @@ CONTENT_TESTS = "Client/Assets/Game/Tests/EditMode/ContentLoad/"
 CONTENT_MODULES = (ADAPTERS, BOOTSTRAP, EDITOR, CONTENT_TESTS)
 VIEW = "Client/Assets/Game/Runtime/View/"
 GRID_TESTS = "Client/Assets/Game/Tests/EditMode/GridView/"
+INPUT_TESTS = "Client/Assets/Game/Tests/EditMode/BattleInput/"
+INPUT_MODULES = (VIEW + "Input/", INPUT_TESTS)
+INPUT_ACTIONS = "Client/Assets/InputSystem_Actions.inputactions"
 BATTLE_ASSETS = "Client/Assets/Game/Battlefield/"
 COMBATANTS = "Client/Assets/Game/Combatants/"
 BATTLE_SCENE = "Client/Assets/Scenes/Battle.unity"
@@ -34,7 +37,8 @@ GRID_SETTINGS = (
 GRID_EXTENSIONS = (".cs", ".prefab", ".mat", ".asset", ".shader", ".shadergraph", ".hlsl")
 PROJECT = "DotNet/Rules.Tests/Game.Rules.Tests.csproj"
 APP_PROJECT = "DotNet/App.Tests/Game.App.Tests.csproj"
-UNITY = {"ContentLoad", "GridView"}
+PRESENTATION = {"GridView", "BattleInput"}
+UNITY = {"ContentLoad"} | PRESENTATION
 ALL = {"*", "fields", "progression", "selector"} | UNITY
 # An input may affect several independent checks, including tests in other fixtures.
 IMPACT = {
@@ -49,10 +53,13 @@ IMPACT = {
     APP + "BattlefieldView.cs": {"App"} | UNITY,
     ADAPTERS + "Game.Adapters.asmdef": {"selector"} | UNITY,
     BOOTSTRAP + "Game.Bootstrap.asmdef": {"selector"} | UNITY,
-    VIEW + "Game.View.asmdef": {"GridView", "selector"},
+    VIEW + "Game.View.asmdef": {"selector"} | PRESENTATION,
+    VIEW + "Input/BattleCamera.cs": {"selector"} | PRESENTATION,
     GRID_TESTS + "Game.GridView.Tests.asmdef": {"GridView", "selector"},
-    BATTLE_SCENE: {"GridView", "selector"},
-    BUILD_SCENES: {"GridView", "selector"},
+    INPUT_TESTS + "Game.BattleInput.Tests.asmdef": {"BattleInput", "selector"},
+    INPUT_ACTIONS: {"BattleInput", "selector"},
+    BATTLE_SCENE: {"selector"} | PRESENTATION,
+    BUILD_SCENES: {"selector"} | PRESENTATION,
     EDITOR + "Game.Editor.asmdef": {"ContentLoad", "selector"},
     CONTENT_TESTS + "Game.ContentLoad.Tests.asmdef": {"ContentLoad", "selector"},
     APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
@@ -71,16 +78,24 @@ def affected(path):
         path = path[:-5]
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
-        if path + "/" in GRID_MODULES or (path.startswith(COMBATANTS) and not Path(path).suffix):
+        if path + "/" in INPUT_MODULES:
+            return {"BattleInput", "selector"}
+        if path + "/" == GRID_TESTS:
             return {"GridView", "selector"}
+        if path + "/" in GRID_MODULES or (path.startswith(COMBATANTS) and not Path(path).suffix):
+            return {"selector"} | PRESENTATION
         if path + "/" in (ADAPTERS, BOOTSTRAP):
             return {"selector"} | UNITY
         if path + "/" in (EDITOR, CONTENT_TESTS):
             return {"ContentLoad", "selector"}
     if path in IMPACT:
         return IMPACT[path]
-    if path.startswith(GRID_SETTINGS) or (path.startswith(GRID_MODULES) and path.endswith(GRID_EXTENSIONS)):
+    if path.startswith(INPUT_MODULES) and path.endswith(".cs"):
+        return {"BattleInput", "selector"}
+    if path.startswith(GRID_TESTS) and path.endswith(".cs"):
         return {"GridView", "selector"}
+    if path.startswith(GRID_SETTINGS) or (path.startswith(GRID_MODULES) and path.endswith(GRID_EXTENSIONS)):
+        return {"selector"} | PRESENTATION
     if path.endswith(".cs"):
         if path.startswith((ADAPTERS, BOOTSTRAP)):
             return {"selector"} | UNITY
@@ -112,7 +127,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES):
+    for module in (RULES, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES
     for folder, suffixes in (
@@ -127,7 +142,7 @@ def inputs():
                     yield path
                 elif folder == "Client/Assets":
                     asset = path.relative_to(ROOT).as_posix().removesuffix(".meta")
-                    if (asset.startswith(GRID_MODULES + GRID_SETTINGS) or asset.endswith(".unity")
+                    if (asset.startswith(GRID_MODULES + GRID_SETTINGS) or asset.endswith((".unity", ".inputactions"))
                             or (asset.startswith("Client/Assets/Game/") and asset.endswith((".mat", ".prefab")))):
                         yield path
     for pattern in ("Client/Packages/*.json", "Client/ProjectSettings/ProjectVersion.txt",
@@ -210,8 +225,10 @@ def main():
               category, flush=True)
     if checks & UNITY:
         print("Verify nonzero discovery and all results in Unity. Zero tests is a failure.", flush=True)
-    if "GridView" in checks:
+    if checks & PRESENTATION:
         print("Unity Play Mode required: open Assets/Scenes/Battle.unity and inspect the Game View.", flush=True)
+    if "BattleInput" in checks:
+        print("Check four views, focus overrides, gestures and releases outside UI.", flush=True)
     for cmd in commands(checks):
         print(">", shlex.join(cmd), flush=True)
         if not args.plan:

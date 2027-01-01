@@ -2,7 +2,9 @@
   "name": "Game.View",
   "rootNamespace": "Game.View",
   "references": [
-    "Game.App"
+    "Game.App",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
   ],
   "noEngineReferences": false,
   "overrideReferences": true,

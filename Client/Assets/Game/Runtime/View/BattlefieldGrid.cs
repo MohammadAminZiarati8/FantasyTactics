@@ -8,6 +8,7 @@ namespace Game.View
     public sealed class BattlefieldGrid
     {
         private readonly Transform root;
+        internal Transform Root => root;
         public int Columns { get; }
         public int Rows { get; }
         public float CellSize { get; }

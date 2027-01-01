@@ -8,6 +8,7 @@ using UnityEngine;
 
 namespace Game.Bootstrap
 {
+    [RequireComponent(typeof(BattleInput))]
     public sealed class BattleScene : MonoBehaviour
     {
         [SerializeField] private string battlefieldId;
@@ -17,6 +18,8 @@ namespace Game.Bootstrap
         private int request;
 
         public string BattlefieldId => battlefieldId;
+
+        private void Awake() => GetComponent<BattleInput>().Connect(battlefield);
 
         private async void Start()
         {

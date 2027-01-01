@@ -1,0 +1,17 @@
+{
+  "name": "Game.BattleInput.Tests",
+  "rootNamespace": "Game.BattleInput.Tests",
+  "references": [
+    "Game.App",
+    "Game.View",
+    "Game.Bootstrap",
+    "Unity.InputSystem",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "autoReferenced": false,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

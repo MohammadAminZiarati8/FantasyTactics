@@ -24,6 +24,7 @@ namespace Game.View
         private MaterialPropertyBlock tint;
 
         public Material ObstacleMask => obstacleMask;
+        public Material MarkerMaterial => ring;
 
         public void Validate()
         {
@@ -100,6 +101,8 @@ namespace Game.View
                 unit.Ring.SetPropertyBlock(tint, 0);
             }
         }
+
+        public Bounds BoundsOf(string id) => units[id].Body.bounds;
 
         private void CheckId(string id)
         {
