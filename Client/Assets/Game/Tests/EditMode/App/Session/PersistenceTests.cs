@@ -42,8 +42,17 @@ namespace Game.App.Tests
             Assert.That(next.Memory.Import(result), Is.EqualTo(StoreStatus.Success));
             Assert.That(next.Memory.Import(result), Is.EqualTo(StoreStatus.Conflict));
             Store = next;
-            Session = BattleSession.Resume(Store, id).Session;
-            Assert.That(Session.Selection, Is.Null);
+            var resumed = BattleSession.Resume(Store, id);
+            if (result.CanResume)
+            {
+                Session = resumed.Session;
+                Assert.That(Session.Selection, Is.Null);
+            }
+            else
+            {
+                Assert.That(resumed.Session, Is.Null);
+                Assert.That(after.PendingResult.Payload, Is.EqualTo(before.PendingResult.Payload));
+            }
             if (label != null)
             {
                 string dir = EvidencePath();
@@ -317,8 +326,10 @@ namespace Game.App.Tests
             foreach (var dead in Current.Field.Participants.Where(p => !p.IsAlive))
                 Assert.That(Current.Field.CellAt(dead.Position).Occupant, Is.Null);
             Reject(Session.Execute(Key.EndTurn()), Rejection.BattleCompleted);
-            var result = new PendingBattleResult(Input.AccountId, Id, "attempt1", "pending");
-            var read = codec.Deserialize(codec.Serialize(Store.Latest, result));
+            var result = Store.Latest.PendingResult;
+            var read = codec.Deserialize(codec.Serialize(Store.Latest));
+            Assert.Throws<ArgumentException>(() => codec.Serialize(Store.Latest,
+                new PendingBattleResult(Input.AccountId, Id, "attempt1", "pending")));
             Assert.That(read.CanResume, Is.False);
             Assert.That(read.CanResolve, Is.False);
             Assert.That(read.PendingResult.OperationId, Is.EqualTo(result.OperationId));

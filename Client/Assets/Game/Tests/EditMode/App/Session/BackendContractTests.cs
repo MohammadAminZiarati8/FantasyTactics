@@ -198,6 +198,9 @@ namespace Game.App.Tests
         private sealed class Stub : IGameBackend
         {
             public ConfirmedBattle Receipt;
+            public event Action Available { add { } remove { } }
+            public (ResultStatus Status, BattleReceipt Receipt) SubmitResult(PendingBattleResult submission)
+                => (ResultStatus.Disconnected, null);
             public (StartStatus Status, ConfirmedBattle Confirmation) ConfirmStart(BattleStartRequest request)
                 => (StartStatus.Confirmed, Receipt);
         }

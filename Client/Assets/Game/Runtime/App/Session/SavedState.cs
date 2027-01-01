@@ -41,7 +41,8 @@ namespace Game.App
             };
         }
 
-        internal StoredBattle Restore(ConfirmedBattle start, PendingBattleResult pending)
+        internal StoredBattle Restore(ConfirmedBattle start, PendingBattleResult pending,
+            BattleReceipt receipt, PendingBattleResult previous, BattleReceipt previousReceipt = null)
         {
             var random = BattleRandomState.Deserialize(Random);
             Require(random.Seed == start.Seed, "RNG seed does not match the confirmed seed.");
@@ -82,7 +83,7 @@ namespace Game.App
                 "Inconsistent battle phase, outcome, active unit or performance.");
             ValidateProgress(field);
             ReportValidation.Check(start, state, Reports, instances, Step);
-            return new StoredBattle(start, state, Reports, Progress, Step, pending);
+            return new StoredBattle(start, state, Reports, Progress, Step, pending, receipt, previous, previousReceipt);
         }
 
         private void ValidateProgress(BattleSetup field)

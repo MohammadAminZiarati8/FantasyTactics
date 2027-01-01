@@ -41,6 +41,10 @@ namespace Game.App.Tests
         protected sealed class Probe : IBattleStore
         {
             public readonly InMemoryBattleStore Memory = new();
+            public IBattleResultEncoder ResultEncoder => Memory.ResultEncoder;
+            public PendingBattleResult PendingFor(string accountId) => Memory.PendingFor(accountId);
+            public StoreStatus CommitReceipt(PendingBattleResult expected, BattleReceipt receipt) =>
+                Memory.CommitReceipt(expected, receipt);
             public Action BeforeCommit;
             public Action<string> Trace;
             public int Creates, Writes, Attempts;

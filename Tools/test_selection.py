@@ -120,6 +120,29 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual({"App"}, runner.select([*tests, runner.APP_TESTS + "ArchitectureTests.cs"]))
         self.assertEqual(runner.ALL, runner.select([adapter, runner.APP + "Unknown.asmref"]))
 
+    def test_settlement_and_replay_are_covered_by_both_contracts_and_session(self):
+        test = runner.SESSION_TESTS + "SettlementTests.cs"
+        adapter = runner.ADAPTERS + "LocalSettlement.cs"
+        codec = runner.ADAPTERS + "BattleResultJson.cs"
+        for path in (adapter, codec, runner.ADAPTERS + "LocalBackendSnapshot.cs", test):
+            self.assertIn(runner.ROOT / path, set(runner.inputs()))
+            for item in (path, path + ".meta"):
+                expected = {"Settlement"}
+                if path != test:
+                    expected.update(["selector", "ContentLoad"])
+                self.assertEqual(expected, runner.select([item]))
+                self.assertIn(runner.dotnet(runner.APP_PROJECT, ["Settlement"]), runner.commands(expected))
+        for path, group in ((runner.ADAPTERS + "LocalGameBackend.cs", "BackendContract"),
+                            (runner.ADAPTERS + "BattleSaveJson.cs", "Persistence"),
+                            (runner.SESSION + "BattleReplay.cs", "Session"),
+                            (runner.SESSION + "BattleSettlement.cs", "Session"),
+                            (runner.ADAPTERS + "InMemoryBattleStore.cs", "Session"),
+                            (runner.APP_TESTS + "ArchitectureTests.cs", "App")):
+            checks = runner.select([test, adapter, codec, path])
+            self.assertEqual([runner.dotnet(runner.APP_PROJECT, [group])],
+                             [cmd for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
+        self.assertEqual(runner.ALL, runner.select([test, runner.APP + "Unknown.asmref"]))
+
     def test_deleted_backend_source_and_failed_discovery_keep_baseline(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             path = runner.ROOT / runner.SESSION_TESTS / "BackendContractTests.cs.meta"

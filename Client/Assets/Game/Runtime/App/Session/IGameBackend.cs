@@ -4,11 +4,14 @@ using System.Linq;
 
 namespace Game.App
 {
-    public enum StartStatus { Unconfirmed, Confirmed, Disconnected, ResponseLost, InvalidRequest, Conflict }
+    public enum StartStatus { Unconfirmed, Confirmed, Disconnected, ResponseLost, InvalidRequest, Conflict, PendingResult }
 
     public interface IGameBackend
     {
         (StartStatus Status, ConfirmedBattle Confirmation) ConfirmStart(BattleStartRequest request);
+        // Transport adapters translate network failures to non-definitive statuses.
+        (ResultStatus Status, BattleReceipt Receipt) SubmitResult(PendingBattleResult submission);
+        event Action Available;
     }
 
     // Retain the same request for retries. Only the server supplies levels, settings, time, seed and history.

@@ -8,10 +8,10 @@ using Game.App;
 namespace Game.Adapters
 {
     // One instance represents the in-memory service across starts, disconnections and retries.
-    public sealed class LocalGameBackend : IGameBackend
+    public sealed partial class LocalGameBackend : IGameBackend
     {
         public const string TestAccountId = "local-test-account";
-        private readonly BattleContent content;
+        private BattleContent content;
         private readonly Func<DateTimeOffset> clock;
         private readonly Func<ulong> seed;
         private readonly BattleSettings settings;
@@ -41,7 +41,19 @@ namespace Game.Adapters
         public bool Connected
         {
             get => connected;
-            set => connected = value;
+            set
+            {
+                if (value == connected) return;
+                connected = value;
+                if (value) Available?.Invoke();
+            }
+        }
+
+        public event Action Available;
+
+        internal void ReplaceContent(BattleContent updated)
+        {
+            lock (starts) content = updated ?? throw new ArgumentNullException(nameof(updated));
         }
 
         public void LoseNextResponse()

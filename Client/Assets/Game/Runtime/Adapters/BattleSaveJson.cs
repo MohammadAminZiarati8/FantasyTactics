@@ -17,7 +17,7 @@ namespace Game.Adapters
     {
         private static readonly UTF8Encoding Utf8 = new(false, true);
 
-        private static JsonSerializer Serializer() => new()
+        internal static JsonSerializer Serializer() => new()
         {
             Culture = CultureInfo.InvariantCulture,
             TypeNameHandling = TypeNameHandling.None,
@@ -31,9 +31,10 @@ namespace Game.Adapters
         {
             if (battle == null) throw new ArgumentNullException(nameof(battle));
             pending ??= battle.PendingResult;
-            if (pending?.BattleId == battle.BattleId && (pending.AccountId != battle.Start.AccountId ||
-                battle.State.Phase != Rules.BattlePhase.Completed))
-                throw new ArgumentException("Cannot attach a result to an unfinished or unrelated attempt.");
+            if (pending != null && !pending.SameAs(battle.PendingResult) &&
+                (battle.PendingResult != null || pending.BattleId == battle.BattleId || battle.Receipt != null ||
+                    battle.PreviousReceipt != null))
+                throw new ArgumentException("Cannot replace a committed result or attach one to a live attempt.");
             return Encode(JObject.FromObject(BattleSave.Capture(battle, pending), Serializer()));
         }
 
@@ -42,20 +43,30 @@ namespace Game.Adapters
         public BattleSaveRead Deserialize(byte[] bytes)
         {
             PendingBattleResult pending = null;
+            PendingBattleResult previous = null;
             try
             {
                 var root = ContentJson.Read(bytes, "battle save", data => data);
                 var serializer = Serializer();
                 // Read this independent envelope even if the body is damaged or from a newer release.
-                if (root["PendingResult"] is JObject result)
+                PendingBattleResult ReadEnvelope(JToken token)
                 {
+                    if (token is not JObject result) return null;
                     var item = result.ToObject<PendingBattleResult>(serializer);
-                    Verify(result, JObject.FromObject(item, serializer));
-                    pending = item;
+                    var envelope = JObject.FromObject(item, serializer);
+                    if (result["GameDayId"] == null && result["Conclusion"] == null)
+                    {
+                        envelope.Remove("GameDayId");
+                        envelope.Remove("Conclusion");
+                    }
+                    Verify(result, envelope);
+                    return item;
                 }
+                pending = ReadEnvelope(root["PendingResult"]);
+                previous = ReadEnvelope(root["PreviousResult"]);
                 int schema = Version(root, "SaveSchema");
-                if (schema != 1 && schema != BattleSave.CurrentSchema)
-                    return Unsupported(root, pending, "SaveSchema", schema);
+                if (schema > BattleSave.CurrentSchema)
+                    return Unsupported(root, pending, previous, "SaveSchema", schema);
                 if (root["PendingResult"]?.Type is not (JTokenType.Object or JTokenType.Null))
                     throw new FormatException("Invalid or missing result envelope.");
                 if (root["Start"] is not JObject start || root["State"] is not JObject state)
@@ -70,30 +81,33 @@ namespace Game.Adapters
                 })
                 {
                     int version = Version(source, key);
-                    if (version != expected) return Unsupported(root, pending, key, version);
+                    if (version != expected) return Unsupported(root, pending, previous, key, version);
                 }
                 if (start["Tutorial"] is JObject tutorial && Version(tutorial, "Version") != 1)
-                    return Unsupported(root, pending, "TutorialVersion", (int)tutorial["Version"]);
+                    return Unsupported(root, pending, previous, "TutorialVersion", (int)tutorial["Version"]);
                 if (root["ApplicationVersion"]?.Type == JTokenType.String) root.Remove("ApplicationVersion");
 
                 if (schema == 1) MigrateFirstSchema(root, state);
                 if (root.Descendants().Any(v => v.Type == JTokenType.Null && v.Parent is JArray))
                     throw new FormatException("Null item in saved list.");
                 var save = root.ToObject<BattleSave>(serializer);
+                bool migrate = schema < BattleSave.CurrentSchema;
+                if (migrate) MigrateSettlement(root, save, serializer);
                 var stored = save.Restore();
                 // Reproject from the actual playable state. This also rejects coercions, omitted
                 // defaults, extra members and lossy migrations, independent of JSON property order.
-                var validated = JObject.FromObject(BattleSave.Capture(stored, pending), serializer);
+                var validated = JObject.FromObject(BattleSave.Capture(stored, stored.PendingResult), serializer);
                 Verify(root, validated);
-                return schema == 1
-                    ? new BattleSaveRead(SaveCompatibility.Migratable, "Validated schema 1 to 2.", pending, stored, Encode(validated))
+                return migrate
+                    ? new BattleSaveRead(SaveCompatibility.Migratable, $"Validated schema {schema} to 3.",
+                        stored.PendingResult, stored, Encode(validated))
                     : new BattleSaveRead(SaveCompatibility.Compatible, null, pending, stored);
             }
             catch (Exception e) when (e is InvalidDataException || e is JsonException || e is ArgumentException ||
                 e is FormatException || e is ArithmeticException || e is InvalidOperationException ||
                 e is KeyNotFoundException || e is InvalidCastException || e is NotSupportedException)
             {
-                return new BattleSaveRead(SaveCompatibility.Corrupted, e.Message, pending);
+                return new BattleSaveRead(SaveCompatibility.Corrupted, e.Message, pending, previousResult: previous);
             }
         }
 
@@ -107,14 +121,17 @@ namespace Game.Adapters
             source[key]?.Type == JTokenType.Integer && (int)source[key] > 0
                 ? (int)source[key] : throw new FormatException($"Missing or invalid {key}.");
 
-        private static BattleSaveRead Unsupported(JObject root, PendingBattleResult pending, string key, int version)
+        private static BattleSaveRead Unsupported(JObject root, PendingBattleResult pending,
+            PendingBattleResult previous, string key, int version)
         {
             var start = root["Start"] as JObject;
             var request = start?["Request"] as JObject;
             static string Id(JToken token) => token?.Type == JTokenType.String ? (string)token : null;
             return new BattleSaveRead(SaveCompatibility.Incompatible,
                 $"Unsupported {key} {version}. A compatible reader is required.", pending,
-                accountId: Id(request?["AccountId"]), battleId: Id(start?["BattleId"]), missionId: Id(request?["MissionId"]));
+                accountId: Id(request?["AccountId"]), battleId: Id(start?["BattleId"]), missionId: Id(request?["MissionId"]),
+                completed: root["Receipt"] is JObject || root["Completion"]?.Type == JTokenType.String ||
+                    Id((root["State"] as JObject)?["Phase"]) == "Completed", previousResult: previous);
         }
 
         // Schema 1 stored the last issued number, including registrations of defeated units.
@@ -128,7 +145,40 @@ namespace Game.Adapters
             if (text != last.ToString(CultureInfo.InvariantCulture)) throw new FormatException("Non-canonical counter.");
             state.Remove("LastRegistration");
             state.Add("NextRegistration", ((ulong)last + 1).ToString(CultureInfo.InvariantCulture));
+            root["SaveSchema"] = 2;
+        }
+
+        private static void MigrateSettlement(JObject root, BattleSave save, JsonSerializer serializer)
+        {
+            if (root["Completion"] != null || root["Receipt"] != null || root["PreviousResult"] != null ||
+                root["PreviousReceipt"] != null ||
+                (root["PendingResult"] is JObject old && (old["GameDayId"] != null || old["Conclusion"] != null)))
+                throw new FormatException("Ambiguous legacy result.");
+            if (save.State.Phase == App.BattlePhase.Completed)
+            {
+                var start = save.Start.Restore();
+                var battle = save.State.Restore(start, null, null, null);
+                var submission = new BattleResultSubmission(battle);
+                save.Completion = submission.Conclusion;
+                var original = save.PendingResult;
+                if (original?.BattleId == start.BattleId)
+                {
+                    // Preserve opaque P29 bytes and identity even if the protocol is unknown.
+                    save.PendingResult = new PendingBattleResult(original.AccountId, original.BattleId,
+                        original.OperationId, original.Payload, start.GameDayId, submission.Conclusion);
+                }
+                else
+                {
+                    save.PreviousResult = original;
+                    save.PendingResult = submission.Prepare(BattleResultJson.Instance);
+                }
+            }
             root["SaveSchema"] = BattleSave.CurrentSchema;
+            root["Completion"] = save.Completion.HasValue ? new JValue(save.Completion.ToString()) : JValue.CreateNull();
+            root["Receipt"] = null;
+            root["PreviousReceipt"] = null;
+            root["PreviousResult"] = save.PreviousResult == null ? null : JObject.FromObject(save.PreviousResult, serializer);
+            root["PendingResult"] = save.PendingResult == null ? null : JObject.FromObject(save.PendingResult, serializer);
         }
 
         // Exact integers above JavaScript's safe range and reduced rationals are always strings.

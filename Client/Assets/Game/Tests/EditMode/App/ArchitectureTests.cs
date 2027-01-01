@@ -42,7 +42,9 @@ namespace Game.App.Tests
             foreach (var type in new[] { typeof(IBattleStore), typeof(StoredBattle), typeof(ConfirmedBattle),
                 typeof(BattleSession), typeof(BattleSnapshot), typeof(BattleRequest), typeof(ActionPreview),
                 typeof(Submission), typeof(CommittedChanges), typeof(EffectView), typeof(OpeningView),
-                typeof(IGameBackend), typeof(BattleStartRequest), typeof(DeploymentPlan), typeof(DeploymentInspection) })
+                typeof(IGameBackend), typeof(BattleStartRequest), typeof(DeploymentPlan), typeof(DeploymentInspection),
+                typeof(BattleResultSubmission), typeof(PendingBattleResult), typeof(BattleReceipt),
+                typeof(IBattleResultEncoder), typeof(BattleResultSync), typeof(BattleAccess) })
             {
                 Assert.That(type.IsPublic, Is.True);
                 Assert.That(ExposesRules(type), Is.False, type.Name);

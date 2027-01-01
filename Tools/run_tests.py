@@ -114,6 +114,9 @@ IMPACT = {
     ADAPTERS + "BattleContent.cs": {"Session", "ContentLoad", "selector"},
     ADAPTERS + "BattleSaveJson.cs": {"Persistence", "ContentLoad", "selector"},
     ADAPTERS + "LocalGameBackend.cs": {"BackendContract", "ContentLoad", "selector"},
+    ADAPTERS + "LocalSettlement.cs": {"Settlement", "ContentLoad", "selector"},
+    ADAPTERS + "LocalBackendSnapshot.cs": {"Settlement", "ContentLoad", "selector"},
+    ADAPTERS + "BattleResultJson.cs": {"Settlement", "ContentLoad", "selector"},
     ADAPTERS + "InMemoryBattleStore.cs": {"Session", "ContentLoad", "selector"},
     ADAPTERS + "ContentJson.cs": {"Session", "selector"} | UNITY,
     ADAPTERS + "CampaignContent.cs": {"Session", "selector"} | UNITY,
@@ -130,6 +133,8 @@ IMPACT = {
 
 def affected(path):
     name = path.removesuffix(".meta")
+    if name == SESSION_TESTS + "SettlementTests.cs":
+        return {"Settlement"}
     if name.startswith(SESSION_TESTS + "Persistence") and name.endswith(".cs"):
         return {"Persistence"}
     if name in (SESSION_TESTS + "BackendContractTests.cs", SESSION_TESTS + "DeploymentTests.cs"):
@@ -223,7 +228,10 @@ def select(paths):
         return ALL
     if "App" in checks:  # Every session test also carries App.
         checks.discard("Session")
-    if checks & {"App", "Session"}:  # Both narrower fixtures inherit Session.
+    # Settlement exercises both the backend contract and the persistence boundary.
+    if checks & {"App", "Session", "BackendContract", "Persistence"}:
+        checks.discard("Settlement")
+    if checks & {"App", "Session"}:
         checks -= {"BackendContract", "Persistence"}
     if "Board" in checks:  # Both smaller suites are included in Board.
         checks -= {"Movement", "Campaign"}
@@ -291,7 +299,7 @@ def commands(checks):
     if "*" in checks:
         yield dotnet("FantasyTactics.slnx")
         return
-    app = checks & {"App", "Session", "BackendContract", "Persistence"}
+    app = checks & {"App", "Session", "BackendContract", "Persistence", "Settlement"}
     rules = checks - {"fields", "progression", "selector"} - app - UNITY
     if rules:
         yield dotnet(PROJECT, rules)
