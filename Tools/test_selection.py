@@ -287,7 +287,7 @@ class SelectionTests(unittest.TestCase):
         source = runner.BATTLE + "BattleState.EnemyActions.cs"
         tests = [runner.TESTS + name + ".cs" for name in
                  ("EnemyActionTests", "EnemyCooldownTests", "EnemyFixture", "EnemyScoringTests", "EnemyThreatTests",
-                  "EnemyMovementTests", "EnemyBehaviorTests")]
+                  "EnemyMovementTests", "EnemyBehaviorTests", "EnemySelectionTests")]
         for path in [source, *tests]:
             expected = {"AI", "Session", "ContentLoad"} if path == source else {"AI"}
             with self.subTest(path=path):
@@ -306,6 +306,9 @@ class SelectionTests(unittest.TestCase):
         impacts = {
             runner.AI + "EnemyActionScore.cs": ai,
             runner.AI + "EnemyEvaluation.cs": ai,
+            runner.AI + "EnemySelection.cs": ai,
+            runner.AI + "EnemySelectionRules.cs": ai,
+            runner.AI + "EnemySelectionReport.cs": ai,
             runner.AI + "EnemyMoveScore.cs": ai,
             runner.AI + "EnemyPositioning.cs": ai,
             runner.AI + "ThreatEstimator.cs": ai,
@@ -324,6 +327,14 @@ class SelectionTests(unittest.TestCase):
         mixed = runner.select([*impacts, runner.TARGETING + "TargetingRules.cs", runner.TESTS + "EnemyThreatTests.cs"])
         self.assertEqual([runner.dotnet(runner.PROJECT, ["AI", "Cards", "Targeting", "Turns"]),
                           runner.dotnet(runner.APP_PROJECT, ["Session"])], list(runner.commands(mixed)))
+
+    def test_enemy_selection_and_rng_changes_share_one_rules_run(self):
+        changes = [runner.AI + "EnemySelection.cs", runner.RANDOMNESS + "BattleRandom.cs",
+                   runner.TESTS + "EnemySelectionTests.cs.meta", runner.TESTS + "RandomnessTests.cs"]
+        checks = runner.select(changes)
+        self.assertEqual({"AI", "Randomness", "Session", "ContentLoad"}, checks)
+        self.assertEqual([runner.dotnet(runner.PROJECT, ["AI", "Randomness"]),
+                          runner.dotnet(runner.APP_PROJECT, ["Session"])], list(runner.commands(checks)))
 
     def test_deleted_enemy_actions_and_failed_discovery_keep_baseline(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):

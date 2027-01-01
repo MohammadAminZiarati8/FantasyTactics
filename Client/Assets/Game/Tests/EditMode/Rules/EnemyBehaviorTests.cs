@@ -33,6 +33,9 @@ namespace Game.Rules.Tests
             Assert.That(trapped.Scores.Single().Preview.Effects.Single().ShieldGained, Is.Zero);
             Assert.That(trapped.Candidates, Is.Empty);
             Assert.That(trapped.Forced.Command.Kind, Is.EqualTo(CommandKind.ForcedWait));
+            var report = blocked.State.SelectEnemyAction(diagnostics: true).Diagnostics;
+            Assert.That(report.ExclusionOf(report.Scores.Single()), Is.EqualTo(EnemyExclusion.NoBenefit));
+            Assert.That(report.Selected.Kind, Is.EqualTo(CommandKind.ForcedWait));
             Assert.That(Play(blocked, trapped.Forced.Command).TimeCost, Is.EqualTo(new BattleTime(3)));
 
             var game = Bow(field: Wall(4, 1, "C1"), configure: EmptyShield);
@@ -125,6 +128,9 @@ namespace Game.Rules.Tests
             Assert.That(evaluation.Candidates.Contains(next), Is.EqualTo(heroFollows));
             if (!heroFollows)
             {
+                var report = state.SelectEnemyAction(diagnostics: true).Diagnostics;
+                var retreat = report.Scores.Single(s => s.Preview.Destination.Equals(At("A3")));
+                Assert.That(report.ExclusionOf(retreat), Is.EqualTo(EnemyExclusion.RepeatedRetreat));
                 var advance = evaluation.Candidates.Single();
                 Assert.That(advance.Preview.Destination, Is.EqualTo(At("A1")));
                 Play(game, advance.Preview.Command);
@@ -218,6 +224,9 @@ namespace Game.Rules.Tests
             var tied = game.State.EvaluateEnemyActions();
             Assert.That(tied.Candidates.Any(s => s.Preview.Destination.Equals(At("A2"))), Is.True);
             Assert.That(tied.Candidates.Any(s => s.Preview.Destination.Equals(At("A1"))), Is.False);
+            var report = game.State.SelectEnemyAction(diagnostics: true).Diagnostics;
+            var back = report.Scores.Single(s => s.Preview.Destination.Equals(At("A1")));
+            Assert.That(report.ExclusionOf(back), Is.EqualTo(EnemyExclusion.ReturnWithoutBenefit));
 
             var corridor = Bow("E1", field: Wall(5, 1), configure: json =>
             {

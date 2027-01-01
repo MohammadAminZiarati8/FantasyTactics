@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Newtonsoft.Json;
 using NUnit.Framework;
 
@@ -136,6 +137,27 @@ namespace Game.Rules.Tests
             Assert.That(BattleRandom.FromSeed(42).Shuffle.NextBelow(0x80000000), Is.EqualTo(0x215c02b7u));
             Assert.That(WithShuffleState("0000000000000000").Shuffle.NextBelow(2), Is.Zero);
             Assert.That(BattleRandom.FromSeed(42).Shuffle.NextIndex(2), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void WideBoundsUseWholeWordsInOrderAndRejectIncompleteIntervals()
+        {
+            var random = BattleRandom.FromSeed(42);
+            var control = BattleRandom.FromSeed(42);
+            Assert.Throws<ArgumentOutOfRangeException>(() => random.Ai.NextBelow(BigInteger.Zero));
+            Assert.Throws<ArgumentOutOfRangeException>(() => random.Ai.NextBelow(BigInteger.MinusOne));
+            Assert.That(random.Ai.NextBelow(BigInteger.One), Is.EqualTo(BigInteger.Zero));
+            Assert.That(random.Capture().Serialize(), Is.EqualTo(Initial));
+
+            // The first 64-bit pair is below 2^63 - 1. The second is accepted.
+            Assert.That(random.Ai.NextBelow((BigInteger.One << 63) + 1),
+                Is.EqualTo(new BigInteger(0x4b013682d8a2c047UL)));
+            Draw(control.Ai, 4);
+            Assert.That(random.Capture().Serialize(), Is.EqualTo(control.Capture().Serialize()));
+            Assert.That(random.Ai.NextBelow(BigInteger.One << 32), Is.EqualTo(new BigInteger(0x21c80d81u)));
+            Assert.That(random.Ai.NextBelow(new BigInteger(113)), Is.EqualTo(new BigInteger(0xdf1999d3u % 113)));
+            Draw(control.Ai, 2);
+            Assert.That(random.Capture().Serialize(), Is.EqualTo(control.Capture().Serialize()));
         }
 
         [Test]

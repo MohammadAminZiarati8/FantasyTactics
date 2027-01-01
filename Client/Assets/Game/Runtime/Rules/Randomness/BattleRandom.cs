@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 namespace Game.Rules
 {
@@ -92,6 +93,25 @@ namespace Game.Rules
             do word = NextUInt32();
             while (word < threshold);
             return word % exclusiveMax;
+        }
+
+        // Exact rational weights can require more than one PCG word. Extend the same
+        // rejection rule to the smallest whole number of words, most significant first.
+        public BigInteger NextBelow(BigInteger exclusiveMax)
+        {
+            if (exclusiveMax.Sign <= 0) throw new ArgumentOutOfRangeException(nameof(exclusiveMax));
+            if (exclusiveMax <= uint.MaxValue) return NextBelow((uint)exclusiveMax);
+
+            int words = ((exclusiveMax - 1).GetByteCount(isUnsigned: true) + 3) / 4;
+            var threshold = (BigInteger.One << checked(32 * words)) % exclusiveMax;
+            BigInteger sample;
+            do
+            {
+                sample = BigInteger.Zero;
+                for (int i = 0; i < words; i++) sample = (sample << 32) | NextUInt32();
+            }
+            while (sample < threshold);
+            return sample % exclusiveMax;
         }
 
         public int NextIndex(int optionCount)

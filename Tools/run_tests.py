@@ -71,6 +71,7 @@ IMPACT = {
     TESTS + "EnemyThreatTests.cs": {"AI"},
     TESTS + "EnemyMovementTests.cs": {"AI"},
     TESTS + "EnemyBehaviorTests.cs": {"AI"},
+    TESTS + "EnemySelectionTests.cs": {"AI"},  # Also tagged Randomness for the two provisional draws.
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CardsTests.cs": {"Cards"},
     TESTS + "CardCyclingTests.cs": {"Cards"},  # Also tagged Randomness for changes to the shuffle stream.

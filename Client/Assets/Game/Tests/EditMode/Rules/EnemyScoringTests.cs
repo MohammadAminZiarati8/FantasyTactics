@@ -13,7 +13,7 @@ namespace Game.Rules.Tests
     {
         // At time zero A waits, the enemy steps A1 -> B1 and B steps A2 -> A1.
         // At 10 both opponents are adjacent and the enemy has no legal destination.
-        private static Battle Example(Vitals a = null, Vitals enemy = null, bool bypass = false,
+        internal static Battle Example(Vitals a = null, Vitals enemy = null, bool bypass = false,
             int damage = 40, int wait = 16, string hidden = "sword", int seed = 42)
         {
             var wall = new[] { At("B2"), At("C2") };
