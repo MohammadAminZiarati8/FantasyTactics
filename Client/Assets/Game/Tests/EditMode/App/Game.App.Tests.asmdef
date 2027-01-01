@@ -1,0 +1,20 @@
+{
+  "name": "Game.App.Tests",
+  "rootNamespace": "Game.App.Tests",
+  "references": [
+    "Game.App",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

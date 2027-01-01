@@ -13,7 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "Artifacts/Tests/last-passed.json"
 RULES = "Client/Assets/Game/Runtime/Rules/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
+APP = "Client/Assets/Game/Runtime/App/"
+APP_TESTS = "Client/Assets/Game/Tests/EditMode/App/"
 PROJECT = "DotNet/Rules.Tests/Game.Rules.Tests.csproj"
+APP_PROJECT = "DotNet/App.Tests/Game.App.Tests.csproj"
 ALL = {"*", "fields", "progression", "selector"}
 # An input may affect several independent checks, including tests in other fixtures.
 IMPACT = {
@@ -22,6 +25,10 @@ IMPACT = {
     TESTS + "BattleSetupTests.cs": {"Board"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CombatTests.cs": {"Combat"},
+    APP + "Game.App.asmdef": {"App", "selector"},
+    APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
+    "DotNet/App/Game.App.csproj": {"App", "selector"},
+    APP_PROJECT: {"App", "selector"},
     "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"},
     "Content/Account-Progression.json": {"progression"},
     "Tools/check_fields.py": {"fields"},
@@ -33,12 +40,17 @@ IMPACT = {
 def affected(path):
     if path.endswith(".meta"):
         path = path[:-5]
+        if path + "/" in (APP, APP_TESTS):
+            return {"App"}
     if path in IMPACT:
         return IMPACT[path]
-    if path.startswith(RULES + "Board/"):
-        return {"Board"}
-    if path.startswith(RULES + "Combat/"):
-        return {"Combat"}
+    if path.endswith(".cs"):
+        if path.startswith((APP, APP_TESTS)):
+            return {"App"}
+        if path.startswith(RULES + "Board/"):
+            return {"Board", "App"}
+        if path.startswith(RULES + "Combat/"):
+            return {"Combat", "App"}
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -58,8 +70,10 @@ def select(paths):
 
 def inputs():
     # Visit large directory trees once. Never open art assets or generated Unity projects.
+    for module in (RULES, TESTS, APP, APP_TESTS):
+        yield ROOT / (module.rstrip("/") + ".meta")
     for folder, suffixes in (
-        ("Client/Assets", (".cs", ".cs.meta", ".asmdef", ".asmdef.meta", ".asmref", ".asmref.meta", ".rsp")),
+        ("Client/Assets", (".cs", ".cs.meta", ".asmdef", ".asmdef.meta", ".asmref", ".asmref.meta", ".rsp", ".rsp.meta")),
         ("DotNet", ("",)), ("Content", ("",)), ("Prototypes/Campaign", ("",)), ("Tools", (".py",)),
     ):
         for base, directories, names in os.walk(ROOT / folder):
@@ -88,6 +102,13 @@ def last_passed():
     return None
 
 
+def dotnet(project, categories=()):
+    cmd = ["dotnet", "test", project, "-c", "Release", "--nologo"]
+    if categories:
+        cmd += ["--filter", "|".join("TestCategory=" + c for c in sorted(categories))]
+    return cmd + ["--", "RunConfiguration.TreatNoTestsAsError=true"]
+
+
 def commands(checks):
     python = [sys.executable, "-B", "-X", "utf8"]
     if "selector" in checks:
@@ -96,13 +117,14 @@ def commands(checks):
         yield python + ["Tools/check_fields.py"]
     if "progression" in checks:
         yield python + ["Tools/check_progression.py"]
-    categories = sorted(checks - {"fields", "progression", "selector"})
-    if categories:
-        project = "FantasyTactics.slnx" if "*" in checks else PROJECT
-        cmd = ["dotnet", "test", project, "-c", "Release", "--nologo"]
-        if "*" not in checks:
-            cmd += ["--filter", "|".join("TestCategory=" + c for c in categories)]
-        yield cmd + ["--", "RunConfiguration.TreatNoTestsAsError=true"]
+    if "*" in checks:
+        yield dotnet("FantasyTactics.slnx")
+        return
+    rules = checks - {"fields", "progression", "selector", "App"}
+    if rules:
+        yield dotnet(PROJECT, rules)
+    if "App" in checks:
+        yield dotnet(APP_PROJECT, ["App"])
 
 
 def main():

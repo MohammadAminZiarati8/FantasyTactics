@@ -4,7 +4,7 @@
 
 ## اجرای پروژه
 
-در Unity Hub پوشهٔ [Client](Client/) را با Unity `6000.3.23f1` باز کن. برای کار روی قواعد و تست‌ها بدون اجرای Unity، فایل [FantasyTactics.slnx](FantasyTactics.slnx) را با .NET SDK 10 باز کن.
+در Unity Hub پوشهٔ [Client](Client/) را با Unity `6000.3.23f1` باز کن. برای کار روی `Rules`، `App` و تست‌های مشترک بدون اجرای Unity، فایل [FantasyTactics.slnx](FantasyTactics.slnx) را با .NET SDK 10 باز کن.
 
 | مسیر | کاربرد |
 | --- | --- |
@@ -20,7 +20,9 @@
 
 ## مرزهای کد
 
-[Rules](Client/Assets/Game/Runtime/Rules/) شامل منطق میدان، حرکت، سلامت و سپر است. `Rules` و `App` از Unity مستقل‌اند. `App` به `Rules` وابسته است. `View` برای نمایش و `Adapters` برای ارتباط با سرویس‌ها هر دو به `App` وابسته‌اند. `Bootstrap` این بخش‌ها را به هم وصل می‌کند. در حال حاضر فقط `Rules` و تست‌های آن کد دارند. برای چهار ماژول دیگر فایل‌های `.asmdef` وابستگی‌ها را تعریف می‌کنند.
+[Rules](Client/Assets/Game/Runtime/Rules/) شامل منطق میدان، حرکت، سلامت و سپر است. [App](Client/Assets/Game/Runtime/App/) به `Rules` وابسته است. هر دو با C# 9 و `.NET Standard 2.1` مستقل از Unity کامپایل می‌شوند. `View` و `Adapters` به قراردادهای عمومی `App` دسترسی دارند. `Bootstrap` این بخش‌ها را به هم وصل می‌کند.
+
+در `App`، سازندهٔ `BattlefieldReader` یک `IBattlefieldSource` می‌گیرد. فراخوانی `Read(id)` تعریف نسخه‌دار میدان را به `Battlefield` و `BattleSetup` در قواعد تبدیل می‌کند و `BattlefieldView` فقط‌خواندنی می‌دهد. مختصات `CellAt` صفرمبناست و شمارهٔ ردیف به سمت جنوب زیاد می‌شود. `Walkable` و `Transparent` ویژگی زمین‌اند. `TerrainId` برای زمین عادی و `Occupant` برای خانهٔ خالی برابر `null` است. [نمونهٔ حافظه‌ای](Client/Assets/Game/Tests/EditMode/App/BattlefieldReaderTests.cs) به فایل یا JSON وابسته نیست.
 
 ## انتخاب تست‌ها
 
@@ -33,19 +35,24 @@ python Tools/run_tests.py --plan
 
 | تغییر | بررسی خودکار |
 | --- | --- |
-| سلامت و شیلد در `Rules/Combat` | `Combat` |
+| سلامت و شیلد در `Rules/Combat` | `Combat` و `App` |
 | `Movement.cs` | `Movement` شامل حرکت مرحلهٔ آموزشی |
-| `Battlefield.cs` و قواعد مشترک میدان | `Board` شامل حرکت، دید و کمپین |
+| `Battlefield.cs` و `BattleSetup.cs` | `Board` شامل حرکت، دید و کمپین، به‌علاوهٔ `App` |
+| کد `Runtime/App` یا تست‌های `EditMode/App` | `App` |
+| فایل پروژه یا تعریف اسمبلی App و تست‌هایش | `App` و بررسی وابستگی‌ها در آزمون ابزار انتخاب |
 | [میدان‌های کمپین](Content/Campaign-Fields.json) | `Campaign`، چیدمان و پیشرفت حساب |
 | [پیشرفت حساب](Content/Account-Progression.json) | محاسبهٔ سطح‌ها و سناریوهای پیشرفت |
 | مستندات یا فایل‌های مرجع هنری | تست خودکار بازی اجرا نمی‌شود |
 
-مبنای محلی در `Artifacts/Tests/last-passed.json` است و به Git وابسته نیست. اجرای اول، مبنای خراب، تغییر زیرساخت یا ورودی رصدشده با اثر نامشخص، همهٔ بررسی‌های محلی را اجرا می‌کند. اگر تستی شکست بخورد یا فایل‌ها حین اجرا تغییر کنند، مبنا حفظ می‌شود. در صورت نبود تغییر، ابزاری اجرا نمی‌شود.
+در اجرای انتخابی، دسته‌های قواعد یک‌جا روی [Game.Rules.Tests](DotNet/Rules.Tests/Game.Rules.Tests.csproj) و دستهٔ `App` جداگانه روی [Game.App.Tests](DotNet/App.Tests/Game.App.Tests.csproj) اجرا می‌شوند. هر پروژهٔ لازم فقط یک بار اجرا می‌شود. برای کامپایل مستقل [Game.App](DotNet/App/Game.App.csproj) از `dotnet build DotNet/App/Game.App.csproj -c Release` استفاده کن.
+
+مبنای محلی در `Artifacts/Tests/last-passed.json` است و به Git وابسته نیست. اجرای اول، مبنای خراب، تغییر زیرساخت یا ورودی رصدشده با اثر نامشخص، همهٔ بررسی‌های محلی را اجرا می‌کند. اگر تستی شکست بخورد، هیچ تستی با فیلتر پروژه پیدا نشود یا فایل‌ها حین اجرا تغییر کنند، مبنا حفظ می‌شود. در صورت نبود تغییر، ابزاری اجرا نمی‌شود.
 
 برای تکرار تست یک بخش، مسیر فایل‌ها را بده. `--changed` و `--plan` مبنا را تغییر نمی‌دهند. پیش از ادغام یا انتشار، از `--full` برای اجرای کامل دات‌نت، اعتبارسنجی محتوا و آزمون خود ابزار استفاده کن.
 
 ```powershell
 python Tools/run_tests.py --changed Client/Assets/Game/Runtime/Rules/Combat/Vitals.cs
+python Tools/run_tests.py --changed Client/Assets/Game/Runtime/App/BattlefieldReader.cs
 python Tools/run_tests.py --full
 ```
 
@@ -56,7 +63,7 @@ python Tools/run_tests.py --full
 برای تغییرات وابسته به ویرایشگر یا اسمبلی‌ها، پروژهٔ `Client` را در Unity باز کن و دستهٔ مربوط را هم بررسی کن. فرمان اول نمونهٔ اجرای یک دسته است. فرمان دوم همهٔ تست‌های قواعد را در Edit Mode اجرا می‌کند.
 
 ```powershell
-unity command --project-path ./Client test run --mode editor --filter-type category --filter Movement
+unity command --project-path ./Client test run --mode editor --filter-type category --filter App
 unity command --project-path ./Client test run --mode editor --filter-type assembly --filter Game.Rules.Tests
 ```
 
