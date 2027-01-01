@@ -15,6 +15,7 @@ namespace Game.Rules
         public int MovementRange { get; }
         public IReadOnlyList<string> Tags { get; }
         public IReadOnlyList<string> FixedCards { get; }
+        public IReadOnlyList<string> KeyCards { get; }
         public string BasicMoveId { get; }
         public IReadOnlyList<PublicAttackProfile> PublicAttacks { get; }
         public EnemyScoringRules Scoring { get; }
@@ -22,7 +23,8 @@ namespace Game.Rules
         public UnitDefinition(string id, Team team, Facing facing, int hp, int speed = 100,
             int movementRange = 3, int shieldPercent = 50, IEnumerable<string> tags = null,
             IEnumerable<string> fixedCards = null, string basicMoveId = null,
-            IEnumerable<PublicAttackProfile> publicAttacks = null, EnemyScoringRules scoring = null)
+            IEnumerable<PublicAttackProfile> publicAttacks = null, EnemyScoringRules scoring = null,
+            IEnumerable<string> keyCards = null)
         {
             Id = BattleCatalog.Identifier(id);
             if (!Enum.IsDefined(typeof(Team), team) || !Enum.IsDefined(typeof(Facing), facing))
@@ -36,6 +38,10 @@ namespace Game.Rules
             MovementRange = movementRange;
             Tags = Identifiers(tags);
             FixedCards = Identifiers(fixedCards);
+            KeyCards = Identifiers(keyCards);
+            foreach (var key in KeyCards)
+                if (!FixedCards.Contains(key) || key == basicMoveId)
+                    throw new ArgumentException($"Invalid key card '{key}' for '{id}'.");
             PublicAttacks = Array.AsReadOnly(publicAttacks?.ToArray() ?? Array.Empty<PublicAttackProfile>());
             if (team == Team.Enemy)
             {

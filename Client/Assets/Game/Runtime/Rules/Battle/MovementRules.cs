@@ -27,9 +27,13 @@ namespace Game.Rules
             Search(setup, setup.Find(actorId) ?? throw new ArgumentException("Unknown actor.", nameof(actorId)), range);
 
         internal Movement Search(BattleSetup setup, Combatant actor, int range)
+            => Search(setup, actor, range, new[] { actor.Position });
+
+        internal Movement Search(BattleSetup setup, Combatant actor, int range, IEnumerable<Cell> origins)
         {
             overrides.TryGetValue(actor.Id, out var permissions);
-            return new Movement(setup.Field, actor.Position, range, cell => setup.OccupantAt(cell, actor.Team),
+            return new Movement(setup.Field, origins, range,
+                cell => cell.Equals(actor.Position) ? Occupant.Empty : setup.OccupantAt(cell, actor.Team),
                 permissions.Allies ?? PassAllies, permissions.Enemies ?? PassEnemies, Directions);
         }
 

@@ -45,11 +45,15 @@ namespace Game.Rules
         }
     }
 
-    // Only the role differences relevant to direct attacks and shield grants (decision 209).
-    public enum ScoringRole { Standard, Shooter, Agile, Protector }
+    public enum ScoringRole { Standard, Shooter, Agile, Protector, Frontline }
 
     public sealed class EnemyScoringRules
     {
+        public ScoringRole Role { get; }
+        public ScoreWeights Move { get; }
+        public ScoreWeights EndTurn { get; }
+        public Ratio ProgressValue { get; }
+        public Ratio OpportunityWeight { get; }
         public ScoreWeights Attack { get; }
         public ScoreWeights Shield { get; }
         public Ratio ShieldDamageWeight { get; }
@@ -69,9 +73,20 @@ namespace Game.Rules
             Ratio? shieldDamageWeight = null, Ratio? lethalValue = null,
             Ratio? maxHpWeight = null, Ratio? currentHpWeight = null,
             Ratio? shieldGrantWeight = null, Ratio? shieldThreatWeight = null, Ratio? selfShieldWeight = null,
-            ThreatWeights threat = null, Ratio? referenceDelay = null, Ratio? speedWeight = null, Ratio? orderWeight = null)
+            ThreatWeights threat = null, Ratio? referenceDelay = null, Ratio? speedWeight = null, Ratio? orderWeight = null,
+            ScoreWeights move = null, ScoreWeights endTurn = null, Ratio? progressValue = null, Ratio? opportunityWeight = null)
         {
             if (!Enum.IsDefined(typeof(ScoringRole), role)) throw new ArgumentOutOfRangeException(nameof(role));
+            Role = role;
+            Move = move ?? role switch
+            {
+                ScoringRole.Frontline or ScoringRole.Protector => new ScoreWeights(80, 10, 10),
+                ScoringRole.Shooter => new ScoreWeights(60, 30, 10),
+                _ => new ScoreWeights(70, 20, 10)
+            };
+            EndTurn = endTurn ?? new ScoreWeights(70, 10, 20);
+            ProgressValue = progressValue ?? 25;
+            OpportunityWeight = opportunityWeight ?? (role == ScoringRole.Agile ? new Ratio(3, 5) : new Ratio(1, 2));
             Attack = attack ?? (role == ScoringRole.Shooter ? new ScoreWeights(65, 20, 15) : new ScoreWeights(75, 10, 15));
             Shield = shield ?? new ScoreWeights(75, 15, 10);
             ShieldDamageWeight = shieldDamageWeight ?? new Ratio(3, 4);

@@ -58,16 +58,20 @@ namespace Game.Adapters
 
         private static UnitDefinition Unit(JToken unit, Team team)
         {
-            OnlyFields(unit, "id", "hp", "facing", "speed", "movementRange", "shieldPercent",
-                team == Team.Player ? "tags" : "fixedCards", team == Team.Player ? "starterDeck" : "basicMoveId",
-                team == Team.Player ? "publicAttacks" : "scoringRole");
+            if (team == Team.Player)
+                OnlyFields(unit, "id", "hp", "facing", "speed", "movementRange", "shieldPercent",
+                    "tags", "starterDeck", "publicAttacks");
+            else
+                OnlyFields(unit, "id", "hp", "facing", "speed", "movementRange", "shieldPercent",
+                    "fixedCards", "basicMoveId", "scoringRole", "keyCards");
             return new UnitDefinition(Text(unit, "id"), team, Name<Facing>(unit, "facing"),
                 Number(unit, "hp"), Number(unit, "speed"), Number(unit, "movementRange"), Number(unit, "shieldPercent"),
                 team == Team.Player ? Ids(unit, "tags") : null,
                 team == Team.Enemy ? Ids(unit, "fixedCards") : null,
                 team == Team.Enemy ? Text(unit, "basicMoveId") : null,
                 unit["publicAttacks"] == null ? null : Items(unit, "publicAttacks").Select(PublicAttack),
-                unit["scoringRole"] == null ? null : new EnemyScoringRules(Name<ScoringRole>(unit, "scoringRole")));
+                unit["scoringRole"] == null ? null : new EnemyScoringRules(Name<ScoringRole>(unit, "scoringRole")),
+                unit["keyCards"] == null ? null : Ids(unit, "keyCards"));
         }
 
         private static PublicAttackProfile PublicAttack(JToken attack)

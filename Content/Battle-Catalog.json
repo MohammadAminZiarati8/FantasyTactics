@@ -17,10 +17,10 @@
   ],
   "enemies": [
     {"id": "blade", "hp": 64, "facing": "South", "speed": 100, "movementRange": 3, "shieldPercent": 50,
-     "scoringRole": "Standard",
+     "scoringRole": "Frontline",
      "basicMoveId": "blade_step", "fixedCards": ["blade_step", "bandit_cut", "bandit_guard"]},
     {"id": "bow", "hp": 52, "facing": "South", "speed": 100, "movementRange": 3, "shieldPercent": 50,
-     "scoringRole": "Shooter",
+     "scoringRole": "Shooter", "keyCards": ["heavy_arrow"],
      "basicMoveId": "bow_step", "fixedCards": ["bow_step", "bandit_arrow", "heavy_arrow"]}
   ],
   "cards": [

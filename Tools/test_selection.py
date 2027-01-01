@@ -286,7 +286,8 @@ class SelectionTests(unittest.TestCase):
     def test_enemy_actions_select_rules_and_session_while_test_changes_stay_local(self):
         source = runner.BATTLE + "BattleState.EnemyActions.cs"
         tests = [runner.TESTS + name + ".cs" for name in
-                 ("EnemyActionTests", "EnemyCooldownTests", "EnemyFixture", "EnemyScoringTests", "EnemyThreatTests")]
+                 ("EnemyActionTests", "EnemyCooldownTests", "EnemyFixture", "EnemyScoringTests", "EnemyThreatTests",
+                  "EnemyMovementTests", "EnemyBehaviorTests")]
         for path in [source, *tests]:
             expected = {"AI", "Session", "ContentLoad"} if path == source else {"AI"}
             with self.subTest(path=path):
@@ -304,6 +305,9 @@ class SelectionTests(unittest.TestCase):
         profiles = ai | {"Cards"}
         impacts = {
             runner.AI + "EnemyActionScore.cs": ai,
+            runner.AI + "EnemyEvaluation.cs": ai,
+            runner.AI + "EnemyMoveScore.cs": ai,
+            runner.AI + "EnemyPositioning.cs": ai,
             runner.AI + "ThreatEstimator.cs": ai,
             runner.AI + "Removed.cs": ai,
             runner.AI + "PublicAttackProfile.cs": profiles,

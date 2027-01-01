@@ -17,10 +17,14 @@ namespace Game.Rules
 
         public Movement(Battlefield field, Cell origin, int range, Func<Cell, Occupant> occupant,
             bool passAllies = true, bool passEnemies = false, int directions = 4)
+            : this(field, new[] { origin }, range, occupant, passAllies, passEnemies, directions) { }
+
+        // The same undirected step rules also measure distance back to a set of legal positions.
+        internal Movement(Battlefield field, IEnumerable<Cell> origins, int range, Func<Cell, Occupant> occupant,
+            bool passAllies, bool passEnemies, int directions)
         {
             if (field == null) throw new ArgumentNullException(nameof(field));
             if (directions != 4 && directions != 8) throw new ArgumentOutOfRangeException(nameof(directions));
-            if (!field.Walkable(origin)) throw new ArgumentOutOfRangeException(nameof(origin));
             if (range < 0) throw new ArgumentOutOfRangeException(nameof(range));
             if (occupant == null) throw new ArgumentNullException(nameof(occupant));
             bool CanPass(Occupant unit) => unit switch
@@ -33,8 +37,11 @@ namespace Game.Rules
             bool Open(Cell cell) => field.Walkable(cell) && CanPass(occupant(cell));
             var destinations = new List<Cell>();
             var queue = new Queue<(Cell cell, int distance)>();
-            parent.Add(origin, origin);
-            queue.Enqueue((origin, 0));
+            foreach (var origin in origins)
+            {
+                if (!field.Walkable(origin)) throw new ArgumentOutOfRangeException(nameof(origins));
+                if (parent.TryAdd(origin, origin)) queue.Enqueue((origin, 0));
+            }
             while (queue.Count > 0)
             {
                 var (cell, distance) = queue.Dequeue();
@@ -62,6 +69,9 @@ namespace Game.Rules
         }
 
         public bool CanStop(Cell target) => stops.ContainsKey(target);
+
+        internal int? DistanceTo(Cell cell) => stops.TryGetValue(cell, out var distance) ? distance :
+            parent.TryGetValue(cell, out var first) && first.Equals(cell) ? 0 : null;
 
         // Excludes the origin. No action may stop on a unit, including an ally.
         public Cell[] PathTo(Cell target)

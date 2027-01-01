@@ -75,11 +75,8 @@ namespace Game.Rules
             if (shield != (actor.Team == target.Team)) return new TargetResult(TargetRejection.WrongTeam);
             var from = actor.Position;
             var to = target.Position;
-            var rejection = rules.CheckRange(setup.Field, from, to, card);
+            var rejection = rules.CheckReach(setup, actor, from, to, card);
             if (rejection != TargetRejection.None) return new TargetResult(rejection);
-
-            if (card.RequiresLineOfSight && !rules.HasLineOfSight(setup, actor, from, to))
-                return new TargetResult(TargetRejection.BlockedSight);
 
             AttackSide? side = shield ? null : rules.Classify(from, to, target.Facing);
             return new TargetResult(target, FacingRules.AfterUse(actor, to, card), side, card.AtLevel(level));

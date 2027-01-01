@@ -1,25 +1,5 @@
-using System.Collections.Generic;
-
 namespace Game.Rules
 {
-    public sealed partial class BattleState
-    {
-        // Preserve the order and identity of the legal direct-card previews. No choice or execution here.
-        public IReadOnlyList<EnemyActionScore> ScoreEnemyActions(EnemyScoringRules rules = null)
-        {
-            var scores = new List<EnemyActionScore>();
-            ThreatEstimator threats = null;
-            foreach (var preview in LegalEnemyActions())
-            {
-                if (preview.Command.Kind != CommandKind.EnemyCard) continue;
-                rules ??= Catalog.Units[Active.DefinitionId].Scoring;
-                threats ??= new ThreatEstimator(Catalog.Units, MovementRules, TargetingRules, Rules.ActionLimit, rules.Threat);
-                scores.Add(new EnemyActionScore(preview, rules, threats));
-            }
-            return scores.AsReadOnly();
-        }
-    }
-
     public sealed class EnemyActionScore
     {
         public BattlePreview Preview { get; }
@@ -34,36 +14,65 @@ namespace Game.Rules
         public Ratio OrderScore { get; }
         public Ratio Timing { get; }
         public Ratio FinalScore { get; }
+        public EnemyMoveScore Move { get; }
+        public bool IsRetreat => Move != null && !Move.Advances && Safety.CompareTo(Move.SafetyBefore) > 0;
+        public bool IsUseful => Move == null ? Preview.Command.Kind == CommandKind.EndTurn ||
+            BattleState.IsEffective(Preview) : Move.Advances || IsRetreat;
+        public Ratio ReadyBonus { get; }
+        public Ratio BestForgoneValue { get; }
 
-        internal EnemyActionScore(BattlePreview preview, EnemyScoringRules rules, ThreatEstimator threats)
+        internal EnemyActionScore(BattlePreview preview, EnemyScoringRules rules, ThreatEstimator threats,
+            EnemyMoveScore move = null, Ratio readyBonus = default, Ratio bestForgoneValue = default)
         {
             Preview = preview;
             Rules = rules;
             var field = preview.ProjectedSetup;
-            var effect = preview.Effects[0];
-            var actor = threats.Estimate(field, preview.Order, effect.ActorId);
+            Move = move;
+            ReadyBonus = readyBonus;
+            BestForgoneValue = bestForgoneValue;
+            var actor = threats.Estimate(field, preview.Order, preview.Command.Identity.ActorId);
             Safety = 100 - actor.Exposure;
             (SpeedScore, OrderScore) = TimeComponents(preview, rules.ReferenceDelay);
             Timing = (SpeedScore * rules.SpeedWeight + OrderScore * rules.OrderWeight) /
                 (rules.SpeedWeight + rules.OrderWeight);
 
-            if (effect.Effect == CardEffect.Shield)
+            if (move != null)
             {
-                Weights = rules.Shield;
-                bool self = effect.TargetId == effect.ActorId;
-                RecipientThreat = self ? actor.Threat : threats.Estimate(field, preview.Order, effect.TargetId).Threat;
-                BaseShieldValue = effect.ShieldGained * rules.ShieldGrantWeight;
-                var factor = 1 - rules.ShieldThreatWeight + rules.ShieldThreatWeight * RecipientThreat / 100;
-                var shield = (BaseShieldValue * factor).CappedAt(100);
-                EffectValue = self ? (shield * rules.SelfShieldWeight).CappedAt(100) : shield;
+                Weights = rules.Move;
+                EffectValue = (rules.ProgressValue * move.Progress + rules.OpportunityWeight * move.Opportunity)
+                    .CappedAt(100);
+            }
+            else if (preview.Command.Kind == CommandKind.EndTurn)
+            {
+                Weights = rules.EndTurn;
+                EffectValue = readyBonus - bestForgoneValue.CappedAt(readyBonus);
             }
             else
             {
-                Weights = rules.Attack;
-                DamageValue = effect.HpDamage + effect.ShieldAbsorbed * rules.ShieldDamageWeight;
-                EffectValue = effect.Removed ? rules.LethalValue : NonLethalValue(effect, DamageValue, rules);
+                Weights = preview.Effects[0].Effect == CardEffect.Shield ? rules.Shield : rules.Attack;
+                (EffectValue, DamageValue, BaseShieldValue, RecipientThreat) = DirectValue(preview, rules, threats, actor.Threat);
             }
             FinalScore = Weights.Combine(EffectValue, Safety, Timing);
+        }
+
+        // A follow-up pays its own cost for shield threat, but contributes no safety or timing score.
+        internal static (Ratio Value, Ratio Damage, Ratio Shield, Ratio Threat) DirectValue(
+            BattlePreview preview, EnemyScoringRules rules, ThreatEstimator threats, Ratio? actorThreat = null)
+        {
+            var effect = preview.Effects[0];
+            if (effect.Effect != CardEffect.Shield)
+            {
+                var damage = effect.HpDamage + effect.ShieldAbsorbed * rules.ShieldDamageWeight;
+                return (effect.Removed ? rules.LethalValue : NonLethalValue(effect, damage, rules), damage, 0, 0);
+            }
+
+            bool self = effect.TargetId == effect.ActorId;
+            var threat = self && actorThreat.HasValue ? actorThreat.Value :
+                threats.Estimate(preview.ProjectedSetup, preview.Order, effect.TargetId).Threat;
+            var grant = effect.ShieldGained * rules.ShieldGrantWeight;
+            var factor = 1 - rules.ShieldThreatWeight + rules.ShieldThreatWeight * threat / 100;
+            var shield = (grant * factor).CappedAt(100);
+            return (self ? (shield * rules.SelfShieldWeight).CappedAt(100) : shield, 0, grant, threat);
         }
 
         private static Ratio NonLethalValue(ResolvedEffect effect, Ratio damage, EnemyScoringRules rules)
@@ -96,12 +105,17 @@ namespace Game.Rules
 
         public override string ToString()
         {
-            var effect = Preview.Effects[0];
-            var details = effect.Effect == CardEffect.Shield
-                ? $"baseShield={BaseShieldValue} threat={RecipientThreat}"
-                : $"damage={DamageValue} lethal={effect.Removed}";
+            var command = Preview.Command;
+            var details = command.Kind switch
+            {
+                CommandKind.BasicMove => $"{command.FixedCardId}->{command.Destination} {Move} facing={Preview.SuggestedFacing}",
+                CommandKind.EndTurn => $"end readyBonus={ReadyBonus} forgone={BestForgoneValue}",
+                _ => $"{command.FixedCardId}->{command.TargetId} " + (Preview.Effects[0].Effect == CardEffect.Shield
+                    ? $"baseShield={BaseShieldValue} threat={RecipientThreat}"
+                    : $"damage={DamageValue} lethal={Preview.Effects[0].Removed}")
+            };
             var ready = Preview.QueuePosition == 0 ? "-" : Preview.NextTurn.ReadyAt.ToString();
-            return $"{effect.ActorId} {effect.Card.Id}->{effect.TargetId} {details} effect={EffectValue} " +
+            return $"{command.Identity.ActorId} {details} effect={EffectValue} " +
                 $"safety={Safety} ready={ready} timing={Timing} (speed={SpeedScore}, order={OrderScore}) " +
                 $"weights={Weights} score={FinalScore}";
         }

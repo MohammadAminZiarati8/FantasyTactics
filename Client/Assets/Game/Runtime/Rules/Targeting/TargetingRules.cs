@@ -79,6 +79,14 @@ namespace Game.Rules
             return distance <= max ? TargetRejection.None : TargetRejection.OutOfRange;
         }
 
+        internal TargetRejection CheckReach(BattleSetup setup, Combatant actor, Cell from, Cell to, CardDefinition card)
+        {
+            var rejection = CheckRange(setup.Field, from, to, card);
+            if (rejection != TargetRejection.None) return rejection;
+            return card.RequiresLineOfSight && !HasLineOfSight(setup, actor, from, to)
+                ? TargetRejection.BlockedSight : TargetRejection.None;
+        }
+
         internal bool HasLineOfSight(BattleSetup setup, Combatant actor, Cell from, Cell to)
         {
             // A hypothetical move vacates the attacker's old cell. The ray excludes its endpoints.

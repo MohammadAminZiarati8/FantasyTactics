@@ -14,7 +14,7 @@ namespace Game.Rules
                 return Array.Empty<BattlePreview>();
 
             var options = EnemyCardOptions(actor).ToList();
-            if (turns.HasActed || options.Count == 0)
+            if (turns.HasActed || !options.Any(IsEffective))
             {
                 var end = Preview(turns.HasActed ? BattleCommand.EndTurn(Current) : BattleCommand.ForcedWait(Current));
                 if (end.IsValid) options.Add(end);
@@ -22,7 +22,10 @@ namespace Game.Rules
             return options.AsReadOnly();
         }
 
-        private IEnumerable<BattlePreview> EnemyCardOptions(Combatant actor)
+        internal static bool IsEffective(BattlePreview preview) => preview.Command.Kind == CommandKind.BasicMove ||
+            preview.Effects.Any(e => e.HpDamage > 0 || e.ShieldAbsorbed > 0 || e.ShieldGained > 0);
+
+        private IEnumerable<BattlePreview> EnemyCardOptions(Combatant actor, bool directOnly = false)
         {
             var unit = Catalog.Units[actor.DefinitionId];
             var targets = Setup.Combatants.OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
@@ -30,6 +33,7 @@ namespace Game.Rules
             {
                 if (id == unit.BasicMoveId)
                 {
+                    if (directOnly) continue;
                     // One shared search gives each destination its first shortest path.
                     var moves = MovementRules.Search(Setup, actor, unit.MovementRange);
                     foreach (var cell in moves.Destinations.OrderBy(c => c.Y).ThenBy(c => c.X))
@@ -56,7 +60,7 @@ namespace Game.Rules
         {
             if (actor.Team != Team.Enemy) return Reject(command, CommandRejection.WrongTeam);
             if (turns.HasActed) return Reject(command, CommandRejection.AlreadyActed);
-            if (EnemyCardOptions(actor).Any()) return Reject(command, CommandRejection.ActionsAvailable);
+            if (EnemyCardOptions(actor).Any(IsEffective)) return Reject(command, CommandRejection.ActionsAvailable);
 
             var order = turns.PreviewForcedEnd(CooldownEnds(actor));
             return new BattlePreview(command, actor.Position, ActionsRemaining,

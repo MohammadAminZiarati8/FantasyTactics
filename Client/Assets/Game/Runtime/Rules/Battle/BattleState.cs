@@ -55,6 +55,7 @@ namespace Game.Rules
             LeaderId = leaderId;
             Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             readyAt = new();
+            movementHistory = new(StringComparer.Ordinal);
             MovementRules = movement ?? new MovementRules();
             TargetingRules = targeting ?? new TargetingRules();
             var team = decks?.ToArray() ?? throw new ArgumentNullException(nameof(decks));
@@ -106,6 +107,8 @@ namespace Game.Rules
             {
                 case CommandKind.ConfirmFacing:
                     if (!PendingFacing.HasValue) return Reject(command, CommandRejection.NoPendingFacing);
+                    if (actor.Team == Team.Enemy && command.Direction.HasValue && command.Direction != PendingFacing)
+                        return Reject(command, CommandRejection.InvalidFacing);
                     if (command.Direction.HasValue && !Enum.IsDefined(typeof(Facing), command.Direction.Value))
                         return Reject(command, CommandRejection.InvalidFacing);
                     return new BattlePreview(command, actor.Position, ActionsRemaining, suggestion: PendingFacing,
@@ -114,7 +117,7 @@ namespace Game.Rules
                 case CommandKind.EndTurn:
                     if (!turns.HasActed) return Reject(command, CommandRejection.WaitRequired);
                     return new BattlePreview(command, actor.Position, ActionsRemaining, completesTurn: true,
-                        order: turns.PreviewEnd());
+                        order: turns.PreviewEnd(), projectedSetup: Setup);
 
                 case CommandKind.Wait:
                     if (actor.Team != Team.Player) return Reject(command, CommandRejection.WrongTeam);
@@ -236,7 +239,8 @@ namespace Game.Rules
             var cost = turns.ActionCost(move.TimeCost);
             return new BattlePreview(command, actor.Position, ActionsRemaining - 1, cards: cards,
                 destinations: search.Destinations, path: Array.AsReadOnly(path), suggestion: direction,
-                cost: cost, order: turns.PreviewActionCost(cost));
+                cost: cost, order: turns.PreviewActionCost(cost),
+                projectedSetup: Setup.Update(actor, destination, direction));
         }
 
         private BattleState(BattleState source)
@@ -249,6 +253,7 @@ namespace Game.Rules
             Opening = source.Opening;
             turns = new TurnQueue(source.turns);
             readyAt = source.readyAt;
+            movementHistory = source.movementHistory;
         }
 
         private static IReadOnlyDictionary<string, CardZones> WithCards(BattleState source, HeroCards cards)
@@ -297,7 +302,6 @@ namespace Game.Rules
                 case CommandKind.BasicMove:
                     turns.RecordActionCost(plan.TimeCost, deferEnd: true);
                     PendingFacing = plan.SuggestedFacing;
-                    Setup = Setup.Update(actor, plan.Destination.Value, PendingFacing.Value);
                     break;
                 case CommandKind.ConfirmFacing:
                     var direction = plan.Command.Direction ?? source.PendingFacing.Value;
@@ -315,6 +319,9 @@ namespace Game.Rules
                 {
                     [(actor.Id, cardId)] = source.Now + new BattleTime(Catalog.Cards[cardId].Cooldown)
                 };
+
+            if (actor.Team == Team.Enemy && (kind == CommandKind.BasicMove || plan.CompletesTurn))
+                movementHistory = new(source.movementHistory) { [actor.Id] = source.HistoryAfter(plan) };
 
             Performance = new BattlePerformance(source.Performance.PlayerCardPlays + (playerPlay ? 1 : 0),
                 Setup, plan.Outcome);

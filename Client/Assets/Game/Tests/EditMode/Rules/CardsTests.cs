@@ -108,6 +108,7 @@ namespace Game.Rules.Tests
         {
             var json = CatalogFixture.Json();
             json["enemies"][1]["fixedCards"].Single(id => (string)id == "heavy_arrow").Remove();
+            json["enemies"][1]["keyCards"].Parent.Remove();
             var edited = CatalogFixture.Read(json).Catalog;
             Assert.That(edited.Cards["heavy_arrow"].Allows(edited.Units["bow"]), Is.False);
             Assert.That(edited.Units["blade"].FixedCards, Is.EqualTo(catalog.Units["blade"].FixedCards));
@@ -301,6 +302,8 @@ namespace Game.Rules.Tests
         [TestCase("heroes[2].movementRange", "-1")]
         [TestCase("enemies[1].facing", "'Unknown'")]
         [TestCase("enemies[1].fixedCards[1]", "'unknown'")]
+        [TestCase("enemies[1].keyCards[0]", "'bandit_cut'")]
+        [TestCase("enemies[1].keyCards[0]", "'bow_step'")]
         [TestCase("enemies[0].fixedCards[0]", "'brace'")]
         [TestCase("enemies[0].basicMoveId", "'bandit_cut'")]
         [TestCase("enemies[1].basicMoveId", "'blade_step'")]

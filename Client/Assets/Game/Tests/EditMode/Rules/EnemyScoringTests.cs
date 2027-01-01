@@ -81,11 +81,13 @@ namespace Game.Rules.Tests
             Assert.That(game.State.TurnCost, Is.EqualTo(new BattleTime(4)));
             var second = game.State.ScoreEnemyActions();
             foreach (var score in second) TestContext.WriteLine(score.ToString());
-            Assert.That(second.Select(s => s.Preview.NextTurn.ReadyAt), Is.All.EqualTo(new BattleTime(18)));
+            Assert.That(second.Select(s => s.Preview.NextTurn.ReadyAt), Is.EqualTo(
+                new[] { new BattleTime(18), new BattleTime(18), new BattleTime(18), new BattleTime(14) }));
             Assert.That(second[0].Preview.Order.Any(t => t.CombatantId == "A"), Is.False);
             Assert.That(second[2].RecipientThreat, Is.EqualTo((Ratio)100));
-            Assert.That(second.Select(s => s.Timing), Is.EqualTo(new Ratio[] { 60, 35, 35 }));
-            Assert.That(second.Select(s => s.FinalScore), Is.EqualTo(new Ratio[] { 84, new Ratio(141, 4), 26 }));
+            Assert.That(second[3].Preview.Command.Kind, Is.EqualTo(CommandKind.EndTurn));
+            Assert.That(second.Select(s => s.Timing), Is.EqualTo(new Ratio[] { 60, 35, 35, 80 }));
+            Assert.That(second.Select(s => s.FinalScore), Is.EqualTo(new Ratio[] { 84, new Ratio(141, 4), 26, 16 }));
         }
 
         [TestCase(0, 40, 60, 1)]
@@ -147,7 +149,9 @@ namespace Game.Rules.Tests
         [TestCase(25, 25, 525, 32)]
         public void OnlyTheGainWithinActualCapacityScores(int shield, int gain, int n, int d)
         {
-            var score = Example(enemy: new Vitals(100, 100, shield, 50)).State.ScoreEnemyActions()[2];
+            var evaluation = Example(enemy: new Vitals(100, 100, shield, 50)).State.EvaluateEnemyActions();
+            var score = evaluation.Scores[2];
+            Assert.That(evaluation.Candidates.Contains(score), Is.EqualTo(gain > 0));
             Assert.That(score.Preview.Effects.Single().WastedShield, Is.EqualTo(40 - gain));
             Assert.That(score.BaseShieldValue, Is.EqualTo(new Ratio(3 * gain, 4)));
             Assert.That(score.EffectValue, Is.EqualTo(new Ratio(n, d)));
@@ -294,7 +298,8 @@ namespace Game.Rules.Tests
             var before = Snapshot(state);
             var scores = state.ScoreEnemyActions();
             var legal = state.LegalEnemyActions().Where(p => p.Command.Kind == CommandKind.EnemyCard);
-            Assert.That(scores.Select(s => s.Preview.Command.FixedCardId),
+            Assert.That(scores.Where(s => s.Preview.Command.Kind == CommandKind.EnemyCard)
+                .Select(s => s.Preview.Command.FixedCardId),
                 Is.EqualTo(legal.Select(p => p.Command.FixedCardId)));
             for (int i = 0; i < 5; i++)
             {
@@ -306,7 +311,9 @@ namespace Game.Rules.Tests
             Assert.That(game.State.CardReadyAt("archer", "heavy_arrow"), Is.EqualTo(new BattleTime(15)));
             var after = Snapshot(game.State);
             var remaining = game.State.ScoreEnemyActions();
-            Assert.That(remaining.Single().Preview.Command.FixedCardId, Is.EqualTo("bandit_arrow"));
+            Assert.That(remaining.Single(s => s.Preview.Command.Kind == CommandKind.EnemyCard).Preview.Command.FixedCardId,
+                Is.EqualTo("bandit_arrow"));
+            Assert.That(remaining.Last().Preview.Command.Kind, Is.EqualTo(CommandKind.EndTurn));
             Assert.That(Snapshot(game.State), Is.EqualTo(after));
             Assert.That(Snapshot(state), Is.EqualTo(before));
         }
