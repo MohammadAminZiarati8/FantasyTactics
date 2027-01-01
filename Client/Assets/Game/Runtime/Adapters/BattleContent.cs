@@ -129,8 +129,12 @@ namespace Game.Adapters
         }
 
         internal ConfirmedBattle BindConfirmed(string battleId, BattleStartRequest request, DateTimeOffset started,
-            BattlefieldView field, IEnumerable<OwnedCard> inventory, ulong seed, bool firstM1, BattleSettings settings) =>
-            new(battleId, request, started, field, inventory, seed, firstM1, settings,
-                CatalogVersion, catalog, field.Id == tutorial.MissionId ? tutorial : null);
+            BattlefieldView field, IEnumerable<OwnedCard> inventory, ulong seed, bool firstM1, BattleSettings settings)
+        {
+            var mission = Campaign.Field(field.Id);
+            return new ConfirmedBattle(battleId, request, started, field, inventory, seed, firstM1, settings,
+                CatalogVersion, catalog, field.Id == tutorial.MissionId ? tutorial : null,
+                mission.Objective.ToString(), mission.Difficulty.ToString(), mission.FixedDeployment);
+        }
     }
 }

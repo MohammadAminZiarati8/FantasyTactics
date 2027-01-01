@@ -43,6 +43,16 @@ namespace Game.Rules
         internal int StepsLost { get; }
         internal Ratio OpportunityLost { get; }
 
+        internal EnemyMovementHistory(Cell? origin, bool last, bool current, Ratio safety, int steps, Ratio opportunity)
+        {
+            LastOrigin = origin;
+            RetreatedLastTurn = last;
+            RetreatedThisTurn = current;
+            SafetyLost = safety;
+            StepsLost = steps;
+            OpportunityLost = opportunity;
+        }
+
         internal EnemyMovementHistory(EnemyMovementHistory history, EnemyActionScore step)
         {
             LastOrigin = step.Preview.Origin;

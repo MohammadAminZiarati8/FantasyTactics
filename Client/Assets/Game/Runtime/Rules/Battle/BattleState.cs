@@ -22,6 +22,7 @@ namespace Game.Rules
         public TurnRules Rules => turns.Rules;
         public MovementRules MovementRules { get; }
         public TargetingRules TargetingRules { get; }
+        private readonly EnemySelectionRules selectionRules;
         public string LeaderId { get; }
         public TutorialOpening Opening { get; }
         public BattlePerformance Performance { get; }
@@ -44,7 +45,7 @@ namespace Game.Rules
         public BattleState(string id, BattleSetup setup, BattleCatalog catalog, IReadOnlyList<HeroDeck> decks,
             IEnumerable<CardCopy> inventory, BattleRandomState random, TurnRules rules = null,
             MovementRules movement = null, int handSize = 4, TargetingRules targeting = null, string leaderId = null,
-            TutorialStart tutorial = null)
+            TutorialStart tutorial = null, EnemySelectionRules selection = null)
         {
             Id = BattleCatalog.Identifier(id);
             Setup = setup ?? throw new ArgumentNullException(nameof(setup));
@@ -58,6 +59,7 @@ namespace Game.Rules
             movementHistory = new(StringComparer.Ordinal);
             MovementRules = movement ?? new MovementRules();
             TargetingRules = targeting ?? new TargetingRules();
+            selectionRules = selection ?? EnemySelectionRules.Default;
             var team = decks?.ToArray() ?? throw new ArgumentNullException(nameof(decks));
             var trial = BattleRandom.Restore(random);
             var dealt = HeroCards.Deal(catalog, team, inventory, trial, handSize);
@@ -249,6 +251,7 @@ namespace Game.Rules
             Catalog = source.Catalog;
             MovementRules = source.MovementRules;
             TargetingRules = source.TargetingRules;
+            selectionRules = source.selectionRules;
             LeaderId = source.LeaderId;
             Opening = source.Opening;
             turns = new TurnQueue(source.turns);

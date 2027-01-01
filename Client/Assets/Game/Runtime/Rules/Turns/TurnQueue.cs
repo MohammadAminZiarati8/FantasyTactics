@@ -47,6 +47,7 @@ namespace Game.Rules
         public TurnRules Rules { get; }
         public bool HasActed => ActiveId != null && ActionsRemaining < Rules.ActionLimit;
         internal bool CanRegister => lastRegistration < long.MaxValue;
+        internal long LastRegistration => lastRegistration;
 
         public BattleTime Now { get; private set; }
         public string ActiveId { get; private set; }
@@ -88,6 +89,28 @@ namespace Game.Rules
             foreach (var unit in setup.Combatants)
                 if (!registered.Contains(unit.Id))
                     throw new ArgumentException($"Missing combatant '{unit.Id}'.");
+        }
+
+        // The last registration can belong to a unit that has since been defeated.
+        internal TurnQueue(TurnRules rules, BattleTime now, BattleTime cost, int actions, int exchanges,
+            long last, IEnumerable<(TurnParticipant Unit, BattleTime ReadyAt, long Registration)> entries)
+        {
+            Rules = rules;
+            Now = now;
+            TurnCost = cost;
+            ActionsRemaining = actions;
+            ExchangesUsed = exchanges;
+            lastRegistration = last;
+            var registrations = new HashSet<long>();
+            foreach (var entry in entries)
+            {
+                if (entry.Registration < 1 || entry.Registration > last || !registrations.Add(entry.Registration))
+                    throw new ArgumentException("Invalid turn registration.");
+                turns.Add((entry.ReadyAt, entry.Registration), entry.Unit);
+                if (turns.Values[turns.Count - 1].Id != entry.Unit.Id)
+                    throw new ArgumentException("Unordered turns.");
+            }
+            if (turns.Count > 0) ActiveId = turns.Values[0].Id;
         }
 
         internal TurnQueue(TurnQueue source)

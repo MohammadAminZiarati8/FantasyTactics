@@ -180,7 +180,7 @@ namespace Game.App
             if (ActiveId != null && state.Heroes.TryGetValue(ActiveId, out var zones) && zones.Hand.Count > 0)
                 CanExchange = state.Preview(Rules.BattleCommand.Exchange(state.Current, zones.Hand[0].InstanceId)).IsValid;
             Order = TurnView.Map(state.Order);
-            Opening = opening ?? new OpeningView(state);
+            Opening = opening ?? new OpeningView(state, start.Deployment.Setup);
         }
     }
 }

@@ -108,9 +108,11 @@ IMPACT = {
     APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
     "DotNet/App/Game.App.csproj": {"App", "selector"},
     APP_PROJECT: {"App", "selector"},
+    "DotNet/App.Tests/Fixtures/BattleSave.v1.json": {"Persistence"},
     "DotNet/Adapters/Game.Adapters.csproj": {"Session", "Cards", "Tutorial", "ContentLoad", "selector"},
     ADAPTERS + "BattleJson.cs": {"Cards", "Tutorial", "Session", "ContentLoad", "selector"},
     ADAPTERS + "BattleContent.cs": {"Session", "ContentLoad", "selector"},
+    ADAPTERS + "BattleSaveJson.cs": {"Persistence", "ContentLoad", "selector"},
     ADAPTERS + "LocalGameBackend.cs": {"BackendContract", "ContentLoad", "selector"},
     ADAPTERS + "InMemoryBattleStore.cs": {"Session", "ContentLoad", "selector"},
     ADAPTERS + "ContentJson.cs": {"Session", "selector"} | UNITY,
@@ -128,6 +130,8 @@ IMPACT = {
 
 def affected(path):
     name = path.removesuffix(".meta")
+    if name.startswith(SESSION_TESTS + "Persistence") and name.endswith(".cs"):
+        return {"Persistence"}
     if name in (SESSION_TESTS + "BackendContractTests.cs", SESSION_TESTS + "DeploymentTests.cs"):
         return {"BackendContract"}
     if name + "/" == SESSION or (name.startswith(SESSION) and name.endswith(".cs")):
@@ -219,8 +223,8 @@ def select(paths):
         return ALL
     if "App" in checks:  # Every session test also carries App.
         checks.discard("Session")
-    if checks & {"App", "Session"}:  # BackendContract fixtures also run in Session.
-        checks.discard("BackendContract")
+    if checks & {"App", "Session"}:  # Both narrower fixtures inherit Session.
+        checks -= {"BackendContract", "Persistence"}
     if "Board" in checks:  # Both smaller suites are included in Board.
         checks -= {"Movement", "Campaign"}
     return checks
@@ -287,7 +291,7 @@ def commands(checks):
     if "*" in checks:
         yield dotnet("FantasyTactics.slnx")
         return
-    app = checks & {"App", "Session", "BackendContract"}
+    app = checks & {"App", "Session", "BackendContract", "Persistence"}
     rules = checks - {"fields", "progression", "selector"} - app - UNITY
     if rules:
         yield dotnet(PROJECT, rules)

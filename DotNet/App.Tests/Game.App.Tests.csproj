@@ -11,11 +11,13 @@
     <ProjectReference Include="../Adapters/Game.Adapters.csproj" />
     <ProjectReference Include="../Rules/Game.Rules.csproj" />
     <Compile Include="../../Client/Assets/Game/Tests/EditMode/App/**/*.cs" />
+    <None Update="Fixtures/BattleSave.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Content/Campaign-Fields.json" Link="Campaign-Fields.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Content/Battle-Catalog.json" Link="Battle-Catalog.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Content/Tutorial-Opening.json" Link="Tutorial-Opening.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="NUnit" Version="4.0.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 </Project>

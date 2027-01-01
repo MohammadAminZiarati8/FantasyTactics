@@ -14,7 +14,8 @@ namespace Game.App
     // Retain the same request for retries. Only the server supplies levels, settings, time, seed and history.
     public sealed class BattleStartRequest
     {
-        public int Version => 1;
+        public const int CurrentVersion = 1;
+        public int Version => CurrentVersion;
         public string AccountId { get; }
         public string RequestId { get; }
         public string MissionId { get; }

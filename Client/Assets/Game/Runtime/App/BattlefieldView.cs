@@ -25,6 +25,7 @@ namespace Game.App
     public sealed class BattlefieldView
     {
         internal Rules.BattleSetup Setup { get; }
+        internal IEnumerable<TerrainTile> Terrain => terrain.Values;
         private readonly Rules.MovementRules movement;
         private readonly IReadOnlyDictionary<Rules.Cell, TerrainTile> terrain;
         private readonly Dictionary<Rules.Cell, CombatantStart> occupants = new();

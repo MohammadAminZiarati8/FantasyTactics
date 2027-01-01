@@ -1,0 +1,2050 @@
+{
+  "SaveSchema": 1,
+  "RulesVersion": 1,
+  "ContentVersion": 1,
+  "AiVersion": 1,
+  "RngVersion": 1,
+  "ApiVersion": 1,
+  "Start": {
+    "Request": {
+      "Version": 1,
+      "AccountId": "fixture",
+      "RequestId": "battle1",
+      "MissionId": "m1",
+      "LeaderId": "lyra",
+      "TeamOrder": [
+        {
+          "Id": "aldric",
+          "DefinitionId": "aldric",
+          "Position": {
+            "X": 3,
+            "Y": 6
+          },
+          "Facing": "North",
+          "Deck": [
+            "a01",
+            "a02",
+            "a03",
+            "a04",
+            "a05",
+            "a06",
+            "a07",
+            "a08",
+            "a09",
+            "a10",
+            "a11",
+            "a12"
+          ]
+        },
+        {
+          "Id": "lyra",
+          "DefinitionId": "lyra",
+          "Position": {
+            "X": 2,
+            "Y": 6
+          },
+          "Facing": "North",
+          "Deck": [
+            "l01",
+            "l02",
+            "l03",
+            "l04",
+            "l05",
+            "l06",
+            "l07",
+            "l08",
+            "l09",
+            "l10",
+            "l11",
+            "l12"
+          ]
+        },
+        {
+          "Id": "thorgar",
+          "DefinitionId": "thorgar",
+          "Position": {
+            "X": 4,
+            "Y": 6
+          },
+          "Facing": "North",
+          "Deck": [
+            "t01",
+            "t02",
+            "t03",
+            "t04",
+            "t05",
+            "t06",
+            "t07",
+            "t08",
+            "t09",
+            "t10",
+            "t11",
+            "t12"
+          ]
+        }
+      ]
+    },
+    "BattleId": "battle1",
+    "GameDayId": "1970-01-01",
+    "Objective": "EliminateEnemies",
+    "Difficulty": "Easy",
+    "StartedUtc": "1970-01-01T00:00:00.0000000+00:00",
+    "FirstConfirmedM1Start": true,
+    "FixedDeployment": false,
+    "Deployment": {
+      "Id": "m1",
+      "LayoutId": "narvan_m1",
+      "ContentVersion": 1,
+      "Columns": 8,
+      "Rows": 8,
+      "Terrain": [
+        {
+          "Position": {
+            "X": 5,
+            "Y": 2
+          },
+          "Id": "log",
+          "Walkable": false,
+          "Transparent": true
+        },
+        {
+          "Position": {
+            "X": 1,
+            "Y": 3
+          },
+          "Id": "oak",
+          "Walkable": false,
+          "Transparent": false
+        },
+        {
+          "Position": {
+            "X": 6,
+            "Y": 4
+          },
+          "Id": "tree",
+          "Walkable": false,
+          "Transparent": false
+        },
+        {
+          "Position": {
+            "X": 1,
+            "Y": 5
+          },
+          "Id": "log",
+          "Walkable": false,
+          "Transparent": true
+        }
+      ],
+      "Combatants": [
+        {
+          "Id": "aldric",
+          "DefinitionId": "aldric",
+          "IsAlive": true,
+          "Team": "Player",
+          "Position": {
+            "X": 3,
+            "Y": 6
+          },
+          "Facing": "North",
+          "MaxHp": 120,
+          "Hp": 120,
+          "Shield": 0,
+          "ShieldLimit": 60
+        },
+        {
+          "Id": "lyra",
+          "DefinitionId": "lyra",
+          "IsAlive": true,
+          "Team": "Player",
+          "Position": {
+            "X": 2,
+            "Y": 6
+          },
+          "Facing": "North",
+          "MaxHp": 90,
+          "Hp": 90,
+          "Shield": 0,
+          "ShieldLimit": 45
+        },
+        {
+          "Id": "thorgar",
+          "DefinitionId": "thorgar",
+          "IsAlive": true,
+          "Team": "Player",
+          "Position": {
+            "X": 4,
+            "Y": 6
+          },
+          "Facing": "North",
+          "MaxHp": 100,
+          "Hp": 100,
+          "Shield": 0,
+          "ShieldLimit": 50
+        },
+        {
+          "Id": "m1_enemy_1",
+          "DefinitionId": "blade",
+          "IsAlive": true,
+          "Team": "Enemy",
+          "Position": {
+            "X": 3,
+            "Y": 3
+          },
+          "Facing": "South",
+          "MaxHp": 64,
+          "Hp": 64,
+          "Shield": 0,
+          "ShieldLimit": 32
+        },
+        {
+          "Id": "m1_enemy_2",
+          "DefinitionId": "blade",
+          "IsAlive": true,
+          "Team": "Enemy",
+          "Position": {
+            "X": 1,
+            "Y": 1
+          },
+          "Facing": "South",
+          "MaxHp": 64,
+          "Hp": 64,
+          "Shield": 0,
+          "ShieldLimit": 32
+        },
+        {
+          "Id": "m1_enemy_3",
+          "DefinitionId": "bow",
+          "IsAlive": true,
+          "Team": "Enemy",
+          "Position": {
+            "X": 6,
+            "Y": 1
+          },
+          "Facing": "South",
+          "MaxHp": 52,
+          "Hp": 52,
+          "Shield": 0,
+          "ShieldLimit": 26
+        }
+      ]
+    },
+    "Inventory": [
+      {
+        "CopyId": "a01",
+        "BaseId": "brace",
+        "Level": 1
+      },
+      {
+        "CopyId": "a02",
+        "BaseId": "short_blade",
+        "Level": 1
+      },
+      {
+        "CopyId": "a03",
+        "BaseId": "sword_cut",
+        "Level": 1
+      },
+      {
+        "CopyId": "a04",
+        "BaseId": "sword_cut",
+        "Level": 1
+      },
+      {
+        "CopyId": "a05",
+        "BaseId": "guard",
+        "Level": 1
+      },
+      {
+        "CopyId": "a06",
+        "BaseId": "guard",
+        "Level": 1
+      },
+      {
+        "CopyId": "a07",
+        "BaseId": "shield_bash",
+        "Level": 1
+      },
+      {
+        "CopyId": "a08",
+        "BaseId": "shield_bash",
+        "Level": 1
+      },
+      {
+        "CopyId": "a09",
+        "BaseId": "cover",
+        "Level": 1
+      },
+      {
+        "CopyId": "a10",
+        "BaseId": "oak_strike",
+        "Level": 1
+      },
+      {
+        "CopyId": "a11",
+        "BaseId": "oak_strike",
+        "Level": 1
+      },
+      {
+        "CopyId": "a12",
+        "BaseId": "golden_aegis",
+        "Level": 1
+      },
+      {
+        "CopyId": "l01",
+        "BaseId": "brace",
+        "Level": 1
+      },
+      {
+        "CopyId": "l02",
+        "BaseId": "sling",
+        "Level": 1
+      },
+      {
+        "CopyId": "l03",
+        "BaseId": "quick_shot",
+        "Level": 1
+      },
+      {
+        "CopyId": "l04",
+        "BaseId": "quick_shot",
+        "Level": 1
+      },
+      {
+        "CopyId": "l05",
+        "BaseId": "leather_guard",
+        "Level": 1
+      },
+      {
+        "CopyId": "l06",
+        "BaseId": "leather_guard",
+        "Level": 1
+      },
+      {
+        "CopyId": "l07",
+        "BaseId": "long_shot",
+        "Level": 1
+      },
+      {
+        "CopyId": "l08",
+        "BaseId": "long_shot",
+        "Level": 1
+      },
+      {
+        "CopyId": "l09",
+        "BaseId": "aimed_shot",
+        "Level": 1
+      },
+      {
+        "CopyId": "l10",
+        "BaseId": "twin_fletch",
+        "Level": 1
+      },
+      {
+        "CopyId": "l11",
+        "BaseId": "twin_fletch",
+        "Level": 1
+      },
+      {
+        "CopyId": "l12",
+        "BaseId": "falcon_arrow",
+        "Level": 1
+      },
+      {
+        "CopyId": "t01",
+        "BaseId": "brace",
+        "Level": 1
+      },
+      {
+        "CopyId": "t02",
+        "BaseId": "spark_stone",
+        "Level": 1
+      },
+      {
+        "CopyId": "t03",
+        "BaseId": "bolt",
+        "Level": 1
+      },
+      {
+        "CopyId": "t04",
+        "BaseId": "bolt",
+        "Level": 1
+      },
+      {
+        "CopyId": "t05",
+        "BaseId": "static_ward",
+        "Level": 1
+      },
+      {
+        "CopyId": "t06",
+        "BaseId": "static_ward",
+        "Level": 1
+      },
+      {
+        "CopyId": "t07",
+        "BaseId": "arc_flash",
+        "Level": 1
+      },
+      {
+        "CopyId": "t08",
+        "BaseId": "arc_flash",
+        "Level": 1
+      },
+      {
+        "CopyId": "t09",
+        "BaseId": "thunderbolt",
+        "Level": 1
+      },
+      {
+        "CopyId": "t10",
+        "BaseId": "storm_guard",
+        "Level": 1
+      },
+      {
+        "CopyId": "t11",
+        "BaseId": "storm_guard",
+        "Level": 1
+      },
+      {
+        "CopyId": "t12",
+        "BaseId": "sky_lance",
+        "Level": 1
+      }
+    ],
+    "Seed": "42",
+    "SeedDerivationVersion": 1,
+    "CatalogVersion": 1,
+    "DeckSize": 12,
+    "CopyLimit": 2,
+    "Settings": {
+      "Version": 1,
+      "HandSize": 4,
+      "ActionLimit": 2,
+      "WaitingCost": 3,
+      "EnemyWaitingCap": 3,
+      "ExchangeCost": 3,
+      "ExchangeActions": 0,
+      "MaxExchanges": 1,
+      "MaxCardsPerExchange": 1,
+      "Directions": 4,
+      "MinRange": 1,
+      "RearArcDegrees": 90,
+      "SelectionVersion": 1,
+      "ConfirmWait": true,
+      "PassAllies": true,
+      "PassEnemies": false,
+      "CombatantsBlockSight": false,
+      "IncludeRearDiagonals": true,
+      "MeleePattern": "Adjacent",
+      "RangeMetric": "Euclidean",
+      "ChoiceWindow": "1/10",
+      "MinWeight": "1",
+      "MaxWeight": "10",
+      "Traversal": []
+    },
+    "Cards": [
+      {
+        "Id": "aimed_shot",
+        "Requirement": "Ranger",
+        "Access": "Class",
+        "Rarity": "Uncommon",
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 5,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 5,
+            "Amount": 23,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 26,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 28,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "arc_flash",
+        "Requirement": "Stormcaller",
+        "Access": "Class",
+        "Rarity": "Uncommon",
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 3,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 20,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 23,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 25,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "bandit_arrow",
+        "Requirement": null,
+        "Access": "Enemy",
+        "Rarity": null,
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 5,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 13,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "bandit_cut",
+        "Requirement": null,
+        "Access": "Enemy",
+        "Rarity": null,
+        "Effect": "Melee",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 1,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 5,
+            "Amount": 16,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "bandit_guard",
+        "Requirement": null,
+        "Access": "Enemy",
+        "Rarity": null,
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 0,
+        "Cooldown": 8,
+        "RequiresLineOfSight": false,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 10,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "blade_step",
+        "Requirement": null,
+        "Access": "Enemy",
+        "Rarity": null,
+        "Effect": "Move",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 0,
+        "Cooldown": 0,
+        "RequiresLineOfSight": false,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 0,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "bolt",
+        "Requirement": "Stormcaller",
+        "Access": "Class",
+        "Rarity": "Common",
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 4,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 5,
+            "Amount": 23,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 26,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 28,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "bow_step",
+        "Requirement": null,
+        "Access": "Enemy",
+        "Rarity": null,
+        "Effect": "Move",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 0,
+        "Cooldown": 0,
+        "RequiresLineOfSight": false,
+        "Levels": [
+          {
+            "TimeCost": 5,
+            "Amount": 0,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "brace",
+        "Requirement": null,
+        "Access": "Universal",
+        "Rarity": "Common",
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 0,
+        "Cooldown": 0,
+        "RequiresLineOfSight": false,
+        "Levels": [
+          {
+            "TimeCost": 3,
+            "Amount": 12,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 15,
+            "Directional": null
+          },
+          {
+            "TimeCost": 2,
+            "Amount": 17,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "cover",
+        "Requirement": "Knight",
+        "Access": "Class",
+        "Rarity": "Uncommon",
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 2,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 5,
+            "Amount": 22,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 25,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 27,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "falcon_arrow",
+        "Requirement": "lyra",
+        "Access": "Unique",
+        "Rarity": "Rare",
+        "Effect": "Ranged",
+        "MinRange": 2,
+        "CopyLimit": null,
+        "MaxRange": 6,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 8,
+            "Amount": 44,
+            "Directional": null
+          },
+          {
+            "TimeCost": 8,
+            "Amount": 47,
+            "Directional": null
+          },
+          {
+            "TimeCost": 7,
+            "Amount": 49,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "golden_aegis",
+        "Requirement": "aldric",
+        "Access": "Unique",
+        "Rarity": "Rare",
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 2,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 8,
+            "Amount": 40,
+            "Directional": null
+          },
+          {
+            "TimeCost": 8,
+            "Amount": 43,
+            "Directional": null
+          },
+          {
+            "TimeCost": 7,
+            "Amount": 45,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "guard",
+        "Requirement": "Knight",
+        "Access": "Class",
+        "Rarity": "Common",
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 0,
+        "Cooldown": 0,
+        "RequiresLineOfSight": false,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 20,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 23,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 25,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "heavy_arrow",
+        "Requirement": null,
+        "Access": "Enemy",
+        "Rarity": null,
+        "Effect": "Ranged",
+        "MinRange": 2,
+        "CopyLimit": null,
+        "MaxRange": 6,
+        "Cooldown": 15,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 8,
+            "Amount": 26,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "leather_guard",
+        "Requirement": "Ranger",
+        "Access": "Class",
+        "Rarity": "Common",
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 0,
+        "Cooldown": 0,
+        "RequiresLineOfSight": false,
+        "Levels": [
+          {
+            "TimeCost": 3,
+            "Amount": 13,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 16,
+            "Directional": null
+          },
+          {
+            "TimeCost": 2,
+            "Amount": 18,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "long_shot",
+        "Requirement": "Ranger",
+        "Access": "Class",
+        "Rarity": "Uncommon",
+        "Effect": "Ranged",
+        "MinRange": 2,
+        "CopyLimit": null,
+        "MaxRange": 6,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 6,
+            "Amount": 28,
+            "Directional": null
+          },
+          {
+            "TimeCost": 6,
+            "Amount": 31,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 33,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "oak_strike",
+        "Requirement": "aldric",
+        "Access": "Unique",
+        "Rarity": "Uncommon",
+        "Effect": "Melee",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 1,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 7,
+            "Amount": 36,
+            "Directional": null
+          },
+          {
+            "TimeCost": 7,
+            "Amount": 39,
+            "Directional": null
+          },
+          {
+            "TimeCost": 6,
+            "Amount": 41,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "quick_shot",
+        "Requirement": "Ranger",
+        "Access": "Class",
+        "Rarity": "Common",
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 5,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 18,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 21,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 23,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "shield_bash",
+        "Requirement": "Knight",
+        "Access": "Class",
+        "Rarity": "Uncommon",
+        "Effect": "Melee",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 1,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 6,
+            "Amount": 30,
+            "Directional": null
+          },
+          {
+            "TimeCost": 6,
+            "Amount": 33,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 35,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "short_blade",
+        "Requirement": null,
+        "Access": "Universal",
+        "Rarity": "Common",
+        "Effect": "Melee",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 1,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 17,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 20,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 22,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "sky_lance",
+        "Requirement": "thorgar",
+        "Access": "Unique",
+        "Rarity": "Rare",
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 5,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 8,
+            "Amount": 42,
+            "Directional": null
+          },
+          {
+            "TimeCost": 8,
+            "Amount": 45,
+            "Directional": null
+          },
+          {
+            "TimeCost": 7,
+            "Amount": 47,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "sling",
+        "Requirement": null,
+        "Access": "Universal",
+        "Rarity": "Common",
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 3,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 14,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 17,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 19,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "spark_stone",
+        "Requirement": null,
+        "Access": "Universal",
+        "Rarity": "Common",
+        "Effect": "Ranged",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 4,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 5,
+            "Amount": 15,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 18,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 20,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "static_ward",
+        "Requirement": "Stormcaller",
+        "Access": "Class",
+        "Rarity": "Common",
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 0,
+        "Cooldown": 0,
+        "RequiresLineOfSight": false,
+        "Levels": [
+          {
+            "TimeCost": 4,
+            "Amount": 16,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 19,
+            "Directional": null
+          },
+          {
+            "TimeCost": 3,
+            "Amount": 21,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "storm_guard",
+        "Requirement": "thorgar",
+        "Access": "Unique",
+        "Rarity": "Uncommon",
+        "Effect": "Shield",
+        "MinRange": 0,
+        "CopyLimit": null,
+        "MaxRange": 2,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 6,
+            "Amount": 29,
+            "Directional": null
+          },
+          {
+            "TimeCost": 6,
+            "Amount": 32,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 34,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "Preserve"
+      },
+      {
+        "Id": "sword_cut",
+        "Requirement": "Knight",
+        "Access": "Class",
+        "Rarity": "Common",
+        "Effect": "Melee",
+        "MinRange": 1,
+        "CopyLimit": null,
+        "MaxRange": 1,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 5,
+            "Amount": 24,
+            "Directional": null
+          },
+          {
+            "TimeCost": 5,
+            "Amount": 27,
+            "Directional": null
+          },
+          {
+            "TimeCost": 4,
+            "Amount": 29,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "thunderbolt",
+        "Requirement": "Stormcaller",
+        "Access": "Class",
+        "Rarity": "Uncommon",
+        "Effect": "Ranged",
+        "MinRange": 2,
+        "CopyLimit": null,
+        "MaxRange": 5,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 7,
+            "Amount": 33,
+            "Directional": null
+          },
+          {
+            "TimeCost": 7,
+            "Amount": 36,
+            "Directional": null
+          },
+          {
+            "TimeCost": 6,
+            "Amount": 38,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      },
+      {
+        "Id": "twin_fletch",
+        "Requirement": "lyra",
+        "Access": "Unique",
+        "Rarity": "Uncommon",
+        "Effect": "Ranged",
+        "MinRange": 2,
+        "CopyLimit": null,
+        "MaxRange": 5,
+        "Cooldown": 0,
+        "RequiresLineOfSight": true,
+        "Levels": [
+          {
+            "TimeCost": 7,
+            "Amount": 34,
+            "Directional": null
+          },
+          {
+            "TimeCost": 7,
+            "Amount": 37,
+            "Directional": null
+          },
+          {
+            "TimeCost": 6,
+            "Amount": 39,
+            "Directional": null
+          }
+        ],
+        "AfterUse": "Graveyard",
+        "MeleePattern": null,
+        "RangeMetric": null,
+        "FacingAfterUse": "FaceTarget"
+      }
+    ],
+    "Units": [
+      {
+        "Id": "aldric",
+        "BasicMoveId": null,
+        "Team": "Player",
+        "Facing": "North",
+        "Hp": 120,
+        "Speed": 100,
+        "MovementRange": 3,
+        "ShieldPercent": 50,
+        "Tags": [
+          "Knight"
+        ],
+        "FixedCards": [],
+        "KeyCards": [],
+        "Scoring": null,
+        "PublicAttacks": [
+          {
+            "IsMelee": true,
+            "RequiresLineOfSight": true,
+            "Pattern": "Adjacent",
+            "MinRange": 0,
+            "MaxRange": 0,
+            "Metric": null
+          }
+        ]
+      },
+      {
+        "Id": "blade",
+        "BasicMoveId": "blade_step",
+        "Team": "Enemy",
+        "Facing": "South",
+        "Hp": 64,
+        "Speed": 100,
+        "MovementRange": 3,
+        "ShieldPercent": 50,
+        "Tags": [],
+        "FixedCards": [
+          "blade_step",
+          "bandit_cut",
+          "bandit_guard"
+        ],
+        "KeyCards": [],
+        "Scoring": {
+          "Role": "Frontline",
+          "Move": {
+            "Effect": "80",
+            "Safety": "10",
+            "Timing": "10"
+          },
+          "EndTurn": {
+            "Effect": "70",
+            "Safety": "10",
+            "Timing": "20"
+          },
+          "ProgressValue": "25",
+          "OpportunityWeight": "1/2",
+          "Attack": {
+            "Effect": "75",
+            "Safety": "10",
+            "Timing": "15"
+          },
+          "Shield": {
+            "Effect": "75",
+            "Safety": "15",
+            "Timing": "10"
+          },
+          "ShieldDamageWeight": "3/4",
+          "LethalValue": "100",
+          "MaxHpWeight": "50",
+          "CurrentHpWeight": "50",
+          "ShieldGrantWeight": "3/4",
+          "ShieldThreatWeight": "1/2",
+          "SelfShieldWeight": "1",
+          "Threat": {
+            "Immediate": "100",
+            "AfterMove": "50",
+            "Unreachable": "0",
+            "HeroFirst": "1",
+            "EnemyFirst": "1/2",
+            "AdditionalThreatWeight": "1/2"
+          },
+          "ReferenceDelay": "10",
+          "SpeedWeight": "1",
+          "OrderWeight": "1"
+        },
+        "PublicAttacks": []
+      },
+      {
+        "Id": "bow",
+        "BasicMoveId": "bow_step",
+        "Team": "Enemy",
+        "Facing": "South",
+        "Hp": 52,
+        "Speed": 100,
+        "MovementRange": 3,
+        "ShieldPercent": 50,
+        "Tags": [],
+        "FixedCards": [
+          "bow_step",
+          "bandit_arrow",
+          "heavy_arrow"
+        ],
+        "KeyCards": [
+          "heavy_arrow"
+        ],
+        "Scoring": {
+          "Role": "Shooter",
+          "Move": {
+            "Effect": "60",
+            "Safety": "30",
+            "Timing": "10"
+          },
+          "EndTurn": {
+            "Effect": "70",
+            "Safety": "10",
+            "Timing": "20"
+          },
+          "ProgressValue": "25",
+          "OpportunityWeight": "1/2",
+          "Attack": {
+            "Effect": "65",
+            "Safety": "20",
+            "Timing": "15"
+          },
+          "Shield": {
+            "Effect": "75",
+            "Safety": "15",
+            "Timing": "10"
+          },
+          "ShieldDamageWeight": "3/4",
+          "LethalValue": "100",
+          "MaxHpWeight": "50",
+          "CurrentHpWeight": "50",
+          "ShieldGrantWeight": "3/4",
+          "ShieldThreatWeight": "1/2",
+          "SelfShieldWeight": "1",
+          "Threat": {
+            "Immediate": "100",
+            "AfterMove": "50",
+            "Unreachable": "0",
+            "HeroFirst": "1",
+            "EnemyFirst": "1/2",
+            "AdditionalThreatWeight": "1/2"
+          },
+          "ReferenceDelay": "10",
+          "SpeedWeight": "1",
+          "OrderWeight": "1"
+        },
+        "PublicAttacks": []
+      },
+      {
+        "Id": "lyra",
+        "BasicMoveId": null,
+        "Team": "Player",
+        "Facing": "North",
+        "Hp": 90,
+        "Speed": 100,
+        "MovementRange": 3,
+        "ShieldPercent": 50,
+        "Tags": [
+          "Ranger"
+        ],
+        "FixedCards": [],
+        "KeyCards": [],
+        "Scoring": null,
+        "PublicAttacks": [
+          {
+            "IsMelee": false,
+            "RequiresLineOfSight": true,
+            "Pattern": null,
+            "MinRange": 1,
+            "MaxRange": 4,
+            "Metric": "Euclidean"
+          }
+        ]
+      },
+      {
+        "Id": "thorgar",
+        "BasicMoveId": null,
+        "Team": "Player",
+        "Facing": "North",
+        "Hp": 100,
+        "Speed": 100,
+        "MovementRange": 3,
+        "ShieldPercent": 50,
+        "Tags": [
+          "Stormcaller"
+        ],
+        "FixedCards": [],
+        "KeyCards": [],
+        "Scoring": null,
+        "PublicAttacks": [
+          {
+            "IsMelee": false,
+            "RequiresLineOfSight": true,
+            "Pattern": null,
+            "MinRange": 1,
+            "MaxRange": 3,
+            "Metric": "Euclidean"
+          }
+        ]
+      }
+    ],
+    "Tutorial": {
+      "MissionId": "m1",
+      "Version": 1,
+      "Candidates": [
+        {
+          "Id": "knight_cut",
+          "HeroId": "aldric",
+          "MoveCardId": "guard",
+          "AttackCardId": "sword_cut",
+          "Destination": {
+            "X": 3,
+            "Y": 4
+          },
+          "TargetId": "m1_enemy_1"
+        },
+        {
+          "Id": "ranger_shot",
+          "HeroId": "lyra",
+          "MoveCardId": "leather_guard",
+          "AttackCardId": "quick_shot",
+          "Destination": {
+            "X": 2,
+            "Y": 5
+          },
+          "TargetId": "m1_enemy_1"
+        },
+        {
+          "Id": "storm_bolt",
+          "HeroId": "thorgar",
+          "MoveCardId": "static_ward",
+          "AttackCardId": "bolt",
+          "Destination": {
+            "X": 4,
+            "Y": 5
+          },
+          "TargetId": "m1_enemy_1"
+        }
+      ]
+    }
+  },
+  "State": {
+    "Revision": "2",
+    "PlayerCardPlays": "1",
+    "Phase": "AwaitingFacing",
+    "Outcome": "Ongoing",
+    "ActiveId": "aldric",
+    "Random": "1:1:1:000000000000002a:2b421fd940840365:c8faef12c5590254:799ed76d5e8400b0",
+    "Now": "0",
+    "TurnCost": "7",
+    "ActionsRemaining": 1,
+    "ExchangesUsed": 1,
+    "DefeatedEnemies": 0,
+    "PendingFacing": "North",
+    "Order": [
+      {
+        "ActorId": "aldric",
+        "ReadyAt": "0",
+        "Registration": "1"
+      },
+      {
+        "ActorId": "m1_enemy_1",
+        "ReadyAt": "0",
+        "Registration": "2"
+      },
+      {
+        "ActorId": "lyra",
+        "ReadyAt": "0",
+        "Registration": "3"
+      },
+      {
+        "ActorId": "m1_enemy_2",
+        "ReadyAt": "0",
+        "Registration": "4"
+      },
+      {
+        "ActorId": "thorgar",
+        "ReadyAt": "0",
+        "Registration": "5"
+      },
+      {
+        "ActorId": "m1_enemy_3",
+        "ReadyAt": "0",
+        "Registration": "6"
+      }
+    ],
+    "Participants": [
+      {
+        "Id": "aldric",
+        "Position": {
+          "X": 3,
+          "Y": 4
+        },
+        "Facing": "North",
+        "Hp": 120,
+        "Shield": 0,
+        "Cooldowns": [],
+        "LastOrigin": null,
+        "RetreatedLastTurn": false,
+        "RetreatedThisTurn": false,
+        "SafetyLost": "0",
+        "OpportunityLost": "0",
+        "StepsLost": 0
+      },
+      {
+        "Id": "lyra",
+        "Position": {
+          "X": 2,
+          "Y": 6
+        },
+        "Facing": "North",
+        "Hp": 90,
+        "Shield": 0,
+        "Cooldowns": [],
+        "LastOrigin": null,
+        "RetreatedLastTurn": false,
+        "RetreatedThisTurn": false,
+        "SafetyLost": "0",
+        "OpportunityLost": "0",
+        "StepsLost": 0
+      },
+      {
+        "Id": "thorgar",
+        "Position": {
+          "X": 4,
+          "Y": 6
+        },
+        "Facing": "North",
+        "Hp": 100,
+        "Shield": 0,
+        "Cooldowns": [],
+        "LastOrigin": null,
+        "RetreatedLastTurn": false,
+        "RetreatedThisTurn": false,
+        "SafetyLost": "0",
+        "OpportunityLost": "0",
+        "StepsLost": 0
+      },
+      {
+        "Id": "m1_enemy_1",
+        "Position": {
+          "X": 3,
+          "Y": 3
+        },
+        "Facing": "South",
+        "Hp": 64,
+        "Shield": 0,
+        "Cooldowns": [
+          {
+            "CardId": "blade_step",
+            "ReadyAt": "0"
+          },
+          {
+            "CardId": "bandit_cut",
+            "ReadyAt": "0"
+          },
+          {
+            "CardId": "bandit_guard",
+            "ReadyAt": "0"
+          }
+        ],
+        "LastOrigin": null,
+        "RetreatedLastTurn": false,
+        "RetreatedThisTurn": false,
+        "SafetyLost": "0",
+        "OpportunityLost": "0",
+        "StepsLost": 0
+      },
+      {
+        "Id": "m1_enemy_2",
+        "Position": {
+          "X": 1,
+          "Y": 1
+        },
+        "Facing": "South",
+        "Hp": 64,
+        "Shield": 0,
+        "Cooldowns": [
+          {
+            "CardId": "blade_step",
+            "ReadyAt": "0"
+          },
+          {
+            "CardId": "bandit_cut",
+            "ReadyAt": "0"
+          },
+          {
+            "CardId": "bandit_guard",
+            "ReadyAt": "0"
+          }
+        ],
+        "LastOrigin": null,
+        "RetreatedLastTurn": false,
+        "RetreatedThisTurn": false,
+        "SafetyLost": "0",
+        "OpportunityLost": "0",
+        "StepsLost": 0
+      },
+      {
+        "Id": "m1_enemy_3",
+        "Position": {
+          "X": 6,
+          "Y": 1
+        },
+        "Facing": "South",
+        "Hp": 52,
+        "Shield": 0,
+        "Cooldowns": [
+          {
+            "CardId": "bow_step",
+            "ReadyAt": "0"
+          },
+          {
+            "CardId": "bandit_arrow",
+            "ReadyAt": "0"
+          },
+          {
+            "CardId": "heavy_arrow",
+            "ReadyAt": "0"
+          }
+        ],
+        "LastOrigin": null,
+        "RetreatedLastTurn": false,
+        "RetreatedThisTurn": false,
+        "SafetyLost": "0",
+        "OpportunityLost": "0",
+        "StepsLost": 0
+      }
+    ],
+    "Heroes": [
+      {
+        "ActorId": "aldric",
+        "Hand": [
+          3,
+          8,
+          11
+        ],
+        "DrawPile": [
+          2,
+          10,
+          9,
+          7,
+          1,
+          6,
+          12
+        ],
+        "Graveyard": [
+          4,
+          5
+        ],
+        "Exhausted": []
+      },
+      {
+        "ActorId": "lyra",
+        "Hand": [
+          14,
+          21,
+          20,
+          16
+        ],
+        "DrawPile": [
+          18,
+          24,
+          17,
+          15,
+          19,
+          22,
+          13,
+          23
+        ],
+        "Graveyard": [],
+        "Exhausted": []
+      },
+      {
+        "ActorId": "thorgar",
+        "Hand": [
+          26,
+          29,
+          36,
+          32
+        ],
+        "DrawPile": [
+          33,
+          30,
+          28,
+          35,
+          34,
+          25,
+          27,
+          31
+        ],
+        "Graveyard": [],
+        "Exhausted": []
+      }
+    ],
+    "Opening": {
+      "Fallback": "None",
+      "EvaluatedCount": 1,
+      "CandidateId": "knight_cut",
+      "MoveInstance": 5,
+      "AttackInstance": 3,
+      "Path": [
+        {
+          "X": 3,
+          "Y": 6
+        },
+        {
+          "X": 3,
+          "Y": 5
+        },
+        {
+          "X": 3,
+          "Y": 4
+        }
+      ],
+      "Destinations": [
+        {
+          "X": 3,
+          "Y": 5
+        },
+        {
+          "X": 3,
+          "Y": 7
+        },
+        {
+          "X": 3,
+          "Y": 4
+        },
+        {
+          "X": 4,
+          "Y": 5
+        },
+        {
+          "X": 2,
+          "Y": 5
+        },
+        {
+          "X": 5,
+          "Y": 6
+        },
+        {
+          "X": 4,
+          "Y": 7
+        },
+        {
+          "X": 2,
+          "Y": 7
+        },
+        {
+          "X": 1,
+          "Y": 6
+        },
+        {
+          "X": 4,
+          "Y": 4
+        },
+        {
+          "X": 2,
+          "Y": 4
+        },
+        {
+          "X": 5,
+          "Y": 5
+        },
+        {
+          "X": 6,
+          "Y": 6
+        },
+        {
+          "X": 5,
+          "Y": 7
+        },
+        {
+          "X": 1,
+          "Y": 7
+        },
+        {
+          "X": 0,
+          "Y": 6
+        }
+      ],
+      "MoveFacing": "North",
+      "AttackFacing": "North",
+      "Side": "Front",
+      "ProjectedHp": 40,
+      "ProjectedShield": 0,
+      "MoveOrder": [
+        {
+          "ActorId": "aldric",
+          "ReadyAt": "0",
+          "Registration": "1"
+        },
+        {
+          "ActorId": "m1_enemy_1",
+          "ReadyAt": "0",
+          "Registration": "2"
+        },
+        {
+          "ActorId": "lyra",
+          "ReadyAt": "0",
+          "Registration": "3"
+        },
+        {
+          "ActorId": "m1_enemy_2",
+          "ReadyAt": "0",
+          "Registration": "4"
+        },
+        {
+          "ActorId": "thorgar",
+          "ReadyAt": "0",
+          "Registration": "5"
+        },
+        {
+          "ActorId": "m1_enemy_3",
+          "ReadyAt": "0",
+          "Registration": "6"
+        },
+        {
+          "ActorId": "aldric",
+          "ReadyAt": "4",
+          "Registration": "7"
+        }
+      ],
+      "AttackOrder": [
+        {
+          "ActorId": "aldric",
+          "ReadyAt": "0",
+          "Registration": "1"
+        },
+        {
+          "ActorId": "m1_enemy_1",
+          "ReadyAt": "0",
+          "Registration": "2"
+        },
+        {
+          "ActorId": "lyra",
+          "ReadyAt": "0",
+          "Registration": "3"
+        },
+        {
+          "ActorId": "m1_enemy_2",
+          "ReadyAt": "0",
+          "Registration": "4"
+        },
+        {
+          "ActorId": "thorgar",
+          "ReadyAt": "0",
+          "Registration": "5"
+        },
+        {
+          "ActorId": "m1_enemy_3",
+          "ReadyAt": "0",
+          "Registration": "6"
+        },
+        {
+          "ActorId": "aldric",
+          "ReadyAt": "9",
+          "Registration": "7"
+        }
+      ]
+    },
+    "Step": "Facing",
+    "Progress": {
+      "PendingOperationIds": [],
+      "SeenTopicIds": [],
+      "ShowTips": null,
+      "ObjectiveTargetId": null,
+      "SurvivalUntil": null,
+      "EquipmentSlots": [],
+      "BossPhases": []
+    },
+    "Reports": [
+      {
+        "Revision": "1",
+        "ActorId": "aldric",
+        "FixedCardId": null,
+        "TargetId": null,
+        "Action": "Exchange",
+        "Instances": [
+          4
+        ],
+        "Destination": null,
+        "Direction": null,
+        "FacingAfter": "North",
+        "Time": "0",
+        "Cost": "3",
+        "CompletesTurn": false,
+        "HpAfter": null,
+        "ShieldAfter": null,
+        "Transfers": [
+          {
+            "Kind": "Discard",
+            "Instance": 4,
+            "Slot": 2,
+            "Count": 1
+          },
+          {
+            "Kind": "Replacement",
+            "Instance": 8,
+            "Slot": 2,
+            "Count": 1
+          }
+        ]
+      },
+      {
+        "Revision": "2",
+        "ActorId": "aldric",
+        "FixedCardId": null,
+        "TargetId": null,
+        "Action": "Move",
+        "Instances": [
+          5
+        ],
+        "Destination": {
+          "X": 3,
+          "Y": 4
+        },
+        "Direction": null,
+        "FacingAfter": "North",
+        "Time": "0",
+        "Cost": "4",
+        "CompletesTurn": false,
+        "HpAfter": null,
+        "ShieldAfter": null,
+        "Transfers": [
+          {
+            "Kind": "Discard",
+            "Instance": 5,
+            "Slot": 0,
+            "Count": 1
+          }
+        ]
+      }
+    ],
+    "LastRegistration": "6"
+  },
+  "PendingResult": null
+}

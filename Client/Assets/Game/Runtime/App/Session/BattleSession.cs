@@ -35,6 +35,7 @@ namespace Game.App
 
         public BattleSnapshot Current => committed.Snapshot;
         public ConfirmedBattle Confirmation => committed.Start;
+        public TutorialStep Step => committed.Step;
         public ActionPreview Selection { get { lock (writer) return selection; } }
 
         private BattleSession(IBattleStore store, StoredBattle value)
@@ -145,7 +146,7 @@ namespace Game.App
             if (!result.Applied)
                 return new Submission((Rejection)result.Rejection, (TargetRejection)result.Preview.TargetRejection);
 
-            var next = new StoredBattle(before.Start, result.State, before);
+            var next = new StoredBattle(before, result);
             var changes = new CommittedChanges(before, next, result);
             var status = store.Commit(before.BattleId, before.Revision, next);
             if (status == StoreStatus.WriteFailed) return new Submission(status); // Same selection can retry.

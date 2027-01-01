@@ -29,6 +29,17 @@ namespace Game.Adapters
             }
         }
 
+        // Import a validated checkpoint as a fresh lineage. Never overwrite another revision.
+        public StoreStatus Import(BattleSaveRead read)
+        {
+            lock (battles)
+            {
+                var battle = read?.Battle;
+                if (battle == null || battles.ContainsKey(battle.BattleId)) return StoreStatus.Conflict;
+                return Write(battle);
+            }
+        }
+
         public StoreStatus Commit(string battleId, long expectedRevision, StoredBattle successor)
         {
             lock (battles)

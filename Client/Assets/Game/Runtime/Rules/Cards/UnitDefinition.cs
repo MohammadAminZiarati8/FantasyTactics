@@ -11,6 +11,7 @@ namespace Game.Rules
         public Team Team { get; }
         public Facing Facing { get; }
         public Vitals Vitals { get; }
+        internal int ShieldPercent { get; }
         public int Speed { get; }
         public int MovementRange { get; }
         public IReadOnlyList<string> Tags { get; }
@@ -34,6 +35,7 @@ namespace Game.Rules
             Team = team;
             Facing = facing;
             Vitals = Vitals.Full(hp, shieldPercent);
+            ShieldPercent = shieldPercent;
             Speed = speed;
             MovementRange = movementRange;
             Tags = Identifiers(tags);

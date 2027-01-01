@@ -11,6 +11,8 @@ namespace Game.Rules
         public bool PassAllies { get; }
         public bool PassEnemies { get; }
 
+        internal IEnumerable<KeyValuePair<string, (bool? Allies, bool? Enemies)>> Traversal => overrides;
+
         public MovementRules(int directions = 4, bool passAllies = true, bool passEnemies = false,
             IReadOnlyDictionary<string, (bool? Allies, bool? Enemies)> traversal = null)
         {

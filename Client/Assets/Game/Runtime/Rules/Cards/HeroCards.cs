@@ -38,6 +38,16 @@ namespace Game.Rules
             Graveyard = cards.Graveyard;
             Exhausted = cards.Exhausted;
         }
+
+        internal CardZones(int capacity, BattleCard[] hand, BattleCard[] draw, BattleCard[] graveyard,
+            BattleCard[] exhausted)
+        {
+            HandSize = capacity;
+            Hand = Array.AsReadOnly(hand);
+            DrawPile = Array.AsReadOnly(draw);
+            Graveyard = Array.AsReadOnly(graveyard);
+            Exhausted = Array.AsReadOnly(exhausted);
+        }
     }
 
     public enum CardTransferKind { Discard, Exhaust, Replacement, Refill, Reshuffle }

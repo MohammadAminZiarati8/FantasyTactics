@@ -89,13 +89,25 @@ namespace Game.App
         public int CatalogVersion { get; }
         public int? TutorialVersion => tutorial?.Version;
         public BattleSettings Settings { get; }
+        internal Rules.BattleCatalog Catalog => catalog;
+        internal Rules.TutorialConfig Tutorial => tutorial;
+        internal Rules.EnemySelectionRules Selection { get; }
+        public string Objective { get; }
+        public string Difficulty { get; }
+        public bool FixedDeployment { get; }
         private readonly Rules.BattleCatalog catalog;
         private readonly Rules.TutorialConfig tutorial;
 
         internal ConfirmedBattle(string battleId, BattleStartRequest request, DateTimeOffset started,
             BattlefieldView field, IEnumerable<OwnedCard> inventory, ulong seed, bool firstConfirmedM1Start,
-            BattleSettings settings, int catalogVersion, Rules.BattleCatalog catalog, Rules.TutorialConfig tutorial)
+            BattleSettings settings, int catalogVersion, Rules.BattleCatalog catalog, Rules.TutorialConfig tutorial,
+            string objective = "EliminateEnemies", string difficulty = "Easy", bool fixedDeployment = false,
+            Rules.EnemySelectionRules selection = null)
         {
+            Objective = objective;
+            Difficulty = difficulty;
+            FixedDeployment = fixedDeployment;
+            Selection = selection ?? Rules.EnemySelectionRules.Default;
             Request = request;
             BattleId = battleId;
             StartedUtc = started.ToUniversalTime();
@@ -117,7 +129,9 @@ namespace Game.App
             Deployment.LayoutId == other.Deployment.LayoutId && Deployment.ContentVersion == other.Deployment.ContentVersion &&
             Settings.Version == other.Settings.Version && CatalogVersion == other.CatalogVersion &&
             TutorialVersion == other.TutorialVersion && RandomAlgorithmVersion == other.RandomAlgorithmVersion &&
-            SeedDerivationVersion == other.SeedDerivationVersion && Inventory.SequenceEqual(other.Inventory);
+            SeedDerivationVersion == other.SeedDerivationVersion && Objective == other.Objective &&
+            Difficulty == other.Difficulty && FixedDeployment == other.FixedDeployment &&
+            Selection.Version == other.Selection.Version && Inventory.SequenceEqual(other.Inventory);
 
         internal static (Rules.HeroDeck[] Decks, IEnumerable<Rules.CardCopy> Copies) ResolveTeam(
             BattleStartRequest request, IEnumerable<OwnedCard> inventory)
@@ -135,7 +149,7 @@ namespace Game.App
             return new Rules.BattleState(BattleId, Deployment.Setup, catalog, decks, copies,
                 Rules.BattleRandom.FromSeed(Seed, RandomAlgorithmVersion, SeedDerivationVersion).Capture(),
                 Settings.Turns, Settings.Movement, Settings.HandSize,
-                Settings.Targeting, LeaderId, new Rules.TutorialStart(MissionId, FirstConfirmedM1Start, tutorial));
+                Settings.Targeting, LeaderId, new Rules.TutorialStart(MissionId, FirstConfirmedM1Start, tutorial), Selection);
         }
     }
 }

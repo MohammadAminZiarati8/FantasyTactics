@@ -30,8 +30,13 @@ namespace Game.Rules
         private TutorialOpening(BattleState initial, TutorialStart start, TutorialFallback fallback,
             int evaluated = 0, TutorialCandidate candidate = null, BattlePreview movement = null,
             BattlePreview attack = null)
+            : this(initial.Current, initial.Setup, start, fallback, evaluated, candidate, movement, attack) { }
+
+        internal TutorialOpening(CommandIdentity identity, BattleSetup deployment, TutorialStart start,
+            TutorialFallback fallback, int evaluated, TutorialCandidate candidate, BattlePreview movement,
+            BattlePreview attack)
         {
-            Identity = initial.Current;
+            Identity = identity;
             MissionId = start?.MissionId;
             ConfigVersion = start?.Config?.Version;
             Requested = start?.FirstConfirmedM1Start == true;
@@ -40,7 +45,7 @@ namespace Game.Rules
             Candidate = candidate;
             Movement = movement;
             Attack = attack;
-            TargetCell = initial.Setup.Find(candidate?.TargetId)?.Position;
+            TargetCell = deployment.Find(candidate?.TargetId)?.Position;
         }
 
         internal static TutorialOpening Select(BattleState initial, HeroDeck deck, TutorialStart start,

@@ -80,7 +80,8 @@ namespace Game.App
         public TurnView NextTurn { get; }
         public BattleOutcome Outcome { get; }
 
-        internal ActionPreview(Rules.BattleState state, Rules.BattlePreview plan, Rules.BattleTime? priorCost = null)
+        internal ActionPreview(Rules.BattleState state, Rules.BattlePreview plan, Rules.BattleTime? priorCost = null,
+            Rules.BattleSetup deployment = null)
         {
             Request = plan.Command == null ? null : new BattleRequest(plan.Command);
             Rejection = (Rejection)plan.Rejection;
@@ -89,14 +90,15 @@ namespace Game.App
             Destinations = Array.AsReadOnly(plan.Destinations.Select(CellPosition.From).ToArray());
             Path = Array.AsReadOnly(plan.Path.Select(CellPosition.From).ToArray());
             SuggestedFacing = (Facing?)plan.SuggestedFacing;
-            var target = state.Setup.Find(Request?.TargetId);
+            var setup = deployment ?? state.Setup;
+            var target = setup.Find(Request?.TargetId);
             if (target != null) TargetPosition = CellPosition.From(target.Position);
             var cards = plan.Cards.Select(c => new CardView(state, Request.Key.ActorId, c)).ToList();
             if (IsValid && Request.FixedCardId != null)
                 cards.Add(new CardView(state, Request.Key.ActorId, null, Request.FixedCardId));
             Cards = cards.AsReadOnly();
             Effects = Array.AsReadOnly(plan.Effects.Select(e =>
-                new EffectView(e, CellPosition.From(state.Setup.Find(e.TargetId).Position))).ToArray());
+                new EffectView(e, CellPosition.From(setup.Find(e.TargetId).Position))).ToArray());
             TimeCost = new(plan.TimeCost);
             TotalTurnCost = new((priorCost ?? state.TurnCost) + plan.TimeCost);
             ActionsRemaining = plan.ActionsRemaining;
@@ -126,7 +128,7 @@ namespace Game.App
         public ActionPreview Movement { get; }
         public ActionPreview Attack { get; }
 
-        internal OpeningView(Rules.BattleState initial)
+        internal OpeningView(Rules.BattleState initial, Rules.BattleSetup deployment)
         {
             var source = initial.Opening;
             Identity = new(source.Identity.BattleId, source.Identity.ActorId, source.Identity.Revision);
@@ -139,8 +141,8 @@ namespace Game.App
             EvaluatedCount = source.EvaluatedCount;
             CandidateId = source.Candidate?.Id;
             if (!Found) return;
-            Movement = new ActionPreview(initial, source.Movement);
-            Attack = new ActionPreview(initial, source.Attack, source.Movement.TimeCost);
+            Movement = new ActionPreview(initial, source.Movement, Rules.BattleTime.Zero, deployment);
+            Attack = new ActionPreview(initial, source.Attack, source.Movement.TimeCost, deployment);
         }
     }
 }

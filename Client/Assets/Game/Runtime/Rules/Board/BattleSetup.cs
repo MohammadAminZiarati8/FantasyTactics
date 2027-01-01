@@ -46,7 +46,7 @@ namespace Game.Rules
         public BattleSetup(Battlefield field, IReadOnlyList<Combatant> combatants)
             : this(field, combatants?.ToArray(), deploying: true) { }
 
-        private BattleSetup(Battlefield field, Combatant[] combatants, bool deploying)
+        internal BattleSetup(Battlefield field, Combatant[] combatants, bool deploying)
         {
             Field = field ?? throw new ArgumentNullException(nameof(field));
             if (combatants == null) throw new ArgumentNullException(nameof(combatants));

@@ -76,7 +76,7 @@ namespace Game.Rules
         public EnemySelection SelectEnemyAction(EnemySelectionRules rules = null,
             EnemyScoringRules scoring = null, bool diagnostics = false)
         {
-            rules ??= EnemySelectionRules.Default;
+            rules ??= selectionRules;
             var report = diagnostics ? new EnemySelectionReport(Current, Now, rules) : null;
             var evaluation = EvaluateEnemyActions(scoring, report);
             if (report != null) report.Scores = evaluation.Scores;

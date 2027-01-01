@@ -72,6 +72,29 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual({group, "Session", "ContentLoad"}, runner.select([path]))
         self.assertEqual({"App", "ContentLoad"}, runner.select([paths[2], runner.APP_TESTS + "ArchitectureTests.cs"]))
 
+    def test_save_json_and_legacy_fixture_stay_in_app_and_include_session_dependencies(self):
+        source = runner.ADAPTERS + "BattleSaveJson.cs"
+        fixture = "DotNet/App.Tests/Fixtures/BattleSave.v1.json"
+        self.assertIn(runner.ROOT / fixture, set(runner.inputs()))
+        for path in (fixture, runner.SESSION_TESTS + "PersistenceTests.cs",
+                     runner.SESSION_TESTS + "PersistenceDeleted.cs.meta", source, source + ".meta"):
+            checks = runner.select([path])
+            expected = {"Persistence"}
+            if path.startswith(runner.ADAPTERS):
+                expected.update(["selector", "ContentLoad"])
+            self.assertEqual(expected, checks)
+            self.assertEqual([runner.dotnet(runner.APP_PROJECT, ["Persistence"])],
+                             [cmd for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
+        cases = ((runner.SESSION + "SavedState.cs", ["Session"]),
+                 (runner.BATTLE + "BattleState.Restore.cs", ["Session"]),
+                 (runner.APP_TESTS + "ArchitectureTests.cs", ["App"]),
+                 (runner.ADAPTERS + "LocalGameBackend.cs", ["BackendContract", "Persistence"]))
+        for path, groups in cases:
+            checks = runner.select([source, path, fixture])
+            self.assertEqual([runner.dotnet(runner.APP_PROJECT, groups)],
+                             [cmd for cmd in runner.commands(checks) if runner.APP_PROJECT in cmd])
+        self.assertEqual(runner.ALL, runner.select([source, runner.APP + "Unknown.asmref"]))
+
     def test_backend_contract_includes_deployment_and_stays_in_app(self):
         adapter = runner.ADAPTERS + "LocalGameBackend.cs"
         sources = [runner.SESSION + name + ".cs" for name in ("DeploymentPlan", "IGameBackend")]
@@ -704,7 +727,7 @@ class SelectionTests(unittest.TestCase):
             runners = ["UnityEngine.TestRunner", "UnityEditor.TestRunner"] if module.endswith(".Tests") else []
             self.assertCountEqual(dependencies + runners, references, module)
             libraries = ["nunit.framework.dll"] if module.endswith(".Tests") else []
-            if module in {"Adapters", "ContentLoad.Tests", "Rules.Tests"}:
+            if module in {"Adapters", "ContentLoad.Tests", "Rules.Tests", "App.Tests"}:
                 libraries.append("Newtonsoft.Json.dll")
             self.assertCountEqual(libraries, assembly.get("precompiledReferences", []), module)
             if module.endswith(".Tests"):
