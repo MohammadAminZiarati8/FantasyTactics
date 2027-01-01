@@ -111,6 +111,9 @@ namespace Game.Rules.Tests
             Assert.That(board.HasLineOfSight(At("A6"), At("D6")), Is.True);
         }
 
+        internal static BattleSetup TutorialDeployment(BattleCatalog catalog, StarterTeam team) =>
+            CatalogBattle(Campaign(), catalog, team);
+
         private static BattleSetup CatalogBattle(JObject data, BattleCatalog catalog, StarterTeam team)
         {
             var map = TutorialMap(data);

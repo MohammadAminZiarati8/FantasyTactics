@@ -178,6 +178,65 @@ namespace Game.Rules.Tests
             Start(turns, "enemy", 8);
         }
 
+        [TestCase(3, 11, 18, 11)]
+        [TestCase(3, 12, 18, 12)]
+        [TestCase(3, 18, 0, 13)]
+        [TestCase(3, 0, 0, 13)]
+        [TestCase(5, 18, 0, 15)]
+        [TestCase(5, 10, 9, 15)]
+        public void Decision170UsesOnlyFutureCooldownsAndAnIndependentCap(int cap, int first, int second, int ready)
+        {
+            var rules = new TurnRules(waitingCost: 7, enemyWaitingCap: cap);
+            var turns = new TurnQueue(Deploy(), Roster("hero"), Roster("enemy"), rules);
+            Play(turns, "hero", 0, 12);
+            Play(turns, "enemy", 0, 10);
+            Start(turns, "enemy", 10);
+            var ends = new[] { second, first }.Where(n => n != 0).Select(n => new BattleTime(n)).ToArray();
+            var order = turns.Order;
+            var preview = turns.PreviewForcedEnd(ends);
+            Assert.That(turns.Order, Is.EqualTo(order));
+            Assert.That(preview.Single(t => t.IsPreview).ReadyAt, Is.EqualTo(new BattleTime(ready)));
+            turns.EndForcedTurn(ends);
+            MatchesPreview(turns, preview);
+            if (ready >= 12) Start(turns, "hero", 12);
+            else Start(turns, "enemy", ready);
+        }
+
+        [Test]
+        public void ForcedWaitPreservesFractionalCooldownAndAddsNothingAfterAnAction()
+        {
+            var turns = Duel();
+            Play(turns, "hero", 0, 20);
+            Play(turns, "enemy", 0, 10);
+            Start(turns, "enemy", 10);
+            var ends = new[] { new BattleTime(32, 3), new BattleTime(10), new BattleTime(31, 3) };
+            Assert.That(turns.PreviewForcedEnd(ends).Single(t => t.IsPreview).Remaining, Is.EqualTo(new BattleTime(1, 3)));
+            turns.RecordAction(Cost(4));
+            var preview = turns.PreviewForcedEnd(ends);
+            turns.EndForcedTurn(ends);
+            MatchesPreview(turns, preview);
+            Assert.That(turns.Order[0].ReadyAt, Is.EqualTo(new BattleTime(14)));
+        }
+
+        [Test]
+        public void PaidExchangeCanUseTheLastActionButCannotOverdrawTheBudget()
+        {
+            var rules = new TurnRules(exchangeActions: 2, exchangeCost: 0);
+            var turns = new TurnQueue(Deploy(), Roster("hero"), Roster("enemy"), rules);
+            Start(turns, "hero", 0);
+            var preview = turns.PreviewExchange();
+            turns.RecordExchange();
+            MatchesPreview(turns, preview);
+            Start(turns, "enemy", 0);
+            turns.RecordAction(Cost(4));
+            var order = turns.Order;
+            Assert.Throws<InvalidOperationException>(() => turns.RecordExchange());
+            Assert.Throws<InvalidOperationException>(() => turns.PreviewExchange());
+            Assert.That(turns.Order, Is.EqualTo(order));
+            Assert.That(turns.ActionsRemaining, Is.EqualTo(1));
+            Assert.That(turns.ExchangesUsed, Is.Zero);
+        }
+
         [TestCase("enemy", 4, "enemy")]
         [TestCase("hero", 4, "hero")]
         [TestCase("enemy", 3, "hero")]

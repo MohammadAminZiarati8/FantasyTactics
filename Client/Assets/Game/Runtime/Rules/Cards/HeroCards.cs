@@ -21,6 +21,25 @@ namespace Game.Rules
         }
     }
 
+    // Only the read-only lists escape a committed battle revision.
+    public sealed class CardZones
+    {
+        public int HandSize { get; }
+        public IReadOnlyList<BattleCard> Hand { get; }
+        public IReadOnlyList<BattleCard> DrawPile { get; }
+        public IReadOnlyList<BattleCard> Graveyard { get; }
+        public IReadOnlyList<BattleCard> Exhausted { get; }
+
+        internal CardZones(HeroCards cards)
+        {
+            HandSize = cards.HandSize;
+            Hand = cards.Hand;
+            DrawPile = cards.DrawPile;
+            Graveyard = cards.Graveyard;
+            Exhausted = cards.Exhausted;
+        }
+    }
+
     public sealed class HeroCards
     {
         private readonly BattleRandomStream shuffle;
@@ -72,6 +91,14 @@ namespace Game.Rules
             Exhausted = exhausted.AsReadOnly();
         }
 
+        internal HeroCards(CardZones source, BattleRandomStream shuffle) : this(source.HandSize, shuffle)
+        {
+            hand.AddRange(source.Hand);
+            drawPile.AddRange(source.DrawPile);
+            graveyard.AddRange(source.Graveyard);
+            exhausted.AddRange(source.Exhausted);
+        }
+
         public bool TryConsume(int instanceId, CardUse use = CardUse.Ability)
         {
             if (use != CardUse.Ability && use != CardUse.NormalMove) return false;
@@ -91,13 +118,24 @@ namespace Game.Rules
         {
             if (ExchangeUsed) return false;
             int slot = hand.FindIndex(c => c.InstanceId == instanceId);
-            // Require a replacement before discarding. The selected copy cannot replace itself.
-            if (slot < 0 || !EnsureDrawPile()) return false;
-
-            graveyard.Add(hand[slot]);
-            hand[slot] = Draw();
+            if (slot < 0 || drawPile.Count + graveyard.Count == 0) return false;
+            Replace(new[] { hand[slot] });
             ExchangeUsed = true;
             return true;
+        }
+
+        // The standalone API above enforces its original limit. Battle commands use TurnQueue's
+        // budget and validate the entire selection and replacement supply before touching a pile.
+        internal void Replace(IReadOnlyList<BattleCard> selected)
+        {
+            EnsureDrawPile();
+            for (int i = 0; i < selected.Count; i++)
+            {
+                // Discard just before the last draw. No selected card can replace another,
+                // and drawing the final card still recycles the whole discard pile immediately.
+                if (i == selected.Count - 1) graveyard.AddRange(selected);
+                hand[hand.IndexOf(selected[i])] = Draw();
+            }
         }
 
         public void EndTurn()

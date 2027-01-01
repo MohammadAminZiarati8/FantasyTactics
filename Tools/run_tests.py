@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "Artifacts/Tests/last-passed.json"
 RULES = "Client/Assets/Game/Runtime/Rules/"
+BATTLE = RULES + "Battle/"
 CARDS = RULES + "Cards/"
 RANDOMNESS = RULES + "Randomness/"
 TURNS = RULES + "Turns/"
@@ -49,6 +50,9 @@ IMPACT = {
     RULES + "Board/Movement.cs": {"Movement", "App", "BattleInput"},
     TESTS + "BoardTests.cs": {"Board"},
     TESTS + "BattleSetupTests.cs": {"Board"},
+    TESTS + "BattleFixture.cs": {"Battle"},
+    TESTS + "BattleTests.cs": {"Battle"},
+    TESTS + "BattleTurnTests.cs": {"Battle"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CardsTests.cs": {"Cards"},
     TESTS + "CardCyclingTests.cs": {"Cards"},  # Also tagged Randomness for changes to the shuffle stream.
@@ -89,6 +93,8 @@ IMPACT = {
 def affected(path):
     if path.endswith(".meta"):
         path = path[:-5]
+        if path + "/" == BATTLE:
+            return {"Battle"}
         if path + "/" == RANDOMNESS:
             return {"Randomness"}
         if path + "/" == CARDS:
@@ -125,6 +131,8 @@ def affected(path):
             return {"ContentLoad", "selector"}
         if path.startswith((APP, APP_TESTS)):
             return {"App"}
+        if path.startswith(BATTLE):
+            return {"Battle"}
         if path.startswith(RULES + "Board/"):
             return {"Board", "App"} | UNITY
         if path.startswith(RULES + "Combat/"):
@@ -156,7 +164,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, CARDS, RANDOMNESS, TURNS, TARGETING, TESTS, APP, APP_TESTS,
+    for module in (RULES, BATTLE, CARDS, RANDOMNESS, TURNS, TARGETING, TESTS, APP, APP_TESTS,
                    *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES

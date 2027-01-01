@@ -43,31 +43,31 @@ namespace Game.Rules
     {
         // The active turn stays first until it ends or is removed. Tuple comparison gives FIFO ties.
         private readonly SortedList<(BattleTime ReadyAt, long RegistrationOrder), TurnParticipant> turns = new();
-        private readonly BattleTime waitingCost;
-        private readonly BattleTime exchangeCost;
-        private readonly int actionLimit;
         private long lastRegistration;
-        private bool HasActed => ActionsRemaining < actionLimit;
+        public TurnRules Rules { get; }
+        public bool HasActed => ActiveId != null && ActionsRemaining < Rules.ActionLimit;
+        internal bool CanRegister => lastRegistration < long.MaxValue;
 
         public BattleTime Now { get; private set; }
         public string ActiveId { get; private set; }
         public BattleTime TurnCost { get; private set; }
         public int ActionsRemaining { get; private set; }
-        public bool ExchangeUsed { get; private set; }
+        public int ExchangesUsed { get; private set; }
+        public bool ExchangeUsed => ExchangesUsed > 0;
+        public bool ExchangeLimitReached => ExchangesUsed >= Rules.MaxExchanges;
         public IReadOnlyList<TurnEntry> Order => Snapshot(turns);
 
         public TurnQueue(BattleSetup setup, IReadOnlyList<TurnParticipant> heroes,
             IReadOnlyList<TurnParticipant> enemies, int waitingCost = 3, int exchangeCost = 3, int actionLimit = 2)
+            : this(setup, heroes, enemies, new TurnRules(actionLimit, waitingCost, exchangeCost: exchangeCost)) { }
+
+        public TurnQueue(BattleSetup setup, IReadOnlyList<TurnParticipant> heroes,
+            IReadOnlyList<TurnParticipant> enemies, TurnRules rules)
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (heroes == null) throw new ArgumentNullException(nameof(heroes));
             if (enemies == null) throw new ArgumentNullException(nameof(enemies));
-            if (waitingCost <= 0) throw new ArgumentOutOfRangeException(nameof(waitingCost));
-            if (exchangeCost < 0) throw new ArgumentOutOfRangeException(nameof(exchangeCost));
-            if (actionLimit <= 0) throw new ArgumentOutOfRangeException(nameof(actionLimit));
-            this.waitingCost = new BattleTime(waitingCost);
-            this.exchangeCost = new BattleTime(exchangeCost);
-            this.actionLimit = actionLimit;
+            Rules = rules ?? throw new ArgumentNullException(nameof(rules));
 
             var deployed = setup.Combatants.ToDictionary(c => c.Id, c => c.Team, StringComparer.Ordinal);
             var registered = new HashSet<string>(StringComparer.Ordinal);
@@ -90,12 +90,24 @@ namespace Game.Rules
                     throw new ArgumentException($"Missing combatant '{unit.Id}'.");
         }
 
+        internal TurnQueue(TurnQueue source)
+        {
+            Rules = source.Rules;
+            turns = new(source.turns);
+            lastRegistration = source.lastRegistration;
+            Now = source.Now;
+            ActiveId = source.ActiveId;
+            ActionsRemaining = source.ActionsRemaining;
+            ExchangesUsed = source.ExchangesUsed;
+            TurnCost = source.TurnCost;
+        }
+
         public bool TryStartNext()
         {
             if (ActiveId != null || turns.Count == 0) return false;
             Now = turns.Keys[0].ReadyAt;
             ActiveId = turns.Values[0].Id;
-            ActionsRemaining = actionLimit;
+            ActionsRemaining = Rules.ActionLimit;
             return true;
         }
 
@@ -116,7 +128,7 @@ namespace Game.Rules
             ActiveId = null;
             ActionsRemaining = 0;
             TurnCost = BattleTime.Zero;
-            ExchangeUsed = false;
+            ExchangesUsed = 0;
         }
 
         private void RequireActive()
@@ -124,49 +136,71 @@ namespace Game.Rules
             if (ActiveId == null) throw new InvalidOperationException("No active turn.");
         }
 
-        private BattleTime AfterAction(CardLevel card)
+        internal BattleTime ActionCost(int timeCost)
         {
             RequireActive();
-            return TurnCost + BattleTime.EffectiveCost(card.TimeCost, turns.Values[0].Speed);
+            if (ActionsRemaining == 0) throw new InvalidOperationException("No remaining actions.");
+            return BattleTime.EffectiveCost(timeCost, turns.Values[0].Speed);
         }
 
         private BattleTime AfterExchange()
         {
             RequireActive();
-            if (ExchangeUsed) throw new InvalidOperationException("Already exchanged this turn.");
-            return TurnCost + exchangeCost;
+            if (ExchangeLimitReached) throw new InvalidOperationException("Exchange limit reached.");
+            if (ActionsRemaining == 0 || ActionsRemaining < Rules.ExchangeActions)
+                throw new InvalidOperationException("Insufficient actions.");
+            return TurnCost + Rules.ExchangeCost;
         }
 
-        public void RecordAction(CardLevel card)
+        public void RecordAction(CardLevel card) => RecordActionCost(ActionCost(card.TimeCost), deferEnd: false);
+
+        // Movement has already been paid for when facing is requested, even on the last action.
+        internal void RecordActionCost(BattleTime cost, bool deferEnd)
         {
-            var cost = AfterAction(card);
-            if (ActionsRemaining == 1)
+            if (ActionsRemaining == 1 && !deferEnd)
             {
-                Finish(cost, acted: true);
+                Finish(TurnCost + cost, acted: true);
                 return;
             }
-            TurnCost = cost;
+            TurnCost += cost;
             ActionsRemaining--;
         }
 
         public void RecordExchange()
         {
-            TurnCost = AfterExchange();
-            ExchangeUsed = true;
+            var cost = AfterExchange();
+            if (ActionsRemaining == Rules.ExchangeActions)
+            {
+                Finish(cost, acted: true);
+                return;
+            }
+            TurnCost = cost;
+            ActionsRemaining -= Rules.ExchangeActions;
+            ExchangesUsed++;
         }
 
         public void EndTurn() => Finish(TurnCost, HasActed);
 
-        public IReadOnlyList<TurnEntry> PreviewAction(CardLevel card) => Preview(AfterAction(card), acted: true);
-        public IReadOnlyList<TurnEntry> PreviewExchange() => Preview(AfterExchange(), HasActed);
+        public IReadOnlyList<TurnEntry> PreviewAction(CardLevel card) => PreviewActionCost(ActionCost(card.TimeCost));
+        internal IReadOnlyList<TurnEntry> PreviewActionCost(BattleTime cost) => Preview(TurnCost + cost, acted: true);
+        public IReadOnlyList<TurnEntry> PreviewExchange() => Preview(AfterExchange(), HasActed || Rules.ExchangeActions > 0);
         public IReadOnlyList<TurnEntry> PreviewEnd() => Preview(TurnCost, HasActed);
+
+        private BattleTime ForcedEndCost(IEnumerable<BattleTime> cooldownEnds) =>
+            HasActed ? TurnCost : TurnCost + Rules.ForcedWaitCost(Now, cooldownEnds);
+
+        public IReadOnlyList<TurnEntry> PreviewForcedEnd(IEnumerable<BattleTime> cooldownEnds) =>
+            Preview(ForcedEndCost(cooldownEnds), acted: true);
+
+        public void EndForcedTurn(IEnumerable<BattleTime> cooldownEnds) =>
+            Finish(ForcedEndCost(cooldownEnds), acted: true);
 
         // Only a real finish commits the new registration. A preview keeps the current turn visible.
         private long Schedule(SortedList<(BattleTime ReadyAt, long RegistrationOrder), TurnParticipant> order,
             BattleTime cost, bool acted)
         {
             RequireActive();
-            if (!acted) cost += waitingCost;
+            if (!acted) cost += Rules.WaitingCost;
             long registration = checked(lastRegistration + 1);
             order.Add((Now + cost, registration), turns.Values[0]);
             return registration;

@@ -48,6 +48,35 @@
 
 `Order` یک نسخهٔ فقط‌خواندنی از نوبت‌ها با `ReadyAt`، `RegistrationOrder` و `Remaining` می‌دهد. `PreviewAction`، `PreviewExchange` و `PreviewEnd` با فرض پایان نوبت، کنار نوبت فعال (`IsActive`) یک نوبت پیشنهادی (`IsPreview`) با همان محاسبه و ترتیب ثبت واقعی نشان می‌دهند. برای لغو، نتیجهٔ پیش‌نمایش را کنار بگذار و `Order` را بخوان. زمان‌بندی کارتی مصرف نمی‌کند و به مولد تصادفی دسترسی ندارد.
 
+### فرمان‌های نبرد
+
+در [Rules/Battle](Client/Assets/Game/Runtime/Rules/Battle/) به هر نبرد یک شناسهٔ یکتا بده. `BattleState` از چیدمان، کاتالوگ، دسته‌ها به ترتیب تیم، موجودی و وضعیت اولیهٔ تصادف، دست‌ها و نوبت اول را می‌سازد. کلید `Heroes` شناسهٔ حضور نیرو در میدان است. `Current` شناسهٔ نبرد، شناسهٔ نیروی فعال و شمارهٔ بازبینی را دارد. فرمان موفق بازبینی را یک واحد جلو می‌برد. فرمان ردشده در `Rejection` دلیل را می‌دهد و همان وضعیت را برمی‌گرداند.
+
+نمونهٔ حرکت روی چیدمان `m1` با [دادهٔ آزمون](Client/Assets/Game/Tests/EditMode/Rules/BattleFixture.cs) و نخستین کارت دست آلدریک به این شکل است.
+
+```csharp
+var start = new BattleState("battle1", setup, catalog, team.Decks, team.Inventory,
+    BattleRandom.FromSeed(42).Capture());
+var battle = new Battle(start);
+var card = start.Heroes["aldric"].Hand[0];
+var move = BattleCommand.Move(start.Current, card.InstanceId, new Cell(3, 4));
+var plan = battle.Select(move);
+if (plan.IsValid && battle.Confirm(plan).Applied)
+    battle.Execute(BattleCommand.ConfirmFacing(battle.State.Current, Facing.West));
+```
+
+- `State.Preview(command)` پرس‌وجوی مستقل است. `Select` همان پیش‌نمایش را برای تأیید انتخاب می‌کند. `Cancel()`، انتخاب دیگر یا اجرای موفق، تأیید قبلی را بی‌اعتبار می‌کند. `Execute` برای اجرای مستقیم است. مسیر حرکت شامل مبدأ است. جایگاه `QueuePosition` از ۱ و پس از خروج نوبت فعال شمرده می‌شود. `NextTurn` آمادگی پیشنهادی را با فرض پایان نوبت پس از فرمان نشان می‌دهد.
+- حرکت، نسخهٔ انتخابی را به مصرف‌شده‌ها می‌فرستد. در `AwaitingFacing` هزینه ثبت شده و تنها `ConfirmFacing` مجاز است. بدون آرگومان جهت، همان پیشنهاد `PendingFacing` تأیید می‌شود. در آخرین اقدام، تکمیل دست، ثبت و شروع نوبت بعد تا این تأیید صبر می‌کنند. `new Battle(state)` از همان وضعیت در حافظه ادامه می‌دهد.
+- در `MovementRules` چهار جهت پیش‌فرض است. با `directions: 8` هر قطر یک قدم است و عبور بین دو خانهٔ جانبی مسدود مجاز نیست. در `traversal` برای هر شناسهٔ حضور، مجوز عبور از خودی و دشمن را جدا بده. `null` یعنی استفاده از مقدار نبرد. `BasicMove` فقط شناسهٔ کارت حرکت پایهٔ همان نوع دشمن را می‌پذیرد.
+- `TurnRules` سقف اقدام‌ها، هزینه و تأیید انتظار بازیکن و سقف انتظار دشمن را تعیین می‌کند. پیش از مصرف اقدام، `Select(BattleCommand.Wait(state.Current))` و سپس `Confirm` لازم است مگر با `confirmWait: false`. پس از مصرف اقدام، `EndTurn` مستقیم و بدون هزینهٔ اضافه است. برای دشمن، پس از احراز نبود گزینهٔ مجاز، `TurnQueue.PreviewForcedEnd` و `EndForcedTurn` زمان‌های مطلق پایان بازیابی را می‌گیرند. بررسی همهٔ گزینه‌های دشمن و نگهداری بازیابی جداست.
+- برای `Exchange` شناسهٔ نسخه‌ها را به ترتیب جایگزینی بده. `exchangeCost`، `exchangeActions`، `maxExchanges` و `maxCardsPerExchange` مستقل‌اند و پیش‌فرض آن‌ها به‌ترتیب ۳، ۰، ۱ و ۱ است. سهمیه و هزینه برای کل تعویض محاسبه می‌شوند. حرکت و تعویض، اثر کارت را اجرا نمی‌کنند.
+
+برای بازتولید گزارش گام‌به‌گام حرکت، تأیید جهت، تعویض و انتظار، فرمان زیر را از ریشه اجرا کن. `H/D/G/X` شمار دست، کشیدنی، مصرف‌شده و خارج‌شده است. در صف، عدد پس از `@` زمان آمادگی و عدد پس از `#` شمارهٔ ثبت است.
+
+```powershell
+dotnet test DotNet/Rules.Tests/Game.Rules.Tests.csproj -c Release --filter "Name~CommandTrace" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
+```
+
 ### هدف‌گیری و جهت ایستادن
 
 در [Rules/Targeting](Client/Assets/Game/Runtime/Rules/Targeting/) با `new TargetingQuery(setup, catalog, rules)` از چیدمان و کاتالوگ همان نبرد استفاده کن. `Combatant.Id` شناسهٔ حضور و `DefinitionId` کلید تعریف نیرو در کاتالوگ است. برای قهرمانی مثل آلدریک هر دو یکسان‌اند. برای راهزن اول، `m1_enemy_1` و `blade` را جدا بده. [آزمون m1](Client/Assets/Game/Tests/EditMode/Rules/CampaignTests.cs) اتصال این دو شناسه را نشان می‌دهد.
@@ -116,6 +145,7 @@ python Tools/run_tests.py --plan
 
 | تغییر | بررسی خودکار |
 | --- | --- |
+| `Rules/Battle`، `BattleFixture.cs`، [BattleTests.cs](Client/Assets/Game/Tests/EditMode/Rules/BattleTests.cs) یا [BattleTurnTests.cs](Client/Assets/Game/Tests/EditMode/Rules/BattleTurnTests.cs) | `Battle` شامل فرمان‌ها، رد، بازپخش و تطبیق پیش‌نمایش با اجرا. آزمون‌های وابسته با دسته‌های حرکت، کارت، صف و سایر ورودی‌هایشان هم اجرا می‌شوند. |
 | `Rules/Targeting`، [TargetingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TargetingTests.cs) یا [FacingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/FacingTests.cs) | `Targeting` شامل برد، دید، اثر جهت‌دار کارت، جهت پس از استفاده و پیشنهاد از مقصد |
 | `Rules/Turns` یا [TurnsTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TurnsTests.cs) | `Turns` شامل ساعت، صف، پیش‌نمایش، بازپخش، پیشنهاد جهت و شروع واقعی `m1` |
 | سلامت و شیلد در `Rules/Combat` | `Combat` شامل آزمون‌های نوبت وابسته به نیروهای زنده و `App` |

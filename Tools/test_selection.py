@@ -62,11 +62,19 @@ class SelectionTests(unittest.TestCase):
         cycling = runner.TESTS + "CardCyclingTests.cs"
         turns = runner.RULES + "Turns/TurnQueue.cs"
         targeting = runner.TARGETING + "TargetingQuery.cs"
+        battle = runner.BATTLE + "BattleState.cs"
         app_run = (runner.APP_PROJECT, "TestCategory=App")
         for paths, expected in [
             ([app], [app_run]),
             ([test], [app_run]),
             ([movement], [(runner.PROJECT, "TestCategory=Movement"), app_run]),
+            ([battle, runner.TESTS + "BattleTurnTests.cs.meta"], [(runner.PROJECT, "TestCategory=Battle")]),
+            ([battle, movement, turns, cards, targeting, randomness, vitals, runner.TESTS + "CampaignTests.cs"],
+             [(runner.PROJECT, "TestCategory=Battle|TestCategory=Campaign|TestCategory=Cards|TestCategory=Combat"
+                               "|TestCategory=Movement|TestCategory=Randomness|TestCategory=Targeting|TestCategory=Turns"),
+              app_run]),
+            ([battle, board, movement, runner.TESTS + "CampaignTests.cs", app],
+             [(runner.PROJECT, "TestCategory=Battle|TestCategory=Board"), app_run]),
             ([board], [(runner.PROJECT, "TestCategory=Board"), app_run]),
             ([randomness], [(runner.PROJECT, "TestCategory=Randomness")]),
             ([cards, "Content/Battle-Catalog.json"], [(runner.PROJECT, "TestCategory=Cards")]),
@@ -160,7 +168,8 @@ class SelectionTests(unittest.TestCase):
 
     def test_turns_sources_deletions_and_failed_discovery_keep_baseline(self):
         folder = runner.RULES + "Turns"
-        sources = [folder + "/BattleTime.cs", folder + "/TurnQueue.cs", runner.TESTS + "TurnsTests.cs"]
+        sources = [folder + "/BattleTime.cs", folder + "/TurnQueue.cs", folder + "/TurnRules.cs",
+                   runner.TESTS + "TurnsTests.cs"]
         paths = [folder + ".meta", *sources, *(name + ".meta" for name in sources)]
         for path in paths:
             with self.subTest(path=path):
@@ -225,6 +234,34 @@ class SelectionTests(unittest.TestCase):
                 run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Targeting"]), cwd=runner.ROOT)
                 self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
                 self.assertEqual(before, state.read_bytes())
+
+    def test_battle_commands_metadata_and_removals_require_nonempty_discovery(self):
+        sources = [runner.BATTLE + name + ".cs" for name in
+                   ("Battle", "BattleState", "BattleCommand", "MovementRules", "Removed")]
+        sources += [runner.TESTS + name + ".cs" for name in ("BattleFixture", "BattleTests", "BattleTurnTests")]
+        paths = [runner.BATTLE.rstrip("/") + ".meta", *sources, *(path + ".meta" for path in sources)]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual({"Battle"}, runner.select([path]))
+        self.assertEqual(runner.ALL, runner.select([*paths, runner.BATTLE + "Unknown.asmdef.meta"]))
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            for name in paths:
+                path = runner.ROOT / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            for name in (paths[0], sources[4], sources[-1], sources[4] + ".meta", sources[-1] + ".meta"):
+                (runner.ROOT / name).unlink()
+            with patch.object(runner, "STATE", state), patch.object(runner.subprocess, "run") as run, \
+                    patch("sys.argv", ["run_tests.py"]), contextlib.redirect_stdout(io.StringIO()):
+                run.return_value.returncode = 1
+                self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Battle"]), cwd=runner.ROOT)
+                self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
+                self.assertEqual(state.read_bytes(), before)
 
     def test_movement_preview_consumers_and_deleted_metadata(self):
         rules = runner.RULES + "Board/Movement.cs.meta"
