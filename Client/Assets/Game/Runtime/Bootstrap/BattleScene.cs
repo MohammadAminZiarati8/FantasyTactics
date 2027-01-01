@@ -19,7 +19,8 @@ namespace Game.Bootstrap
 
         public string BattlefieldId => battlefieldId;
 
-        private void Awake() => GetComponent<BattleInput>().Connect(battlefield);
+        private void Awake() => GetComponent<BattleInput>().Connect(battlefield,
+            Debug.isDebugBuild ? PreviewRoster.MovementRange : 0);
 
         private async void Start()
         {
@@ -53,6 +54,7 @@ namespace Game.Bootstrap
     internal sealed class PreviewRoster
     {
         public const string ActiveId = "aldric";
+        public const int MovementRange = 2;
         [SerializeField] private Mesh aldric, lyra, thorgar;
         [SerializeField] private Mesh bandit, archer;
 

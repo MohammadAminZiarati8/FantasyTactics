@@ -49,6 +49,8 @@ namespace Game.App
                 occupants.Add(setup.Combatants[i].Position, Combatants[i]);
         }
 
+        public MovementQuery MovementFor(string combatantId, int range) => new(setup, combatantId, range);
+
         public CellView CellAt(CellPosition position)
         {
             var cell = position.ToCell();

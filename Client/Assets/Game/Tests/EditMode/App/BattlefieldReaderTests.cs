@@ -127,6 +127,46 @@ namespace Game.App.Tests
             new("test", "small", 1, 3, 2, tiles, roster);
 
         [Test]
+        public void MovementSeparatesPassageFromStopsAndReturnsImmutableSnapshots()
+        {
+            var view = Read(Small(new[] { new TerrainTile(At("B2"), "log", false, true) },
+                new[] { Hero("a", "A1"), Hero("b", "B1"), Enemy("c", "C2") }));
+            var moves = view.MovementFor("a", 3);
+            Assert.That(moves.Destinations, Is.EquivalentTo(new[] { At("A2"), At("C1") }));
+            Assert.That(view.MovementFor("a", 0).Destinations, Is.Empty);
+            foreach (string cell in new[] { "A1", "B1", "B2", "C2", "D1" })
+            {
+                Assert.That(moves.TryPreview(At(cell), out var invalid), Is.False, cell);
+                Assert.That(invalid, Is.Null);
+            }
+            Assert.That(moves.TryPreview(At("C1"), out var first), Is.True);
+            Assert.That(moves.TryPreview(At("A2"), out var second), Is.True);
+            Assert.That(first.Path, Is.EqualTo(new[] { At("A1"), At("B1"), At("C1") }));
+            Assert.That(second.Path, Is.EqualTo(new[] { At("A1"), At("A2") }));
+            Assert.That(second.Sight.Single().Visible, Is.True); // through the log
+            Assert.Throws<NotSupportedException>(() => ((IList<CellPosition>)moves.Destinations).Clear());
+            Assert.Throws<NotSupportedException>(() => ((IList<CellPosition>)first.Path).Clear());
+            Assert.Throws<NotSupportedException>(() => ((IList<EnemySight>)second.Sight).Clear());
+            Assert.That(view.CellAt(At("A1")).Occupant.Id, Is.EqualTo("a"));
+            Assert.That(view.CellAt(At("C1")).Occupant, Is.Null);
+        }
+
+        [Test]
+        public void SightUsesDestinationAndOpposingTeamRegardlessOfDistance()
+        {
+            var view = Read(new BattlefieldDefinition("test", "wide", 1, 8, 3,
+                new[] { new TerrainTile(At("D1"), "wall", false, false) },
+                new[] { Hero("far", "H1"), Enemy("actor", "A2"), Hero("near", "C2"), Enemy("ally", "A3") }));
+            var moves = view.MovementFor("actor", 1);
+            foreach (var cell in new[] { "A1", "B2", "A1" })
+            {
+                Assert.That(moves.TryPreview(At(cell), out var preview), Is.True);
+                Assert.That(preview.Sight.Select(s => s.Id), Is.EqualTo(new[] { "far", "near" }));
+                Assert.That(preview.Sight.Select(s => s.Visible), Is.EqualTo(new[] { cell == "B2", true }));
+            }
+        }
+
+        [Test]
         public void ViewIsReadOnlyAndDetachedFromSourceArrays()
         {
             var tiles = new[] { new TerrainTile(At("B1"), "rock", false, true) };

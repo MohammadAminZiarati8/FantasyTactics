@@ -142,6 +142,9 @@ namespace Game.View
             return ray.GetPoint(distanceAlongRay);
         }
 
+        internal Vector2 Project(Vector3 world) => camera.WorldToScreenPoint(world);
+        internal float PixelsPerCell => grid.CellSize * camera.pixelHeight / (2 * camera.orthographicSize);
+
         public bool TryPick(Vector2 point, out CellPosition cell)
         {
             cell = default;

@@ -199,6 +199,74 @@ namespace Game.BattleInput.Tests
         }
 
         [Test]
+        public async Task TutorialPreviewTracksTheSameCellsThroughCameraAndDestinationChanges()
+        {
+            await Find<BattleScene>().InitializeAsync("m1");
+            var layout = board.transform.GetChild(0);
+            var hero = layout.Find("Combatants/aldric");
+            var d7 = new CellPosition(3, 6);
+            var d5 = new CellPosition(3, 4);
+            var b7 = new CellPosition(1, 6);
+            Assert.That(layout.Find("Movement"), Is.Null);
+            board.MarkCell(d7);
+            board.BeginMovement(2);
+            Assert.That(board.SelectedCell, Is.Null);
+            var overlay = layout.Find("Movement");
+            Assert.That(board.Movement.Destinations, Is.EquivalentTo(new CellPosition[] {
+                new(3, 5), new(3, 7), d5, new(2, 5), new(4, 5), b7, new(5, 6), new(2, 7), new(4, 7) }));
+            Assert.That(board.MarkCell(new CellPosition(3, 3)), Is.False);
+            Assert.That(board.Movement.Preview, Is.Null);
+            Assert.That(board.MarkCell(d5), Is.True);
+            var first = board.Movement.Preview;
+            Assert.That(first.Path, Is.EqualTo(new[] { d7, new CellPosition(3, 5), d5 }));
+            Assert.That(first.Sight.Select(s => s.Visible), Is.EqualTo(new[] { true, true, true }));
+            var ghost = overlay.Find("Ghost").GetComponent<MeshFilter>();
+            Assert.That(ghost.sharedMesh, Is.SameAs(hero.GetComponent<MeshFilter>().sharedMesh));
+            Assert.That(overlay.Find("Sight").childCount, Is.EqualTo(3));
+            Assert.That(board.MarkCell(new CellPosition(2, 6)), Is.False);
+            for (int turn = 0; turn < 4; turn++)
+            {
+                Rig.Rotate(1);
+                Rig.Tick(1);
+                Rig.Pan(Vector2.zero, Vector2.one * 10);
+                Rig.Zoom(camera.pixelRect.center, 1.1f);
+                Rig.SetView(new Rect(.08f, .05f, .9f, .9f));
+                Assert.That(board.SelectedCell, Is.EqualTo(d5));
+                Assert.That(board.Movement.Preview, Is.SameAs(first));
+                Assert.That(ghost.transform.position, Is.EqualTo(board.Grid.CellToWorld(d5)));
+            }
+            Assert.That(board.MarkCell(b7), Is.True);
+            Assert.That(board.Movement.Preview.Path, Is.EqualTo(new[] { d7, new CellPosition(2, 6), b7 }));
+            Assert.That(board.Movement.Preview.Sight.Select(s => s.Visible), Is.EqualTo(new[] { true, false, true }));
+            Assert.That(ghost.transform.position, Is.EqualTo(board.Grid.CellToWorld(b7)));
+            board.MarkCell(b7);
+            Assert.That(hero.position, Is.EqualTo(board.Grid.CellToWorld(d7)));
+            Assert.That(board.Field.CellAt(b7).Occupant, Is.Null);
+            var path = overlay.Find("Path").GetComponent<MeshFilter>().sharedMesh;
+            board.CancelMovement();
+            Assert.That(!path && !overlay, Is.True);
+            Assert.That(board.SelectedCell, Is.Null);
+            Assert.That(layout.Find("Selected Cell").gameObject.activeSelf, Is.False);
+            Assert.That(hero.GetComponent<MeshFilter>().sharedMesh != null, Is.True);
+        }
+
+        [Test]
+        public async Task ReopeningAndReloadingDoNotRetainAPreview()
+        {
+            var entry = Find<BattleScene>();
+            await entry.InitializeAsync("m1");
+            board.BeginMovement(2);
+            board.CancelMovement();
+            board.BeginMovement(2);
+            board.MarkCell(new CellPosition(3, 4));
+            var old = board.transform.GetChild(0).Find("Movement");
+            await entry.InitializeAsync("s3");
+            Assert.That(!old, Is.True);
+            Assert.That(board.Movement, Is.Null);
+            Assert.That(board.SelectedCell, Is.Null);
+        }
+
+        [Test]
         public async Task TurnDuringManualInputNeverQueuesDelayedFocus()
         {
             await Find<BattleScene>().InitializeAsync("m1");
@@ -229,6 +297,9 @@ namespace Game.BattleInput.Tests
             Assert.That(layout.Right.xMax, Is.LessThanOrEqualTo(safe.xMax));
             Assert.That(layout.Left.width, Is.GreaterThanOrEqualTo(96));
             Assert.That(layout.Right.xMin, Is.GreaterThan(layout.Left.xMax));
+            Assert.That(layout.Move.yMin, Is.GreaterThanOrEqualTo(safe.yMin));
+            Assert.That(layout.Move.yMax, Is.LessThan(layout.Right.yMin));
+            Assert.That(layout.Move.xMax, Is.LessThanOrEqualTo(safe.xMax));
             Assert.That(layout.View.xMin * width, Is.GreaterThanOrEqualTo(layout.Left.xMax - .01f));
             Assert.That(layout.View.xMax * width, Is.LessThanOrEqualTo(layout.Right.xMin + .01f));
             Assert.That(layout.View.yMin * height, Is.GreaterThanOrEqualTo(safe.yMin - .01f));

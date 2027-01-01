@@ -15,7 +15,8 @@ import run_tests as runner
 class SelectionTests(unittest.TestCase):
     def test_routes(self):
         for path, expected in {
-            runner.RULES + "Board/Movement.cs": {"Movement"},
+            runner.RULES + "Board/Movement.cs": {"Movement", "App", "BattleInput"},
+            runner.APP + "MovementQuery.cs": {"App", "BattleInput"},
             runner.RULES + "Board/Battlefield.cs": {"Board", "App", "ContentLoad", "GridView", "BattleInput"},
             runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App", "ContentLoad", "GridView", "BattleInput"},
             runner.RULES + "Combat/Vitals.cs": {"Combat", "App", "ContentLoad", "GridView", "BattleInput"},
@@ -60,7 +61,7 @@ class SelectionTests(unittest.TestCase):
         for paths, expected in [
             ([app], [app_run]),
             ([test], [app_run]),
-            ([movement], [(runner.PROJECT, "TestCategory=Movement")]),
+            ([movement], [(runner.PROJECT, "TestCategory=Movement"), app_run]),
             ([board], [(runner.PROJECT, "TestCategory=Board"), app_run]),
             ([app, test, movement, vitals], [(runner.PROJECT, "TestCategory=Combat|TestCategory=Movement"), app_run]),
             ([app, board, movement, vitals], [(runner.PROJECT, "TestCategory=Board|TestCategory=Combat"), app_run]),
@@ -70,6 +71,16 @@ class SelectionTests(unittest.TestCase):
                 self.assertEqual(expected, [(c[2], c[c.index("--filter") + 1]) for c in commands])
                 for cmd in commands:
                     self.assertIn("RunConfiguration.TreatNoTestsAsError=true", cmd)
+
+    def test_movement_preview_consumers_and_deleted_metadata(self):
+        rules = runner.RULES + "Board/Movement.cs.meta"
+        app = runner.APP + "MovementQuery.cs.meta"
+        self.assertEqual({"App", "BattleInput"}, runner.select([app]))
+        paths = [rules, app, runner.VIEW + "Input/MovementOverlay.cs", runner.INPUT_TESTS + "BattleCameraTests.cs"]
+        checks = runner.select(paths)
+        self.assertEqual({"Movement", "App", "BattleInput", "selector"}, checks)
+        self.assertEqual([runner.PROJECT, runner.APP_PROJECT],
+                         [cmd[2] for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
 
     def test_board_includes_movement_and_campaign(self):
         self.assertEqual({"Board", "App", "fields", "progression", "ContentLoad", "GridView", "BattleInput"}, runner.select([

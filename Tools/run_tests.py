@@ -42,7 +42,7 @@ UNITY = {"ContentLoad"} | PRESENTATION
 ALL = {"*", "fields", "progression", "selector"} | UNITY
 # An input may affect several independent checks, including tests in other fixtures.
 IMPACT = {
-    RULES + "Board/Movement.cs": {"Movement"},
+    RULES + "Board/Movement.cs": {"Movement", "App", "BattleInput"},
     TESTS + "BoardTests.cs": {"Board"},
     TESTS + "BattleSetupTests.cs": {"Board"},
     TESTS + "CampaignTests.cs": {"Campaign"},
@@ -51,6 +51,7 @@ IMPACT = {
     APP + "BattlefieldDefinition.cs": {"App"} | UNITY,
     APP + "BattlefieldReader.cs": {"App"} | UNITY,
     APP + "BattlefieldView.cs": {"App"} | UNITY,
+    APP + "MovementQuery.cs": {"App", "BattleInput"},
     ADAPTERS + "Game.Adapters.asmdef": {"selector"} | UNITY,
     BOOTSTRAP + "Game.Bootstrap.asmdef": {"selector"} | UNITY,
     VIEW + "Game.View.asmdef": {"selector"} | PRESENTATION,
@@ -228,7 +229,7 @@ def main():
     if checks & PRESENTATION:
         print("Unity Play Mode required: open Assets/Scenes/Battle.unity and inspect the Game View.", flush=True)
     if "BattleInput" in checks:
-        print("Check four views, focus overrides, gestures and releases outside UI.", flush=True)
+        print("Check four views, focus overrides, gestures, UI, movement preview and cancellation.", flush=True)
     for cmd in commands(checks):
         print(">", shlex.join(cmd), flush=True)
         if not args.plan:

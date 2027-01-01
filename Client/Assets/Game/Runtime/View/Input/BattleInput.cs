@@ -19,6 +19,7 @@ namespace Game.View
 
         private const int MouseId = -1;
         private BattlefieldPresenter battlefield;
+        private int previewRange;
         private BattleCamera rig;
         private BattleControls controls;
         private BattleGestures gestures;
@@ -34,11 +35,15 @@ namespace Game.View
         public event Action<CellPosition> CellTapped, CellHeld;
         public CellPosition? SelectedCell => battlefield ? battlefield.SelectedCell : null;
 
-        public void Connect(BattlefieldPresenter presenter) => battlefield = presenter;
+        public void Connect(BattlefieldPresenter presenter, int movementRange = 0)
+        {
+            battlefield = presenter;
+            previewRange = movementRange;
+        }
 
         private void Awake()
         {
-            controls = new BattleControls(transform, Rotate, ToggleAutoFocus);
+            controls = new BattleControls(transform, Rotate, ToggleAutoFocus, ToggleMovement);
             controls.Show(false);
         }
 
@@ -100,6 +105,7 @@ namespace Game.View
             }
             if (gestures == null || LayoutChanged) Layout();
             controls.SetAutoFocus(rig.AutoFocus);
+            controls.SetMovement(previewRange > 0 && battlefield.HasActive, battlefield.Movement != null);
 
             var mouse = Mouse.current;
             if (mouse != null)
@@ -146,11 +152,15 @@ namespace Game.View
         {
             if (!pressed.HasValue || !rig.TryPick(p, out var cell) || !pressed.Value.Equals(cell)) return;
             if (held) CellHeld?.Invoke(cell);
-            else
-            {
-                battlefield.MarkCell(cell);
-                CellTapped?.Invoke(cell);
-            }
+            else if (battlefield.MarkCell(cell)) CellTapped?.Invoke(cell);
+        }
+
+        private void ToggleMovement()
+        {
+            if (!Ready || LayoutChanged || previewRange <= 0 || !battlefield.HasActive) return;
+            gestures.Suppress();
+            if (battlefield.Movement == null) battlefield.BeginMovement(previewRange);
+            else battlefield.CancelMovement();
         }
 
         private void Rotate(int direction)

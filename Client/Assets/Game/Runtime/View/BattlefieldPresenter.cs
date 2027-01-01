@@ -20,6 +20,10 @@ namespace Game.View
 
         [SerializeField] private CombatantPresentation combatants = new();
         [SerializeField] private BattleCameraSettings cameraSettings = new();
+        [Header("Movement preview")]
+        [SerializeField] private Shader ghostShader;
+        [SerializeField] private Color destination = new(.1f, .68f, 1, .84f);
+        [SerializeField, Range(.5f, .99f)] private float tileWidth = .92f;
         private string active;
         private GameObject layout;
         private Mesh floor;
@@ -28,6 +32,8 @@ namespace Game.View
         public BattlefieldView Field { get; private set; }
         public BattleCamera CameraRig { get; private set; }
         internal CellPosition? SelectedCell { get; private set; }
+        internal MovementOverlay Movement { get; private set; }
+        internal bool HasActive => active != null;
 
         public void Show(BattlefieldView field, Camera camera, IReadOnlyDictionary<string, Mesh> models,
             string activeId = null)
@@ -62,6 +68,7 @@ namespace Game.View
         public void SetHighlights(string activeId, string inspectedId = null)
         {
             combatants.SetHighlights(activeId, inspectedId);
+            if (activeId != active && Movement != null) CancelMovement();
             if (activeId != null && activeId != active)
                 CameraRig.Focus(combatants.BoundsOf(activeId), true);
             active = activeId;
@@ -69,9 +76,32 @@ namespace Game.View
 
         public void FocusOn(string id) => CameraRig.Focus(combatants.BoundsOf(id), false);
 
-        // A view-only cursor. Picking a cell makes no claim about legal moves or targets.
-        internal void MarkCell(CellPosition position)
+        internal void BeginMovement(int range)
         {
+            CancelMovement();
+            Movement = new MovementOverlay(layout.transform, this, Field.MovementFor(active, range),
+                combatants, active, ghostShader, destination, tileWidth);
+        }
+
+        internal void CancelMovement()
+        {
+            Movement?.Dispose();
+            Movement = null;
+            if (selection) selection.gameObject.SetActive(false);
+            SelectedCell = null;
+        }
+
+        private void LateUpdate() => Movement?.PositionEyes();
+
+        internal Vector3 Surface(CellPosition position, bool feet = false)
+        {
+            var heights = SurfaceHeights(Field.CellAt(position));
+            return Grid.LocalCentre(position, (feet ? heights.Feet : heights.Marker) * cellSize);
+        }
+
+        internal bool MarkCell(CellPosition position)
+        {
+            if (Movement != null && !Movement.Select(position)) return false;
             if (!selection)
             {
                 var cursor = new GameObject("Selected Cell");
@@ -102,9 +132,10 @@ namespace Game.View
                 renderer.sharedMaterial = combatants.MarkerMaterial;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
-            float height = SurfaceHeights(Field.CellAt(position)).Marker;
-            selection.transform.localPosition = Grid.LocalCentre(position, height * cellSize);
+            selection.gameObject.SetActive(true);
+            selection.transform.localPosition = Surface(position);
             SelectedCell = position;
+            return true;
         }
 
         private void Build(BattlefieldView field, GameObject terrain)
@@ -195,9 +226,9 @@ namespace Game.View
 
         public void Clear()
         {
+            CancelMovement();
             if (selection) Release(selection.sharedMesh);
             selection = null;
-            SelectedCell = null;
             if (layout)
             {
                 layout.SetActive(false);

@@ -130,6 +130,26 @@ namespace Game.Rules.Tests
             Assert.That(after.PathTo(At("D4")), Is.EqualTo(new[] { At("D6"), At("D5"), At("D4") }));
         }
 
+        [Test, Category("Movement")]
+        public void TutorialTwoStepPreviewCanCrossLyraAndChangesSightWithoutMoving()
+        {
+            var battle = TutorialBattle(Campaign());
+            var moves = battle.MovementFor("aldric", 2);
+            Assert.That(moves.PathTo(At("D5")), Is.EqualTo(new[] { At("D6"), At("D5") }));
+            Assert.That(moves.PathTo(At("B7")), Is.EqualTo(new[] { At("C7"), At("B7") }));
+            Assert.That(battle.MovementFor("aldric", 1).CanStop(At("B7")), Is.False);
+            foreach (var label in new[] { "D4", "C7", "D7", "E7", "A7", "B6" })
+                Assert.That(moves.PathTo(At(label)), Is.Empty, label);
+            var enemies = battle.Combatants.Where(c => c.Team == Team.Enemy);
+            foreach (var enemy in enemies)
+            {
+                Assert.That(battle.Field.HasLineOfSight(At("D5"), enemy.Position), Is.True, enemy.Id);
+                Assert.That(battle.Field.HasLineOfSight(At("B7"), enemy.Position),
+                    Is.EqualTo(!enemy.Position.Equals(At("B2"))), enemy.Id);
+            }
+            Assert.That(battle.OccupantAt(At("D7"), Team.Player), Is.EqualTo(Occupant.Ally));
+        }
+
         [Test]
         public void StartingCellsOnAllCampaignFieldsAreWalkable()
         {

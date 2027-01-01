@@ -443,6 +443,9 @@ MonoBehaviour:
     FocusSeconds: 0.32
     FocusMargin: 0.1
     AutoFocus: 1
+  ghostShader: {fileID: 4800000, guid: 2be4fffa0f624d738e83d07ec53d32b4, type: 3}
+  destination: {r: 0.1, g: 0.68, b: 1, a: 0.84}
+  tileWidth: 0.92
 --- !u!4 &1731254510
 Transform:
   m_ObjectHideFlags: 0

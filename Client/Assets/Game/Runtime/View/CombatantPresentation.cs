@@ -102,7 +102,8 @@ namespace Game.View
             }
         }
 
-        public Bounds BoundsOf(string id) => units[id].Body.bounds;
+        public MeshRenderer BodyOf(string id) => units[id].Body;
+        public Bounds BoundsOf(string id) => BodyOf(id).bounds;
 
         private void CheckId(string id)
         {
