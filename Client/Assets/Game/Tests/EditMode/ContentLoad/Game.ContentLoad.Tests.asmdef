@@ -1,0 +1,24 @@
+{
+  "name": "Game.ContentLoad.Tests",
+  "rootNamespace": "Game.ContentLoad.Tests",
+  "references": [
+    "Game.App",
+    "Game.Adapters",
+    "Game.Bootstrap",
+    "Game.Editor",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "autoReferenced": false,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Newtonsoft.Json.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

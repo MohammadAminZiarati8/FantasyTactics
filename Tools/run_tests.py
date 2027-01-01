@@ -1,4 +1,4 @@
-"""Run affected .NET and content checks, using a local last-passing snapshot."""
+"""Run affected local checks and report the Unity Edit Mode checks to run separately."""
 import argparse
 import hashlib
 import json
@@ -15,9 +15,15 @@ RULES = "Client/Assets/Game/Runtime/Rules/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
 APP = "Client/Assets/Game/Runtime/App/"
 APP_TESTS = "Client/Assets/Game/Tests/EditMode/App/"
+ADAPTERS = "Client/Assets/Game/Runtime/Adapters/"
+BOOTSTRAP = "Client/Assets/Game/Runtime/Bootstrap/"
+EDITOR = "Client/Assets/Game/Editor/"
+CONTENT_TESTS = "Client/Assets/Game/Tests/EditMode/ContentLoad/"
+CONTENT_MODULES = (ADAPTERS, BOOTSTRAP, EDITOR, CONTENT_TESTS)
 PROJECT = "DotNet/Rules.Tests/Game.Rules.Tests.csproj"
 APP_PROJECT = "DotNet/App.Tests/Game.App.Tests.csproj"
-ALL = {"*", "fields", "progression", "selector"}
+UNITY = {"ContentLoad"}
+ALL = {"*", "fields", "progression", "selector"} | UNITY
 # An input may affect several independent checks, including tests in other fixtures.
 IMPACT = {
     RULES + "Board/Movement.cs": {"Movement"},
@@ -25,11 +31,18 @@ IMPACT = {
     TESTS + "BattleSetupTests.cs": {"Board"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CombatTests.cs": {"Combat"},
-    APP + "Game.App.asmdef": {"App", "selector"},
+    APP + "Game.App.asmdef": {"App", "selector", "ContentLoad"},
+    APP + "BattlefieldDefinition.cs": {"App", "ContentLoad"},
+    APP + "BattlefieldReader.cs": {"App", "ContentLoad"},
+    APP + "BattlefieldView.cs": {"App", "ContentLoad"},
+    ADAPTERS + "Game.Adapters.asmdef": {"ContentLoad", "selector"},
+    BOOTSTRAP + "Game.Bootstrap.asmdef": {"ContentLoad", "selector"},
+    EDITOR + "Game.Editor.asmdef": {"ContentLoad", "selector"},
+    CONTENT_TESTS + "Game.ContentLoad.Tests.asmdef": {"ContentLoad", "selector"},
     APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
     "DotNet/App/Game.App.csproj": {"App", "selector"},
     APP_PROJECT: {"App", "selector"},
-    "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"},
+    "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad"},
     "Content/Account-Progression.json": {"progression"},
     "Tools/check_fields.py": {"fields"},
     "Tools/check_progression.py": {"progression"},
@@ -42,15 +55,20 @@ def affected(path):
         path = path[:-5]
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
+        if path + "/" in CONTENT_MODULES:
+            return {"ContentLoad", "selector"}
     if path in IMPACT:
         return IMPACT[path]
     if path.endswith(".cs"):
+        if path.startswith(CONTENT_MODULES):
+            # Check assembly boundaries locally. Only the Editor can execute these NUnit tests.
+            return {"ContentLoad", "selector"}
         if path.startswith((APP, APP_TESTS)):
             return {"App"}
         if path.startswith(RULES + "Board/"):
-            return {"Board", "App"}
+            return {"Board", "App", "ContentLoad"}
         if path.startswith(RULES + "Combat/"):
-            return {"Combat", "App"}
+            return {"Combat", "App", "ContentLoad"}
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -70,7 +88,7 @@ def select(paths):
 
 def inputs():
     # Visit large directory trees once. Never open art assets or generated Unity projects.
-    for module in (RULES, TESTS, APP, APP_TESTS):
+    for module in (RULES, TESTS, APP, APP_TESTS, *CONTENT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     for folder, suffixes in (
         ("Client/Assets", (".cs", ".cs.meta", ".asmdef", ".asmdef.meta", ".asmref", ".asmref.meta", ".rsp", ".rsp.meta")),
@@ -120,7 +138,7 @@ def commands(checks):
     if "*" in checks:
         yield dotnet("FantasyTactics.slnx")
         return
-    rules = checks - {"fields", "progression", "selector", "App"}
+    rules = checks - {"fields", "progression", "selector", "App"} - UNITY
     if rules:
         yield dotnet(PROJECT, rules)
     if "App" in checks:
@@ -154,6 +172,10 @@ def main():
     if not checks:
         print("No affected local checks. Nothing ran.")
         return 0
+    for category in sorted(checks & UNITY):
+        print("Unity Edit Mode required (run separately, outside the local snapshot):",
+              "unity command --project-path ./Client test run --mode editor --filter-type category --filter",
+              category, flush=True)
     for cmd in commands(checks):
         print(">", shlex.join(cmd), flush=True)
         if not args.plan:

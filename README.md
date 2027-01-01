@@ -9,7 +9,7 @@
 | مسیر | کاربرد |
 | --- | --- |
 | [Client/Assets/Game/Runtime](Client/Assets/Game/Runtime/) | کد بازی و تعریف وابستگی‌های ماژول‌ها |
-| [Client/Assets/Game/Tests/EditMode](Client/Assets/Game/Tests/EditMode/) | تست‌های مشترک Unity و دات‌نت |
+| [Client/Assets/Game/Tests/EditMode](Client/Assets/Game/Tests/EditMode/) | تست‌های مشترک قواعد و App و تست‌های مخصوص Unity |
 | [DotNet](DotNet/) | پروژه‌هایی که همان فایل‌های C# کلاینت را کامپایل می‌کنند |
 | [Content](Content/) | فایل‌های مرجع میدان‌های کمپین و پیشرفت حساب |
 | [Docs](Docs/) | طراحی، [داستان](Docs/Campaign-Story-FA.md)، [پژوهش‌ها](Docs/Research/) و [گزارش‌ها](Docs/Reports/) |
@@ -23,6 +23,14 @@
 [Rules](Client/Assets/Game/Runtime/Rules/) شامل منطق میدان، حرکت، سلامت و سپر است. [App](Client/Assets/Game/Runtime/App/) به `Rules` وابسته است. هر دو با C# 9 و `.NET Standard 2.1` مستقل از Unity کامپایل می‌شوند. `View` و `Adapters` به قراردادهای عمومی `App` دسترسی دارند. `Bootstrap` این بخش‌ها را به هم وصل می‌کند.
 
 در `App`، سازندهٔ `BattlefieldReader` یک `IBattlefieldSource` می‌گیرد. فراخوانی `Read(id)` تعریف نسخه‌دار میدان را به `Battlefield` و `BattleSetup` در قواعد تبدیل می‌کند و `BattlefieldView` فقط‌خواندنی می‌دهد. مختصات `CellAt` صفرمبناست و شمارهٔ ردیف به سمت جنوب زیاد می‌شود. `Walkable` و `Transparent` ویژگی زمین‌اند. `TerrainId` برای زمین عادی و `Occupant` برای خانهٔ خالی برابر `null` است. [نمونهٔ حافظه‌ای](Client/Assets/Game/Tests/EditMode/App/BattlefieldReaderTests.cs) به فایل یا JSON وابسته نیست.
+
+### بارگذاری میدان‌های کمپین
+
+[Campaign-Fields.json](Content/Campaign-Fields.json) تنها مرجع چیدمان‌هاست. در Editor، [CampaignFiles](Client/Assets/Game/Runtime/Adapters/CampaignFiles.cs) مسیر آن را از `Application.dataPath` پیدا می‌کند. فایل را زیر `Assets` کپی نکن. [آماده‌ساز ساخت](Client/Assets/Game/Editor/CampaignBuildProcessor.cs) قبل از ساخت Player داده را بررسی می‌کند و با [AddAdditionalPathToStreamingAssets](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html) فقط همان فایل را بدون بازنویسی در `StreamingAssets/Content/Campaign-Fields.json` می‌گذارد. نبود فایل یا خرابی چیدمان، ساخت را با پیام خطا متوقف می‌کند.
+
+در Player مسیر از `Application.streamingAssetsPath` به دست می‌آید. در Windows فایل روی دیسک است و در [Android](https://docs.unity3d.com/6000.3/Documentation/Manual/StreamingAssets.html) با `UnityWebRequest` خوانده می‌شود. در هر سه محیط [خوانندهٔ نسخهٔ ۱](Client/Assets/Game/Runtime/Adapters/CampaignContent.cs) با Newtonsoft JSON چیدمان و شروع نیروها را اعتبارسنجی می‌کند و هدف و دشواری فارسی را به شناسه‌های ثابت تبدیل می‌کند. `preview` در شروع نبرد نقشی ندارد.
+
+در راه‌اندازی، `await CampaignBootstrap.LoadAsync(players, enemyStats)` را از رشتهٔ اصلی Unity فراخوانی کن و `BattlefieldReader` حاصل را به مصرف‌کننده بده. سپس `reader.Read("m1")` نمای میدان را از دادهٔ بارگذاری‌شده می‌سازد. فهرست مرتب بازیکنان باید برای هر جایگاه یک شناسه و `InitialStats` بدهد. تابع `enemyStats` جهت، جان و سپر را برای هر `EnemySpawn` تأمین می‌کند. مقادیر [نمونهٔ تست](Client/Assets/Game/Tests/EditMode/ContentLoad/CampaignTests.cs) آزمایشی‌اند.
 
 ## انتخاب تست‌ها
 
@@ -46,6 +54,8 @@ python Tools/run_tests.py --plan
 
 در اجرای انتخابی، دسته‌های قواعد یک‌جا روی [Game.Rules.Tests](DotNet/Rules.Tests/Game.Rules.Tests.csproj) و دستهٔ `App` جداگانه روی [Game.App.Tests](DotNet/App.Tests/Game.App.Tests.csproj) اجرا می‌شوند. هر پروژهٔ لازم فقط یک بار اجرا می‌شود. برای کامپایل مستقل [Game.App](DotNet/App/Game.App.csproj) از `dotnet build DotNet/App/Game.App.csproj -c Release` استفاده کن.
 
+تغییر فایل میدان‌ها، قراردادهای میدان در App، `Battlefield`، `BattleSetup`، `Vitals` یا کد بارگذاری، بسته‌بندی و اتصال آن در Bootstrap، فرمان جداگانهٔ `ContentLoad` را هم نشان می‌دهد. برای کد و تست‌های مخصوص بارگذاری، ابزار به‌صورت محلی وابستگی اسمبلی‌ها را هم می‌سنجد. مبنای موفقیت محلی فقط بررسی‌های اجراشدهٔ دات‌نت و پایتون را پوشش می‌دهد. فرمان Unity را جداگانه در Editor اجرا کن.
+
 مبنای محلی در `Artifacts/Tests/last-passed.json` است و به Git وابسته نیست. اجرای اول، مبنای خراب، تغییر زیرساخت یا ورودی رصدشده با اثر نامشخص، همهٔ بررسی‌های محلی را اجرا می‌کند. اگر تستی شکست بخورد، هیچ تستی با فیلتر پروژه پیدا نشود یا فایل‌ها حین اجرا تغییر کنند، مبنا حفظ می‌شود. در صورت نبود تغییر، ابزاری اجرا نمی‌شود.
 
 برای تکرار تست یک بخش، مسیر فایل‌ها را بده. `--changed` و `--plan` مبنا را تغییر نمی‌دهند. پیش از ادغام یا انتشار، از `--full` برای اجرای کامل دات‌نت، اعتبارسنجی محتوا و آزمون خود ابزار استفاده کن.
@@ -60,14 +70,19 @@ python Tools/run_tests.py --full
 
 ### Unity و دستگاه
 
-برای تغییرات وابسته به ویرایشگر یا اسمبلی‌ها، پروژهٔ `Client` را در Unity باز کن و دستهٔ مربوط را هم بررسی کن. فرمان اول نمونهٔ اجرای یک دسته است. فرمان دوم همهٔ تست‌های قواعد را در Edit Mode اجرا می‌کند.
+برای تغییرات وابسته به ویرایشگر یا اسمبلی‌ها، پروژهٔ `Client` را در Unity باز کن و دستهٔ مربوط را در Edit Mode اجرا کن. برای بررسی کامل بارگذاری کمپین، هر دو فرمان زیر را اجرا کن و شمار تست‌های کشف‌شده و نتیجه را ببین.
+
+```powershell
+unity command --project-path ./Client test run --mode editor --filter-type category --filter ContentLoad
+unity command --project-path ./Client test run --mode editor --filter-type category --filter Campaign
+```
+
+`ContentLoad` مسیر Editor، تبدیل به نمای App، تطبیق بایت‌های ورودی ساخت در پوشهٔ موقت و خواندن محلی با فایل و درخواست را می‌سنجد. اجرای واقعی Player و آزمون IL2CPP روی گوشی جداگانه‌اند. برای بررسی دستهٔ App یا همهٔ قواعد در Unity در صورت نیاز از فرمان‌های زیر استفاده کن.
 
 ```powershell
 unity command --project-path ./Client test run --mode editor --filter-type category --filter App
 unity command --project-path ./Client test run --mode editor --filter-type assembly --filter Game.Rules.Tests
 ```
-
-اجرای Unity، بازبینی صحنه و رابط کاربری و آزمون IL2CPP روی گوشی جدا از بررسی‌های محلی‌اند.
 
 ### ساخت محلی برای Windows و Android
 

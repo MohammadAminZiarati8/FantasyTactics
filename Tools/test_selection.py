@@ -16,14 +16,14 @@ class SelectionTests(unittest.TestCase):
     def test_routes(self):
         for path, expected in {
             runner.RULES + "Board/Movement.cs": {"Movement"},
-            runner.RULES + "Board/Battlefield.cs": {"Board", "App"},
-            runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App"},
-            runner.RULES + "Combat/Vitals.cs": {"Combat", "App"},
+            runner.RULES + "Board/Battlefield.cs": {"Board", "App", "ContentLoad"},
+            runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App", "ContentLoad"},
+            runner.RULES + "Combat/Vitals.cs": {"Combat", "App", "ContentLoad"},
             runner.TESTS + "CombatTests.cs": {"Combat"},
             runner.TESTS + "BattleSetupTests.cs": {"Board"},
             runner.TESTS + "BattleSetupTests.cs.meta": {"Board"},
             runner.TESTS + "CampaignTests.cs": {"Campaign"},
-            "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"},
+            "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad"},
             "Content/Account-Progression.json": {"progression"},
             "Prototypes/Campaign/Campaign-Map-FA.html": {"fields"},
             "Docs/GDD-FA.md": set(),
@@ -31,11 +31,16 @@ class SelectionTests(unittest.TestCase):
             runner.APP + "Board/Removed.cs.meta": {"App"},
             runner.APP_TESTS + "BattlefieldReaderTests.cs": {"App"},
             runner.APP_TESTS.rstrip("/") + ".meta": {"App"},
-            runner.APP + "Game.App.asmdef.meta": {"App", "selector"},
+            runner.APP + "Game.App.asmdef.meta": {"App", "selector", "ContentLoad"},
+            runner.APP + "BattlefieldDefinition.cs": {"App", "ContentLoad"},
+            runner.APP + "BattlefieldReader.cs.meta": {"App", "ContentLoad"},
+            runner.APP + "BattlefieldView.cs": {"App", "ContentLoad"},
             runner.APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
             runner.APP_PROJECT: {"App", "selector"},
             "DotNet/App/Game.App.csproj": {"App", "selector"},
             runner.APP + "Unknown.asmref": runner.ALL,
+            runner.EDITOR + "Unknown.asmref": runner.ALL,
+            runner.ADAPTERS + "New.asmdef.meta": runner.ALL,
             runner.RULES + "NewSystem.cs": runner.ALL,
             "DotNet/Rules/Game.Rules.csproj": runner.ALL,
             "Tools/run_tests.py": runner.ALL,
@@ -65,11 +70,63 @@ class SelectionTests(unittest.TestCase):
                     self.assertIn("RunConfiguration.TreatNoTestsAsError=true", cmd)
 
     def test_board_includes_movement_and_campaign(self):
-        self.assertEqual({"Board", "App", "fields", "progression"}, runner.select([
+        self.assertEqual({"Board", "App", "fields", "progression", "ContentLoad"}, runner.select([
             runner.RULES + "Board/Battlefield.cs", "Content/Campaign-Fields.json"]))
-        self.assertEqual({"Board", "Combat", "App"}, runner.select([
+        self.assertEqual({"Board", "Combat", "App", "ContentLoad"}, runner.select([
             runner.TESTS + "BattleSetupTests.cs", runner.RULES + "Board/Movement.cs",
             runner.RULES + "Combat/Vitals.cs", runner.TESTS + "CampaignTests.cs"]))
+
+    def test_content_modules_and_metadata_report_unity_without_a_dotnet_filter(self):
+        for folder, source, assembly in [
+            (runner.ADAPTERS, "CampaignFiles", "Game.Adapters"),
+            (runner.BOOTSTRAP, "CampaignBootstrap", "Game.Bootstrap"),
+            (runner.EDITOR, "CampaignBuildProcessor", "Game.Editor"),
+            (runner.CONTENT_TESTS, "PackagingTests", "Game.ContentLoad.Tests"),
+        ]:
+            paths = [folder + source + ".cs", folder + assembly + ".asmdef"]
+            for path in paths + [p + ".meta" for p in paths] + [folder.rstrip("/") + ".meta"]:
+                with self.subTest(path=path):
+                    checks = runner.select([path])
+                    self.assertEqual({"selector", "ContentLoad"}, checks)
+                    self.assertEqual(["Tools/test_selection.py"], [c[-1] for c in runner.commands(checks)])
+        self.assertEqual([], list(runner.commands({"ContentLoad"})))
+
+    def test_mixed_content_app_rules_plan_separates_unity_and_deduplicates(self):
+        paths = [runner.EDITOR + "CampaignBuildProcessor.cs", runner.ADAPTERS + "CampaignSource.cs",
+                 runner.APP + "BattlefieldDefinition.cs", runner.RULES + "Board/BattleSetup.cs",
+                 "Content/Campaign-Fields.json"]
+        output = io.StringIO()
+        with patch("sys.argv", ["run_tests.py", "--plan", "--changed", *paths]), \
+                patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(output):
+            self.assertEqual(0, runner.main())
+            run.assert_not_called()
+        plan = output.getvalue()
+        self.assertEqual(1, plan.count("--filter-type category --filter ContentLoad"))
+        self.assertNotIn("TestCategory=ContentLoad", plan)
+        self.assertEqual(1, plan.count(runner.PROJECT))
+        self.assertEqual(1, plan.count(runner.APP_PROJECT))
+        self.assertIn("TestCategory=Board", plan)
+        self.assertIn("TestCategory=App", plan)
+        self.assertNotIn("TestCategory=Campaign", plan)
+
+    def test_deleted_content_input_still_requires_unity_and_failure_keeps_baseline(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            state = root / "last-passed.json"
+            state.write_text(json.dumps({runner.ADAPTERS + "Deleted.cs.meta": "old"}))
+            before = state.read_bytes()
+            output = io.StringIO()
+            with patch.object(runner, "ROOT", root), patch.object(runner, "STATE", state), \
+                    patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(output):
+                with patch("sys.argv", ["run_tests.py", "--plan"]):
+                    self.assertEqual(0, runner.main())
+                    run.assert_not_called()
+                    self.assertEqual(before, state.read_bytes())
+                run.return_value.returncode = 1
+                with patch("sys.argv", ["run_tests.py"]):
+                    self.assertEqual(1, runner.main())
+                    self.assertEqual(before, state.read_bytes())
+            self.assertEqual(2, output.getvalue().count("--filter ContentLoad"))
 
     def test_unknown_impact_runs_whole_solution_once(self):
         checks = runner.select([runner.APP + "Removed.cs", "Tools/unknown.py"])
@@ -85,28 +142,45 @@ class SelectionTests(unittest.TestCase):
         # Unused assembly references do not appear in the compiled DLLs.
         for module, dependencies in {
             "Rules": [], "App": ["Game.Rules"], "View": ["Game.App"], "Adapters": ["Game.App"],
+            "Bootstrap": ["Game.View", "Game.Adapters", "Game.App", "Game.Rules"],
+            "Editor": ["Game.Adapters"],
+            "ContentLoad.Tests": ["Game.App", "Game.Adapters", "Game.Bootstrap", "Game.Editor"],
             "Rules.Tests": ["Game.Rules"], "App.Tests": ["Game.App"],
         }.items():
             folder = "Tests/EditMode" if module.endswith(".Tests") else "Runtime"
+            if module == "Editor":
+                folder = ""
             path = runner.ROOT / "Client/Assets/Game" / folder / module.split(".")[0] / f"Game.{module}.asmdef"
             assembly = json.loads(path.read_text(encoding="utf-8-sig"))
             references = assembly.get("references", [])
-            self.assertCountEqual(dependencies, [r for r in references if r.startswith("Game.")], module)
+            self.assertEqual("Game." + module, assembly["name"])
+            self.assertTrue(assembly["overrideReferences"])
+            self.assertFalse(assembly["autoReferenced"])
+            editor_only = module == "Editor" or module.endswith(".Tests")
+            self.assertEqual(["Editor"] if editor_only else [], assembly.get("includePlatforms", []))
+            runners = ["UnityEngine.TestRunner", "UnityEditor.TestRunner"] if module.endswith(".Tests") else []
+            self.assertCountEqual(dependencies + runners, references, module)
+            libraries = ["nunit.framework.dll"] if module.endswith(".Tests") else []
+            if module in {"Adapters", "ContentLoad.Tests", "Rules.Tests"}:
+                libraries.append("Newtonsoft.Json.dll")
+            self.assertCountEqual(libraries, assembly.get("precompiledReferences", []), module)
+            if module.endswith(".Tests"):
+                self.assertIn("UNITY_INCLUDE_TESTS", assembly["defineConstraints"])
             if module in {"Rules", "App"}:
-                self.assertCountEqual(dependencies, references)
                 self.assertTrue(assembly["noEngineReferences"])
-                self.assertTrue(assembly["overrideReferences"])
-                self.assertFalse(assembly.get("precompiledReferences"))
             if module in {"Rules", "App", "Rules.Tests", "App.Tests"}:
                 project = runner.ROOT / "DotNet" / module / f"Game.{module}.csproj"
                 refs = ElementTree.parse(project).iter("ProjectReference")
                 self.assertCountEqual(dependencies, [Path(r.get("Include")).stem for r in refs])
 
-    def test_snapshot_tracks_app_sources_definitions_projects_and_metadata(self):
+    def test_snapshot_tracks_app_content_sources_definitions_projects_and_metadata(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             paths = [runner.APP + "Board/Field.cs", runner.APP_TESTS + "Example.cs",
                      runner.APP + "Game.App.asmdef", runner.APP_TESTS + "Game.App.Tests.asmdef"]
+            for module in runner.CONTENT_MODULES:
+                paths += [module + "File.cs", module + "Assembly.asmdef"]
             paths += [p + ".meta" for p in paths]
+            paths += [module.rstrip("/") + ".meta" for module in runner.CONTENT_MODULES]
             paths += [runner.APP.rstrip("/") + ".meta", runner.APP_TESTS.rstrip("/") + ".meta",
                       "DotNet/App/Game.App.csproj", runner.APP_PROJECT]
             for name in paths + ["DotNet/App/obj/generated.cs"]:
