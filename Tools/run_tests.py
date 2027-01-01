@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "Artifacts/Tests/last-passed.json"
 RULES = "Client/Assets/Game/Runtime/Rules/"
+RANDOMNESS = RULES + "Randomness/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
 APP = "Client/Assets/Game/Runtime/App/"
 APP_TESTS = "Client/Assets/Game/Tests/EditMode/App/"
@@ -47,6 +48,7 @@ IMPACT = {
     TESTS + "BattleSetupTests.cs": {"Board"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CombatTests.cs": {"Combat"},
+    TESTS + "RandomnessTests.cs": {"Randomness"},
     APP + "Game.App.asmdef": {"App", "selector"} | UNITY,
     APP + "BattlefieldDefinition.cs": {"App"} | UNITY,
     APP + "BattlefieldReader.cs": {"App"} | UNITY,
@@ -77,6 +79,8 @@ IMPACT = {
 def affected(path):
     if path.endswith(".meta"):
         path = path[:-5]
+        if path + "/" == RANDOMNESS:
+            return {"Randomness"}
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
         if path + "/" in INPUT_MODULES:
@@ -109,6 +113,8 @@ def affected(path):
             return {"Board", "App"} | UNITY
         if path.startswith(RULES + "Combat/"):
             return {"Combat", "App"} | UNITY
+        if path.startswith(RANDOMNESS):
+            return {"Randomness"}
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -128,7 +134,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
+    for module in (RULES, RANDOMNESS, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES
     for folder, suffixes in (

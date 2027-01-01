@@ -22,7 +22,7 @@
 
 ## مرزهای کد
 
-[Rules](Client/Assets/Game/Runtime/Rules/) شامل منطق میدان، حرکت، سلامت و سپر است. [App](Client/Assets/Game/Runtime/App/) به `Rules` وابسته است. هر دو با C# 9 و `.NET Standard 2.1` مستقل از Unity کامپایل می‌شوند. `View` و `Adapters` به قراردادهای عمومی `App` دسترسی دارند. `Bootstrap` این بخش‌ها را به هم وصل می‌کند.
+[Rules](Client/Assets/Game/Runtime/Rules/) شامل منطق میدان، حرکت، سلامت، سپر و [مولد تصادفی قابل بازپخش](Docs/Battle-Randomness-FA.md) است. [App](Client/Assets/Game/Runtime/App/) به `Rules` وابسته است. هر دو با C# 9 و `.NET Standard 2.1` مستقل از Unity کامپایل می‌شوند. `View` و `Adapters` به قراردادهای عمومی `App` دسترسی دارند. `Bootstrap` این بخش‌ها را به هم وصل می‌کند.
 
 در `App`، سازندهٔ `BattlefieldReader` یک `IBattlefieldSource` می‌گیرد. فراخوانی `Read(id)` تعریف نسخه‌دار میدان را به `Battlefield` و `BattleSetup` در قواعد تبدیل می‌کند و `BattlefieldView` فقط‌خواندنی می‌دهد. مختصات `CellAt` صفرمبناست و شمارهٔ ردیف به سمت جنوب زیاد می‌شود. `Walkable` و `Transparent` ویژگی زمین‌اند. `TerrainId` برای زمین عادی و `Occupant` برای خانهٔ خالی برابر `null` است. [نمونهٔ حافظه‌ای](Client/Assets/Game/Tests/EditMode/App/BattlefieldReaderTests.cs) به فایل یا JSON وابسته نیست.
 
@@ -78,6 +78,7 @@ python Tools/run_tests.py --plan
 | تغییر | بررسی خودکار |
 | --- | --- |
 | سلامت و شیلد در `Rules/Combat` | `Combat` و `App` |
+| کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` در پروژهٔ دات‌نت Rules |
 | `Movement.cs` | `Movement` شامل حرکت مرحلهٔ آموزشی، `App` و `BattleInput` در Unity |
 | `Runtime/App/MovementQuery.cs` | `App` و `BattleInput` در Unity |
 | `Battlefield.cs` و `BattleSetup.cs` | `Board` شامل حرکت، دید و کمپین، به‌علاوهٔ `App` |
