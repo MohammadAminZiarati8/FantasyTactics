@@ -39,13 +39,21 @@ namespace Game.Rules
             if (card == null) return TargetRejection.UnknownCard;
             if (!field.Contains(from) || !field.Contains(to)) return TargetRejection.OutsideField;
             if (card.Effect == CardEffect.Move) return TargetRejection.UnsupportedEffect;
+            return CheckRange(from, to, card.Effect == CardEffect.Melee ? card.MeleePattern ?? MeleePattern : null,
+                card.MinRange ?? MinRange, card.MaxRange, card.RangeMetric ?? RangeMetric);
+        }
+
+        // Both actual cards and public attack profiles use this geometry on in-bounds cells.
+        internal static TargetRejection CheckRange(Cell from, Cell to, MeleePattern? melee,
+            long min, long max, RangeMetric metric)
+        {
             long x = Math.Abs((long)to.X - from.X);
             long y = Math.Abs((long)to.Y - from.Y);
-            if (card.Effect == CardEffect.Melee)
+            if (melee.HasValue)
             {
                 if (from.Equals(to)) return TargetRejection.TooClose;
                 // The effective pattern replaces the entire melee footprint, including its reach.
-                bool inside = (card.MeleePattern ?? MeleePattern) switch
+                bool inside = melee.Value switch
                 {
                     MeleePattern.Adjacent => Battlefield.Adjacent(from, to),
                     MeleePattern.Orthogonal => x + y == 1,
@@ -55,11 +63,9 @@ namespace Game.Rules
                 return inside ? TargetRejection.None : TargetRejection.OutOfRange;
             }
 
-            long min = card.MinRange ?? MinRange;
-            long max = card.MaxRange;
             if (min > max) return TargetRejection.InvalidRange;
             long distance;
-            switch (card.RangeMetric ?? RangeMetric)
+            switch (metric)
             {
                 case RangeMetric.Manhattan: distance = x + y; break;
                 case RangeMetric.Chebyshev: distance = Math.Max(x, y); break;
@@ -71,6 +77,14 @@ namespace Game.Rules
             }
             if (distance < min) return TargetRejection.TooClose;
             return distance <= max ? TargetRejection.None : TargetRejection.OutOfRange;
+        }
+
+        internal bool HasLineOfSight(BattleSetup setup, Combatant actor, Cell from, Cell to)
+        {
+            // A hypothetical move vacates the attacker's old cell. The ray excludes its endpoints.
+            bool Occupied(Cell cell) => !cell.Equals(actor.Position) &&
+                setup.OccupantAt(cell, actor.Team) != Occupant.Empty;
+            return setup.Field.HasLineOfSight(from, to, CombatantsBlockSight ? Occupied : null);
         }
 
         // Both cells are on the board, so even the sum of two squared differences fits in Int64.

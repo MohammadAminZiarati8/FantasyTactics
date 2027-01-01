@@ -6,16 +6,21 @@
   "sharedUniversalId": "brace",
   "heroes": [
     {"id": "aldric", "tags": ["Knight"], "hp": 120, "facing": "North", "speed": 100, "movementRange": 3, "shieldPercent": 50,
+     "publicAttacks": [{"meleePattern": "Adjacent"}],
      "starterDeck": ["a01", "a02", "a03", "a04", "a05", "a06", "a07", "a08", "a09", "a10", "a11", "a12"]},
     {"id": "lyra", "tags": ["Ranger"], "hp": 90, "facing": "North", "speed": 100, "movementRange": 3, "shieldPercent": 50,
+     "publicAttacks": [{"minRange": 1, "maxRange": 4, "rangeMetric": "Euclidean", "requiresLineOfSight": true}],
      "starterDeck": ["l01", "l02", "l03", "l04", "l05", "l06", "l07", "l08", "l09", "l10", "l11", "l12"]},
     {"id": "thorgar", "tags": ["Stormcaller"], "hp": 100, "facing": "North", "speed": 100, "movementRange": 3, "shieldPercent": 50,
+     "publicAttacks": [{"minRange": 1, "maxRange": 3, "rangeMetric": "Euclidean", "requiresLineOfSight": true}],
      "starterDeck": ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t10", "t11", "t12"]}
   ],
   "enemies": [
     {"id": "blade", "hp": 64, "facing": "South", "speed": 100, "movementRange": 3, "shieldPercent": 50,
+     "scoringRole": "Standard",
      "basicMoveId": "blade_step", "fixedCards": ["blade_step", "bandit_cut", "bandit_guard"]},
     {"id": "bow", "hp": 52, "facing": "South", "speed": 100, "movementRange": 3, "shieldPercent": 50,
+     "scoringRole": "Shooter",
      "basicMoveId": "bow_step", "fixedCards": ["bow_step", "bandit_arrow", "heavy_arrow"]}
   ],
   "cards": [

@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "Artifacts/Tests/last-passed.json"
 RULES = "Client/Assets/Game/Runtime/Rules/"
+AI = RULES + "AI/"
 BATTLE = RULES + "Battle/"
 COMBAT = RULES + "Combat/"
 CARDS = RULES + "Cards/"
@@ -51,6 +52,9 @@ UNITY = {"ContentLoad"} | PRESENTATION
 ALL = {"*", "fields", "progression", "selector"} | UNITY
 # An input may affect several independent checks, including tests in other fixtures.
 IMPACT = {
+    RULES + "Ratio.cs": {"Turns", "AI"},
+    AI + "EnemyScoringRules.cs": {"AI", "Cards"},
+    AI + "PublicAttackProfile.cs": {"AI", "Cards"},
     RULES + "Board/Movement.cs": {"Movement", "App", "BattleInput"},
     TESTS + "BoardTests.cs": {"Board"},
     TESTS + "BattleSetupTests.cs": {"Board"},
@@ -63,6 +67,8 @@ IMPACT = {
     TESTS + "EnemyFixture.cs": {"AI"},
     TESTS + "EnemyActionTests.cs": {"AI"},
     TESTS + "EnemyCooldownTests.cs": {"AI"},
+    TESTS + "EnemyScoringTests.cs": {"AI"},
+    TESTS + "EnemyThreatTests.cs": {"AI"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CardsTests.cs": {"Cards"},
     TESTS + "CardCyclingTests.cs": {"Cards"},  # Also tagged Randomness for changes to the shuffle stream.
@@ -131,6 +137,8 @@ def affected(path):
 def direct_impact(path):
     if path.endswith(".meta"):
         path = path[:-5]
+        if path + "/" == AI:
+            return {"AI", "Cards"}
         if path + "/" == BATTLE:
             return {"Battle"}
         if path + "/" == COMBAT:
@@ -173,6 +181,8 @@ def direct_impact(path):
             return {"ContentLoad", "selector"}
         if path.startswith((APP, APP_TESTS)):
             return {"App"}
+        if path.startswith(AI):
+            return {"AI"}
         if path.startswith(BATTLE):
             return {"Battle"}
         if path.startswith(RULES + "Board/"):
@@ -210,7 +220,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, BATTLE, COMBAT, CARDS, RANDOMNESS, TURNS, TARGETING, TUTORIAL, TESTS, APP, APP_TESTS, SESSION, SESSION_TESTS,
+    for module in (RULES, AI, BATTLE, COMBAT, CARDS, RANDOMNESS, TURNS, TARGETING, TUTORIAL, TESTS, APP, APP_TESTS, SESSION, SESSION_TESTS,
                    *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES

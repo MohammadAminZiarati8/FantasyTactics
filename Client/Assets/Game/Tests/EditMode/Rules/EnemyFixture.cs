@@ -11,7 +11,7 @@ namespace Game.Rules.Tests
         // A1 to D1 admits both the repeatable shot and the cost-8, cooldown-15 heavy arrow.
         internal static Battle Bow(string hero = "D1", bool secondHero = false, Battlefield field = null,
             TurnRules rules = null, MovementRules movement = null, Action<JObject> configure = null,
-            string secondBow = null)
+            string secondBow = null, TargetingRules targeting = null)
         {
             var json = CatalogFixture.Json();
             configure?.Invoke(json);
@@ -29,7 +29,7 @@ namespace Game.Rules.Tests
             var board = field ?? new Battlefield(7, 3, Array.Empty<Cell>(), Array.Empty<Cell>());
             var game = new Battle(new BattleState("arrows", new BattleSetup(board, units), catalog,
                 team.Decks.Take(secondHero ? 2 : 1).ToArray(), team.Inventory, BattleRandom.FromSeed(42).Capture(),
-                rules ?? new TurnRules(waitingCost: 40), movement));
+                rules ?? new TurnRules(waitingCost: 40), movement, targeting: targeting));
             BattleFixture.Play(game, BattleCommand.Wait(game.State.Current));
             return game;
         }

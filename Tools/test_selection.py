@@ -286,7 +286,7 @@ class SelectionTests(unittest.TestCase):
     def test_enemy_actions_select_rules_and_session_while_test_changes_stay_local(self):
         source = runner.BATTLE + "BattleState.EnemyActions.cs"
         tests = [runner.TESTS + name + ".cs" for name in
-                 ("EnemyActionTests", "EnemyCooldownTests", "EnemyFixture")]
+                 ("EnemyActionTests", "EnemyCooldownTests", "EnemyFixture", "EnemyScoringTests", "EnemyThreatTests")]
         for path in [source, *tests]:
             expected = {"AI", "Session", "ContentLoad"} if path == source else {"AI"}
             with self.subTest(path=path):
@@ -298,6 +298,28 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual([runner.dotnet(runner.PROJECT, ["AI", "Cards", "Turns"]),
                           runner.dotnet(runner.APP_PROJECT, ["Session"])], list(runner.commands(mixed)))
         self.assertEqual(runner.ALL, runner.select([source, runner.RULES + "Unknown.cs"]))
+
+    def test_scoring_profiles_and_shared_ratios_include_their_consumers(self):
+        ai = {"AI", "Session", "ContentLoad"}
+        profiles = ai | {"Cards"}
+        impacts = {
+            runner.AI + "EnemyActionScore.cs": ai,
+            runner.AI + "ThreatEstimator.cs": ai,
+            runner.AI + "Removed.cs": ai,
+            runner.AI + "PublicAttackProfile.cs": profiles,
+            runner.AI + "EnemyScoringRules.cs": profiles,
+            runner.RULES + "Ratio.cs": ai | {"Turns"},
+        }
+        for path, expected in impacts.items():
+            with self.subTest(path=path):
+                self.assertEqual(expected, runner.select([path]))
+                self.assertEqual(expected, runner.select([path + ".meta"]))
+        folder = runner.AI.rstrip("/") + ".meta"
+        self.assertEqual(profiles, runner.select([folder]))
+        self.assertIn(runner.ROOT / folder, runner.inputs())
+        mixed = runner.select([*impacts, runner.TARGETING + "TargetingRules.cs", runner.TESTS + "EnemyThreatTests.cs"])
+        self.assertEqual([runner.dotnet(runner.PROJECT, ["AI", "Cards", "Targeting", "Turns"]),
+                          runner.dotnet(runner.APP_PROJECT, ["Session"])], list(runner.commands(mixed)))
 
     def test_deleted_enemy_actions_and_failed_discovery_keep_baseline(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):

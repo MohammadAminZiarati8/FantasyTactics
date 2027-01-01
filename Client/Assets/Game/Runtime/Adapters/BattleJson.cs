@@ -59,12 +59,28 @@ namespace Game.Adapters
         private static UnitDefinition Unit(JToken unit, Team team)
         {
             OnlyFields(unit, "id", "hp", "facing", "speed", "movementRange", "shieldPercent",
-                team == Team.Player ? "tags" : "fixedCards", team == Team.Player ? "starterDeck" : "basicMoveId");
+                team == Team.Player ? "tags" : "fixedCards", team == Team.Player ? "starterDeck" : "basicMoveId",
+                team == Team.Player ? "publicAttacks" : "scoringRole");
             return new UnitDefinition(Text(unit, "id"), team, Name<Facing>(unit, "facing"),
                 Number(unit, "hp"), Number(unit, "speed"), Number(unit, "movementRange"), Number(unit, "shieldPercent"),
                 team == Team.Player ? Ids(unit, "tags") : null,
                 team == Team.Enemy ? Ids(unit, "fixedCards") : null,
-                team == Team.Enemy ? Text(unit, "basicMoveId") : null);
+                team == Team.Enemy ? Text(unit, "basicMoveId") : null,
+                unit["publicAttacks"] == null ? null : Items(unit, "publicAttacks").Select(PublicAttack),
+                unit["scoringRole"] == null ? null : new EnemyScoringRules(Name<ScoringRole>(unit, "scoringRole")));
+        }
+
+        private static PublicAttackProfile PublicAttack(JToken attack)
+        {
+            if (attack is JObject profile && profile["meleePattern"] != null)
+            {
+                OnlyFields(attack, "meleePattern");
+                return new PublicAttackProfile(Name<MeleePattern>(attack, "meleePattern"));
+            }
+            OnlyFields(attack, "minRange", "maxRange", "requiresLineOfSight", "rangeMetric");
+            return new PublicAttackProfile(Number(attack, "minRange"), Number(attack, "maxRange"),
+                Flag(attack, "requiresLineOfSight"),
+                attack["rangeMetric"] == null ? null : Name<RangeMetric>(attack, "rangeMetric"));
         }
 
         private static CardDefinition Card(JToken card)

@@ -78,9 +78,7 @@ namespace Game.Rules
             var rejection = rules.CheckRange(setup.Field, from, to, card);
             if (rejection != TargetRejection.None) return new TargetResult(rejection);
 
-            bool Occupied(Cell cell) => setup.OccupantAt(cell, actor.Team) != Occupant.Empty;
-            if (card.RequiresLineOfSight &&
-                !setup.Field.HasLineOfSight(from, to, rules.CombatantsBlockSight ? Occupied : null))
+            if (card.RequiresLineOfSight && !rules.HasLineOfSight(setup, actor, from, to))
                 return new TargetResult(TargetRejection.BlockedSight);
 
             AttackSide? side = shield ? null : rules.Classify(from, to, target.Facing);

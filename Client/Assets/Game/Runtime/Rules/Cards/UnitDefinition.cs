@@ -16,10 +16,13 @@ namespace Game.Rules
         public IReadOnlyList<string> Tags { get; }
         public IReadOnlyList<string> FixedCards { get; }
         public string BasicMoveId { get; }
+        public IReadOnlyList<PublicAttackProfile> PublicAttacks { get; }
+        public EnemyScoringRules Scoring { get; }
 
         public UnitDefinition(string id, Team team, Facing facing, int hp, int speed = 100,
             int movementRange = 3, int shieldPercent = 50, IEnumerable<string> tags = null,
-            IEnumerable<string> fixedCards = null, string basicMoveId = null)
+            IEnumerable<string> fixedCards = null, string basicMoveId = null,
+            IEnumerable<PublicAttackProfile> publicAttacks = null, EnemyScoringRules scoring = null)
         {
             Id = BattleCatalog.Identifier(id);
             if (!Enum.IsDefined(typeof(Team), team) || !Enum.IsDefined(typeof(Facing), facing))
@@ -33,14 +36,21 @@ namespace Game.Rules
             MovementRange = movementRange;
             Tags = Identifiers(tags);
             FixedCards = Identifiers(fixedCards);
+            PublicAttacks = Array.AsReadOnly(publicAttacks?.ToArray() ?? Array.Empty<PublicAttackProfile>());
             if (team == Team.Enemy)
             {
+                if (PublicAttacks.Count != 0) throw new ArgumentException("Only heroes need public attack profiles.");
+                Scoring = scoring ?? new EnemyScoringRules();
                 if (!FixedCards.Contains(basicMoveId))
                     throw new ArgumentException($"Missing basic move for '{id}'.");
                 BasicMoveId = basicMoveId;
             }
-            else if (FixedCards.Count != 0 || basicMoveId != null)
-                throw new ArgumentException($"A hero cannot have a fixed card list: '{id}'.");
+            else
+            {
+                if (FixedCards.Count != 0 || basicMoveId != null || scoring != null)
+                    throw new ArgumentException($"A hero cannot have enemy settings: '{id}'.");
+                if (PublicAttacks.Contains(null)) throw new ArgumentException($"Invalid public attack for '{id}'.");
+            }
         }
 
         private static IReadOnlyList<string> Identifiers(IEnumerable<string> ids)
