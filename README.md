@@ -62,6 +62,33 @@ unity command --project-path ./Client test run --mode editor --filter-type assem
 
 اجرای Unity، بازبینی صحنه و رابط کاربری و آزمون IL2CPP روی گوشی جدا از بررسی‌های محلی‌اند.
 
+### ساخت محلی برای Windows و Android
+
+پروژهٔ `Client` را در نسخهٔ مشخص‌شدهٔ Unity با ماژول‌های Windows و Android باز کن، تغییرات صحنه را ذخیره کن و از Play Mode خارج شو. از ریشهٔ مخزن فرمان پلتفرم دلخواه را اجرا کن.
+
+```powershell
+python Tools/build_dev.py Windows
+python Tools/build_dev.py Android
+```
+
+[ابزار ساخت](Tools/build_dev.py) از Unity CLI و Pipeline استفاده می‌کند و پروفایل `WindowsDev` یا `AndroidDev` را فعال می‌گذارد. هر دو پروفایل از [فهرست مشترک صحنه‌ها](Client/ProjectSettings/EditorBuildSettings.asset) استفاده می‌کنند. نام `Fantasy Tactics Dev` و شناسهٔ `local.fantasytactics.dev` در تنظیمات فعلی Player مخصوص توسعهٔ محلی‌اند. هر اجرا خروجی و گزارش همان پلتفرم را زیر `Artifacts/Builds/` به‌روز می‌کند.
+
+| پروفایل | خروجی | گزارش Unity |
+|---|---|---|
+| WindowsDev، x64 و Mono | `Windows/FantasyTactics.exe` | `Windows.json` |
+| AndroidDev، ARM64 و IL2CPP | `Android/FantasyTactics.apk` | `Android.json` |
+
+برای بررسی Windows، فایل اجرایی را همراه پوشه‌های کنارش اجرا کن و پس از نمایش صحنه پنجره را ببند. برای Android، ابزار با SDK و OpenJDK همراه Unity، شناسه و حالت توسعه، جهت صفحه و معماری کتابخانه‌های Unity و IL2CPP را در خود APK می‌سنجد و `AndroidManifest.xml` را کنار گزارش می‌نویسد.
+
+برای نصب تمیز، با `adb devices -l` گوشی مجاز را پیدا کن و شمارهٔ آن را جای `SERIAL` بگذار. اگر شناسه از قبل نصب است، داده‌ها را حفظ کن و نصب تازه را روی دستگاهی بدون آن بسته انجام بده.
+
+```powershell
+adb -s SERIAL install Artifacts/Builds/Android/FantasyTactics.apk
+adb -s SERIAL shell wm size
+```
+
+برنامه را روی گوشی باز کن. با چرخش خودکار روشن، گوشی را ۱۸۰ درجه بچرخان و هر دو جهت افقی را ببین. با Home و بازگشت از فهرست برنامه‌ها ادامهٔ اجرا را بسنج. مدل، نسخهٔ Android، اندازهٔ صفحه و لاگ فرایند را ثبت کن.
+
 ### بازسازی خروجی‌های محتوا
 
 پس از تغییر [میدان‌ها](Content/Campaign-Fields.json)، فرمان اول پیش‌نمایش آفلاین را به‌روز می‌کند. پس از تغییر [پیشرفت حساب](Content/Account-Progression.json)، فرمان دوم جدول سطح‌ها را بازسازی می‌کند.

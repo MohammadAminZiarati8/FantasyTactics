@@ -6,6 +6,7 @@
 /Client/[Oo]bj/
 /Client/[Mm]emoryCaptures/
 /Client/[Rr]ecordings/
+/Client/.utmp/
 /Client/.vs/
 /Client/.vscode/
 /Client/*.csproj
