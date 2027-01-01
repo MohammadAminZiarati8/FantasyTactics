@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "Artifacts/Tests/last-passed.json"
 RULES = "Client/Assets/Game/Runtime/Rules/"
 BATTLE = RULES + "Battle/"
+COMBAT = RULES + "Combat/"
 CARDS = RULES + "Cards/"
 RANDOMNESS = RULES + "Randomness/"
 TURNS = RULES + "Turns/"
@@ -53,11 +54,17 @@ IMPACT = {
     TESTS + "BattleFixture.cs": {"Battle"},
     TESTS + "BattleTests.cs": {"Battle"},
     TESTS + "BattleTurnTests.cs": {"Battle"},
+    TESTS + "BattleCardTests.cs": {"Battle"},
+    TESTS + "BattleOutcomeTests.cs": {"Battle"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CardsTests.cs": {"Cards"},
     TESTS + "CardCyclingTests.cs": {"Cards"},  # Also tagged Randomness for changes to the shuffle stream.
     TESTS + "CatalogFixture.cs": {"Cards"},
     TESTS + "CombatTests.cs": {"Combat"},
+    TESTS + "CombatFixture.cs": {"Combat"},
+    TESTS + "CombatResolutionTests.cs": {"Combat"},
+    TESTS + "CombatPreviewTests.cs": {"Combat"},
+    COMBAT + "ResolvedEffect.cs": {"Combat"},  # Only consumed by Rules. Vitals also feeds App.
     TESTS + "RandomnessTests.cs": {"Randomness"},
     TESTS + "TurnsTests.cs": {"Turns"},  # Dependent tests also carry Board, Combat, Cards or Randomness.
     TESTS + "TargetingTests.cs": {"Targeting"},
@@ -95,6 +102,8 @@ def affected(path):
         path = path[:-5]
         if path + "/" == BATTLE:
             return {"Battle"}
+        if path + "/" == COMBAT:
+            return {"Combat", "App"} | UNITY
         if path + "/" == RANDOMNESS:
             return {"Randomness"}
         if path + "/" == CARDS:
@@ -135,7 +144,7 @@ def affected(path):
             return {"Battle"}
         if path.startswith(RULES + "Board/"):
             return {"Board", "App"} | UNITY
-        if path.startswith(RULES + "Combat/"):
+        if path.startswith(COMBAT):
             return {"Combat", "App"} | UNITY
         if path.startswith(RANDOMNESS):
             return {"Randomness"}
@@ -164,7 +173,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, BATTLE, CARDS, RANDOMNESS, TURNS, TARGETING, TESTS, APP, APP_TESTS,
+    for module in (RULES, BATTLE, COMBAT, CARDS, RANDOMNESS, TURNS, TARGETING, TESTS, APP, APP_TESTS,
                    *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES

@@ -52,13 +52,13 @@ namespace Game.Rules.Tests
                 copies, BattleRandom.FromSeed(42).Capture(), rules, movement, handSize));
         }
 
-        internal static Battle AtTen(TurnRules rules = null, int enemyCost = 13)
+        internal static Battle AtTen(TurnRules rules = null, int enemyCost = 13, bool adjacent = false)
         {
-            var game = Duel(rules, enemyCost: enemyCost);
+            var game = Duel(rules, enemyCost: enemyCost, foe: adjacent ? "F6" : "I9");
             Play(game, Move(game.State.Current, 4, At("E5")));
             Play(game, ConfirmFacing(game.State.Current));
             if (game.State.Active.Team == Team.Player) Play(game, EndTurn(game.State.Current));
-            Play(game, BasicMove(game.State.Current, "step", At("I8")));
+            Play(game, BasicMove(game.State.Current, "step", At(adjacent ? "F5" : "I8")));
             Play(game, ConfirmFacing(game.State.Current));
             if (game.State.Active.Team == Team.Enemy) Play(game, EndTurn(game.State.Current));
             Assert.That(game.State.Now, Is.EqualTo(new BattleTime(10)));
@@ -100,7 +100,32 @@ namespace Game.Rules.Tests
             Assert.That(result.Preview.TimeCost, Is.EqualTo(preview.TimeCost));
             Assert.That(result.Preview.Order, Is.EqualTo(preview.Order));
             Assert.That(result.Preview.SuggestedFacing, Is.EqualTo(preview.SuggestedFacing));
-            if (preview.CompletesTurn)
+            Assert.That(result.Preview.ActionsRemaining, Is.EqualTo(preview.ActionsRemaining));
+            Assert.That(result.Preview.CompletesTurn, Is.EqualTo(preview.CompletesTurn));
+            Assert.That(result.Outcome, Is.EqualTo(preview.Outcome));
+            Assert.That(result.Performance.Outcome, Is.EqualTo(result.Outcome));
+            Assert.That(result.Effects.Select(Describe), Is.EqualTo(preview.Effects.Select(Describe)));
+            foreach (var effect in preview.Effects)
+            {
+                var target = game.State.Setup.Participants.Single(c => c.Id == effect.TargetId);
+                Assert.That(effect.Before, Is.SameAs(before.Setup.Find(effect.TargetId).Vitals));
+                Assert.That((target.Vitals.Hp, target.Vitals.Shield), Is.EqualTo((effect.After.Hp, effect.After.Shield)));
+                Assert.That(game.State.Setup.Find(effect.TargetId) == null, Is.EqualTo(effect.Removed));
+                Assert.That(game.State.Setup.Find(effect.ActorId).Facing, Is.EqualTo(effect.FacingAfter));
+                Assert.That(effect.Outcome, Is.EqualTo(result.Outcome));
+            }
+            if (preview.Outcome != BattleOutcome.Ongoing)
+            {
+                Assert.That(preview.Order, Is.Empty);
+                Assert.That(preview.QueuePosition, Is.Zero);
+                Assert.That(game.State.Active, Is.Null);
+                Assert.That(game.State.Order, Is.Empty);
+                Assert.That(game.State.ActionsRemaining, Is.Zero);
+                Assert.That(game.State.TurnCost, Is.EqualTo(before.TurnCost + preview.TimeCost));
+                Assert.That(game.State.Now, Is.EqualTo(before.Now));
+                Assert.That(game.State.Random.Serialize(), Is.EqualTo(before.Random.Serialize()));
+            }
+            else if (preview.CompletesTurn)
             {
                 var actual = result.State.Order;
                 Assert.That(actual.Select(t => (t.CombatantId, t.ReadyAt, t.RegistrationOrder)), Is.EqualTo(
@@ -110,13 +135,15 @@ namespace Game.Rules.Tests
             }
             else
             {
-                Assert.That(game.State.Order, Is.EqualTo(before.Order));
+                var removed = preview.Effects.Where(e => e.Removed).Select(e => e.TargetId);
+                Assert.That(game.State.Order, Is.EqualTo(before.Order.Where(t => !removed.Contains(t.CombatantId))));
+                Assert.That(game.State.Order, Is.EqualTo(preview.Order.Where(t => !t.IsPreview)));
                 Assert.That(game.State.Now, Is.EqualTo(before.Now));
                 Assert.That(game.State.TurnCost, Is.EqualTo(before.TurnCost + preview.TimeCost));
                 Assert.That(game.State.ActionsRemaining, Is.EqualTo(preview.ActionsRemaining));
             }
             Conserved(result.State);
-            if (trace) Trace(game.State, command.Kind.ToString(), preview);
+            if (trace) Trace(game.State, command.Kind.ToString(), preview, before.TurnCost + preview.TimeCost);
             return preview;
         }
 
@@ -126,30 +153,50 @@ namespace Game.Rules.Tests
             var order = state.Order;
             var random = state.Random.Serialize();
             var zones = state.Heroes.Values.Select(Piles).ToArray();
+            var performance = state.Performance;
+            var units = state.Setup.Participants.ToArray();
             Assert.That(state.Preview(command).Rejection, Is.EqualTo(reason));
             var result = game.Execute(command);
             Assert.That(result.Applied, Is.False);
             Assert.That(result.Rejection, Is.EqualTo(reason));
+            Assert.That(result.Effects, Is.Empty);
+            Assert.That(result.Performance, Is.EqualTo(performance));
+            Assert.That(game.State.Setup.Participants, Is.EqualTo(units));
             Assert.That(game.State, Is.SameAs(state));
             Assert.That(game.State.Order, Is.EqualTo(order));
             Assert.That(game.State.Random.Serialize(), Is.EqualTo(random));
             Assert.That(game.State.Heroes.Values.Select(Piles), Is.EqualTo(zones));
         }
 
-        internal static void Trace(BattleState state, string step, BattlePreview plan = null)
+        private static string Describe(ResolvedEffect e) =>
+            $"{e.Order}:{e.ActorId}->{e.TargetId} {e.Card.Id}/{e.Instance?.InstanceId} L{e.Level} " +
+            $"{e.Effect} {e.BaseAmount}->{e.Amount} {e.Side} condition={e.ConditionMet} bypass={e.BypassShield} " +
+            $"HP/S={e.Before.Hp}/{e.Before.Shield}->{e.After.Hp}/{e.After.Shield} " +
+            $"absorb={e.ShieldAbsorbed} damage={e.HpDamage} gain={e.ShieldGained} waste={e.WastedShield} " +
+            $"excess={e.ExcessDamage} lethal={e.IsLethal} removed={e.Removed} " +
+            $"facing={e.FacingBefore}->{e.FacingAfter} outcome={e.Outcome}";
+
+        internal static void Trace(BattleState state, string step, BattlePreview plan = null, BattleTime? paid = null)
         {
             string Label(Cell c) => $"{(char)('A' + c.X)}{c.Y + 1}";
-            string Unit(Combatant c) => $"{c.Id}@{Label(c.Position)}/{c.Facing}";
-            var hero = state.Setup.Combatants.First(c => c.Team == Team.Player);
-            var z = state.Heroes[hero.Id];
+            string Unit(Combatant c) => $"{c.Id}@{Label(c.Position)}/{c.Facing}={c.Vitals.Hp}/{c.Vitals.Shield}" +
+                (c.Vitals.IsAlive ? "" : $"(out,cell={state.Setup.OccupantAt(c.Position, Team.Player)})");
+            string Counts(CardZones z) => $"{z.Hand.Count}/{z.DrawPile.Count}/{z.Graveyard.Count}/{z.Exhausted.Count}";
+            var roster = string.Join(" ", state.Setup.Participants.Select(Unit));
+            var zones = string.Join(" ", state.Heroes.Select(h => $"{h.Key}={Counts(h.Value)}"));
             var queue = string.Join(" ", state.Order.Select(t => $"{t.CombatantId}@{t.ReadyAt}#{t.RegistrationOrder}"));
-            string cards = plan == null ? "-" : string.Join(",", plan.Cards.Select(c => $"{c.InstanceId}/{c.Copy.CopyId}"));
+            string cards = plan?.Command.FixedCardId ?? (plan == null ? "-" :
+                string.Join(",", plan.Cards.Select(c => $"{c.InstanceId}/{c.Copy.CopyId}/{c.Definition.Id} L{c.Copy.Level}")));
+            string effects = plan == null ? "" : string.Join(" | ", plan.Effects.Select(Describe));
             string path = plan == null ? "-" : string.Join(">", plan.Path.Select(Label));
-            string next = plan == null ? "-" : $"{plan.NextTurn.ReadyAt}#{plan.NextTurn.RegistrationOrder}";
-            TestContext.WriteLine($"{step} active={Unit(state.Active)} hero={Unit(hero)} card={cards} path={path} " +
-                $"H/D/G/X={z.Hand.Count}/{z.DrawPile.Count}/{z.Graveyard.Count}/{z.Exhausted.Count} " +
-                $"actions={state.ActionsRemaining} cost={state.TurnCost} now={state.Now} projected={next} " +
-                $"pending={state.PendingFacing?.ToString() ?? "-"} queue=[{queue}]");
+            string next = plan == null || plan.QueuePosition == 0 ? "-" :
+                $"{plan.NextTurn.ReadyAt}#{plan.NextTurn.RegistrationOrder}";
+            TestContext.WriteLine($"{step} r{state.Revision} active={state.Active?.Id ?? "-"} " +
+                $"actor={plan?.Command.Identity.ActorId} card={cards} path={path} [{roster}] effects=[{effects}] " +
+                $"H/D/G/X=[{zones}] actions={state.ActionsRemaining} paid={paid ?? state.TurnCost} " +
+                $"cost={state.TurnCost} now={state.Now} projected={next} queue=[{queue}] " +
+                $"plays={state.Performance.PlayerCardPlays} kills={state.Performance.DefeatedEnemies} " +
+                $"{state.Phase} {state.Outcome}");
         }
     }
 }

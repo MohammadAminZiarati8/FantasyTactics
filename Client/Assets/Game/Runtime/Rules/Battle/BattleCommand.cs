@@ -3,15 +3,16 @@ using System.Collections.Generic;
 
 namespace Game.Rules
 {
-    public enum BattlePhase { AwaitingCommand, AwaitingFacing }
-    public enum CommandKind { Move, BasicMove, ConfirmFacing, Exchange, Wait, EndTurn }
+    public enum BattlePhase { AwaitingCommand, AwaitingFacing, Completed }
+    public enum CommandKind { Move, BasicMove, ConfirmFacing, Exchange, Wait, EndTurn, PlayCard, EnemyCard }
     public enum CommandRejection
     {
         None, InvalidCommand, WrongBattle, StaleRevision, WrongActor, WrongTeam, CounterExhausted,
         AwaitingFacing, NoPendingFacing, InvalidFacing, InsufficientActions,
         InvalidCardCount, InvalidCard, DuplicateCard, CardNotInHand, WrongOwner, NotBasicMove,
         Origin, OutsideField, Occupied, Impassable, OutOfRange, Unreachable,
-        ExchangeLimit, NoReplacement, WaitRequired, AlreadyActed, ConfirmationRequired, InactivePreview
+        ExchangeLimit, NoReplacement, WaitRequired, AlreadyActed, ConfirmationRequired, InactivePreview,
+        TargetingFailed, BattleCompleted
     }
 
     // One command may commit at a given revision, even when the next turn belongs to the same actor.
@@ -34,17 +35,20 @@ namespace Game.Rules
         public CommandIdentity Identity { get; }
         public CommandKind Kind { get; }
         public IReadOnlyList<int> InstanceIds { get; }
-        public string BasicMoveId { get; }
+        public string FixedCardId { get; }
+        public string BasicMoveId => Kind == CommandKind.BasicMove ? FixedCardId : null;
+        public string TargetId { get; }
         public Cell? Destination { get; }
         public Facing? Direction { get; }
 
         private BattleCommand(CommandIdentity identity, CommandKind kind, int[] ids = null,
-            string basicMoveId = null, Cell? destination = null, Facing? direction = null)
+            string fixedCardId = null, Cell? destination = null, Facing? direction = null, string targetId = null)
         {
             Identity = identity;
             Kind = kind;
             InstanceIds = Array.AsReadOnly(ids == null ? Array.Empty<int>() : (int[])ids.Clone());
-            BasicMoveId = basicMoveId;
+            FixedCardId = fixedCardId;
+            TargetId = targetId;
             Destination = destination;
             Direction = direction;
         }
@@ -53,7 +57,13 @@ namespace Game.Rules
             new(identity, CommandKind.Move, new[] { instanceId }, destination: destination);
 
         public static BattleCommand BasicMove(CommandIdentity identity, string cardId, Cell destination) =>
-            new(identity, CommandKind.BasicMove, basicMoveId: cardId, destination: destination);
+            new(identity, CommandKind.BasicMove, fixedCardId: cardId, destination: destination);
+
+        public static BattleCommand PlayCard(CommandIdentity identity, int instanceId, string targetId) =>
+            new(identity, CommandKind.PlayCard, new[] { instanceId }, targetId: targetId);
+
+        public static BattleCommand EnemyCard(CommandIdentity identity, string cardId, string targetId) =>
+            new(identity, CommandKind.EnemyCard, fixedCardId: cardId, targetId: targetId);
 
         public static BattleCommand ConfirmFacing(CommandIdentity identity, Facing? direction = null) =>
             new(identity, CommandKind.ConfirmFacing, direction: direction);
@@ -70,7 +80,11 @@ namespace Game.Rules
         public BattleCommand Command { get; }
         public CommandRejection Rejection { get; }
         public bool IsValid => Rejection == CommandRejection.None;
+        public TargetRejection TargetRejection { get; }
         public IReadOnlyList<BattleCard> Cards { get; }
+        public IReadOnlyList<ResolvedEffect> Effects { get; }
+        public BattleOutcome Outcome { get; }
+        internal BattleSetup ProjectedSetup { get; }
         public Cell Origin { get; }
         public Cell? Destination => Command?.Destination;
         public IReadOnlyList<Cell> Destinations { get; }
@@ -87,10 +101,16 @@ namespace Game.Rules
         internal BattlePreview(BattleCommand command, Cell origin, int actionsRemaining,
             CommandRejection rejection = CommandRejection.None, IReadOnlyList<BattleCard> cards = null,
             IReadOnlyList<Cell> destinations = null, IReadOnlyList<Cell> path = null, Facing? suggestion = null,
-            BattleTime cost = default, bool completesTurn = false, IReadOnlyList<TurnEntry> order = null)
+            BattleTime cost = default, bool completesTurn = false, IReadOnlyList<TurnEntry> order = null,
+            TargetRejection targetRejection = TargetRejection.None, IReadOnlyList<ResolvedEffect> effects = null,
+            BattleOutcome outcome = BattleOutcome.Ongoing, BattleSetup projectedSetup = null)
         {
             Command = command;
             Rejection = rejection;
+            TargetRejection = targetRejection;
+            Effects = effects ?? Array.Empty<ResolvedEffect>();
+            Outcome = outcome;
+            ProjectedSetup = projectedSetup;
             Cards = cards ?? Array.Empty<BattleCard>();
             Origin = origin;
             Destinations = destinations ?? Array.Empty<Cell>();
@@ -111,6 +131,9 @@ namespace Game.Rules
         public BattlePreview Preview { get; }
         public CommandRejection Rejection => Preview.Rejection;
         public bool Applied => Preview.IsValid;
+        public IReadOnlyList<ResolvedEffect> Effects => Preview.Effects;
+        public BattleOutcome Outcome => State.Outcome;
+        public BattlePerformance Performance => State.Performance;
 
         internal BattleResult(BattleState state, BattlePreview preview)
         {

@@ -71,7 +71,28 @@ if (plan.IsValid && battle.Confirm(plan).Applied)
 - `TurnRules` سقف اقدام‌ها، هزینه و تأیید انتظار بازیکن و سقف انتظار دشمن را تعیین می‌کند. پیش از مصرف اقدام، `Select(BattleCommand.Wait(state.Current))` و سپس `Confirm` لازم است مگر با `confirmWait: false`. پس از مصرف اقدام، `EndTurn` مستقیم و بدون هزینهٔ اضافه است. برای دشمن، پس از احراز نبود گزینهٔ مجاز، `TurnQueue.PreviewForcedEnd` و `EndForcedTurn` زمان‌های مطلق پایان بازیابی را می‌گیرند. بررسی همهٔ گزینه‌های دشمن و نگهداری بازیابی جداست.
 - برای `Exchange` شناسهٔ نسخه‌ها را به ترتیب جایگزینی بده. `exchangeCost`، `exchangeActions`، `maxExchanges` و `maxCardsPerExchange` مستقل‌اند و پیش‌فرض آن‌ها به‌ترتیب ۳، ۰، ۱ و ۱ است. سهمیه و هزینه برای کل تعویض محاسبه می‌شوند. حرکت و تعویض، اثر کارت را اجرا نمی‌کنند.
 
-برای بازتولید گزارش گام‌به‌گام حرکت، تأیید جهت، تعویض و انتظار، فرمان زیر را از ریشه اجرا کن. `H/D/G/X` شمار دست، کشیدنی، مصرف‌شده و خارج‌شده است. در صف، عدد پس از `@` زمان آمادگی و عدد پس از `#` شمارهٔ ثبت است.
+#### ضربه، شیلد و پایان نبرد
+
+برای اجرای قابلیت اصلی، `BattleCommand.PlayCard(state.Current, instanceId, targetId)` را با شناسهٔ همان نسخه در دست بده. `BattleCommand.EnemyCard(state.Current, cardId, targetId)` کارت را از فهرست ثابت نوع دشمن می‌گیرد. فهرست نسخهٔ ۱ فقط شناسه دارد و سطح اجرا ۱ است. هر دو فرمان از `TargetingRules` همان نبرد استفاده می‌کنند. در صورت `TargetingFailed` دلیل دقیق را از `Preview.TargetRejection` بخوان. تأیید جهت فقط برای حرکت است.
+
+در [آزمون میدان اول](Client/Assets/Game/Tests/EditMode/Rules/BattleCardTests.cs) با بذر ۴۲، آلدریک هر دو کارت زیر را از بُر عادی می‌گیرد. این مثال از یک نبرد تازه شروع می‌شود.
+
+```csharp
+var battle = new Battle(start);
+var step = battle.Select(BattleCommand.Move(start.Current, 5, new Cell(3, 4)));
+if (battle.Confirm(step).Applied &&
+    battle.Execute(BattleCommand.ConfirmFacing(battle.State.Current, Facing.North)).Applied)
+{
+    var cut = battle.Select(BattleCommand.PlayCard(battle.State.Current, 4, "m1_enemy_1"));
+    if (cut.IsValid) battle.Confirm(cut);
+}
+```
+
+حرکت با Guard شیلد نمی‌دهد. ضربهٔ Sword Cut از D5 به D4 جان راهزن را از ۶۴ به ۴۰ می‌رساند. آمادگی بعدی آلدریک در زمان ۹ ثبت می‌شود. `BattlePreview.Effects` و `BattleResult.Effects` فهرست مرتب [اثرهای قطعی](Client/Assets/Game/Runtime/Rules/Combat/ResolvedEffect.cs) را می‌دهند. در کاتالوگ فعلی هر قابلیت یک اثر با `Order` صفر دارد. `Before` و `After` وضعیت جان و شیلد هدف‌اند. جذب، آسیب واقعی، آسیب اضافه، افزایش شیلد و هدررفت جدا گزارش می‌شوند. اگر شیلد هدف پر باشد، استفادهٔ معتبر همچنان یک اقدام و هزینهٔ کارت را مصرف می‌کند.
+
+`Setup.Participants` همهٔ شرکت‌کنندگان را با آخرین وضعیت حفظ می‌کند. `Setup.Combatants`، `Find` و اشغال خانه فقط نیروهای زنده را در نظر می‌گیرند. `leaderId` اختیاری شناسهٔ حضور قهرمان است و با خروج او تغییر نمی‌کند. در هدف نابودی، `Outcome` با خروج آخرین دشمن به `Victory` و با خروج آخرین قهرمان به `Defeat` می‌رسد. در `Completed`، صف خالی و `Active` برابر `null` است. هزینهٔ آخرین نوبت در `TurnCost` می‌ماند و دست دوباره پر نمی‌شود. در پیش‌نمایش پایانی `QueuePosition` صفر است و نوبت بعدی وجود ندارد. `Performance` نتیجه و شمار کارت‌های بازی‌شدهٔ قهرمانان و دشمنان شکست‌خورده را در همین نبرد نگه می‌دارد.
+
+برای بازتولید گزارش گام‌به‌گام حرکت، تأیید جهت، تعویض، انتظار، اثرها و پایان نبرد، فرمان زیر را از ریشه اجرا کن. `H/D/G/X` شمار دست، کشیدنی، مصرف‌شده و خارج‌شده است. `paid` هزینهٔ انباشتهٔ نوبت اجراکننده و `cost` هزینهٔ نوبت فعال پس از فرمان است. در صف، عدد پس از `@` زمان آمادگی و عدد پس از `#` شمارهٔ ثبت است.
 
 ```powershell
 dotnet test DotNet/Rules.Tests/Game.Rules.Tests.csproj -c Release --filter "Name~CommandTrace" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
@@ -145,10 +166,11 @@ python Tools/run_tests.py --plan
 
 | تغییر | بررسی خودکار |
 | --- | --- |
-| `Rules/Battle`، `BattleFixture.cs`، [BattleTests.cs](Client/Assets/Game/Tests/EditMode/Rules/BattleTests.cs) یا [BattleTurnTests.cs](Client/Assets/Game/Tests/EditMode/Rules/BattleTurnTests.cs) | `Battle` شامل فرمان‌ها، رد، بازپخش و تطبیق پیش‌نمایش با اجرا. آزمون‌های وابسته با دسته‌های حرکت، کارت، صف و سایر ورودی‌هایشان هم اجرا می‌شوند. |
+| `Rules/Battle`، `BattleFixture.cs`، `BattleTests.cs`، `BattleTurnTests.cs`، `BattleCardTests.cs` یا `BattleOutcomeTests.cs` | `Battle` شامل فرمان‌ها، رد، بازپخش، تطبیق پیش‌نمایش با اجرا، خروج و نتیجهٔ نبرد |
+| `Rules/Combat/ResolvedEffect.cs`، `CombatFixture.cs`، `CombatResolutionTests.cs` یا `CombatPreviewTests.cs` | `Combat` شامل بررسی اثر، هدف، هزینه، کارت، صف، شمارش عملکرد و پایان منطقی |
 | `Rules/Targeting`، [TargetingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TargetingTests.cs) یا [FacingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/FacingTests.cs) | `Targeting` شامل برد، دید، اثر جهت‌دار کارت، جهت پس از استفاده و پیشنهاد از مقصد |
 | `Rules/Turns` یا [TurnsTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TurnsTests.cs) | `Turns` شامل ساعت، صف، پیش‌نمایش، بازپخش، پیشنهاد جهت و شروع واقعی `m1` |
-| سلامت و شیلد در `Rules/Combat` | `Combat` شامل آزمون‌های نوبت وابسته به نیروهای زنده و `App` |
+| سلامت و شیلد در `Rules/Combat/Vitals.cs` | `Combat` شامل آزمون‌های نوبت وابسته به نیروهای زنده و `App` |
 | `Rules/Cards`، `CardsTests.cs`، `CardCyclingTests.cs`، `CatalogFixture.cs` یا [کاتالوگ نبرد](Content/Battle-Catalog.json) | `Cards` شامل اعتبارسنجی کاتالوگ، تطبیق با شروع `m1`، گردش کارت و زمان‌بندی نوبت‌ها |
 | کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` شامل آزمون‌های مشترک گردش کارت، بازپخش بُر و عدم مصرف در پیش‌نمایش نوبت |
 | `Movement.cs` | `Movement` شامل حرکت مرحلهٔ آموزشی، `App` و `BattleInput` در Unity |

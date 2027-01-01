@@ -237,8 +237,9 @@ class SelectionTests(unittest.TestCase):
 
     def test_battle_commands_metadata_and_removals_require_nonempty_discovery(self):
         sources = [runner.BATTLE + name + ".cs" for name in
-                   ("Battle", "BattleState", "BattleCommand", "MovementRules", "Removed")]
-        sources += [runner.TESTS + name + ".cs" for name in ("BattleFixture", "BattleTests", "BattleTurnTests")]
+                   ("Battle", "BattleState", "BattleCommand", "MovementRules", "Removed", "BattleOutcome")]
+        sources += [runner.TESTS + name + ".cs" for name in
+                    ("BattleFixture", "BattleTests", "BattleTurnTests", "BattleCardTests", "BattleOutcomeTests")]
         paths = [runner.BATTLE.rstrip("/") + ".meta", *sources, *(path + ".meta" for path in sources)]
         for path in paths:
             with self.subTest(path=path):
@@ -262,6 +263,45 @@ class SelectionTests(unittest.TestCase):
                 run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Battle"]), cwd=runner.ROOT)
                 self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
                 self.assertEqual(state.read_bytes(), before)
+
+    def test_combat_effects_metadata_and_mixed_deletions_keep_failed_baseline(self):
+        sources = [runner.COMBAT + "ResolvedEffect.cs", runner.TESTS + "CombatFixture.cs",
+                   runner.TESTS + "CombatPreviewTests.cs", runner.TESTS + "CombatResolutionTests.cs"]
+        paths = [*sources, *(path + ".meta" for path in sources)]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual({"Combat"}, runner.select([path]))
+        for path in (runner.COMBAT.rstrip("/") + ".meta", runner.COMBAT + "Removed.cs.meta"):
+            self.assertEqual({"Combat", "App"} | runner.UNITY, runner.select([path]))
+        self.assertEqual(runner.ALL, runner.select([*paths, runner.COMBAT + "Unknown.asmdef"]))
+        mixed = [runner.BATTLE + "BattleOutcome.cs.meta", runner.TURNS + "TurnQueue.cs",
+                 runner.TARGETING + "TargetingQuery.cs", runner.RULES + "Board/BattleSetup.cs.meta",
+                 runner.RULES + "Board/Movement.cs", runner.RANDOMNESS + "BattleRandom.cs",
+                 "Content/Campaign-Fields.json", "Content/Battle-Catalog.json"]
+        categories = {"Battle", "Board", "Combat", "Cards", "Randomness", "Targeting", "Turns"}
+        checks = runner.select(paths + mixed)
+        self.assertEqual(categories | runner.UNITY | {"App", "fields", "progression"}, checks)
+        self.assertEqual([runner.dotnet(runner.PROJECT, categories), runner.dotnet(runner.APP_PROJECT, ["App"])],
+                         [cmd for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            paths += [runner.COMBAT.rstrip("/") + ".meta", mixed[0]]
+            for name in paths:
+                file = runner.ROOT / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            for name in (sources[0], sources[-1] + ".meta", mixed[0]):
+                (runner.ROOT / name).unlink()
+            with patch.object(runner, "STATE", state), patch.object(runner.subprocess, "run") as run, \
+                    patch("sys.argv", ["run_tests.py"]), contextlib.redirect_stdout(io.StringIO()):
+                run.return_value.returncode = 1
+                self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Battle", "Combat"]), cwd=runner.ROOT)
+                self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
+                self.assertEqual(before, state.read_bytes())
 
     def test_movement_preview_consumers_and_deleted_metadata(self):
         rules = runner.RULES + "Board/Movement.cs.meta"

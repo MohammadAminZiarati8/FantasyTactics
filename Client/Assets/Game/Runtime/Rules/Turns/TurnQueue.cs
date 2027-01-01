@@ -131,6 +131,14 @@ namespace Game.Rules
             ExchangesUsed = 0;
         }
 
+        // A terminal action still costs time, but no turn will follow it.
+        internal void FinishBattle()
+        {
+            turns.Clear();
+            ActiveId = null;
+            ActionsRemaining = 0;
+        }
+
         private void RequireActive()
         {
             if (ActiveId == null) throw new InvalidOperationException("No active turn.");

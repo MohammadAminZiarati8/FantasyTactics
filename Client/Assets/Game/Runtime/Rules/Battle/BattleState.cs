@@ -20,22 +20,33 @@ namespace Game.Rules
         public Combatant Active => Setup.Find(turns.ActiveId);
         public TurnRules Rules => turns.Rules;
         public MovementRules MovementRules { get; }
+        public TargetingRules TargetingRules { get; }
+        public string LeaderId { get; }
+        public BattlePerformance Performance { get; }
+        public BattleOutcome Outcome => Performance.Outcome;
         public BattleTime Now => turns.Now;
         public BattleTime TurnCost => turns.TurnCost;
         public int ActionsRemaining => turns.ActionsRemaining;
         public int ExchangesUsed => turns.ExchangesUsed;
         public IReadOnlyList<TurnEntry> Order => turns.Order;
         public Facing? PendingFacing { get; }
-        public BattlePhase Phase => PendingFacing.HasValue ? BattlePhase.AwaitingFacing : BattlePhase.AwaitingCommand;
+        public BattlePhase Phase => Outcome != BattleOutcome.Ongoing ? BattlePhase.Completed :
+            PendingFacing.HasValue ? BattlePhase.AwaitingFacing : BattlePhase.AwaitingCommand;
 
         public BattleState(string id, BattleSetup setup, BattleCatalog catalog, IReadOnlyList<HeroDeck> decks,
             IEnumerable<CardCopy> inventory, BattleRandomState random, TurnRules rules = null,
-            MovementRules movement = null, int handSize = 4)
+            MovementRules movement = null, int handSize = 4, TargetingRules targeting = null, string leaderId = null)
         {
             Id = BattleCatalog.Identifier(id);
             Setup = setup ?? throw new ArgumentNullException(nameof(setup));
+            if (setup.Combatants.Count != setup.Participants.Count)
+                throw new ArgumentException("Cannot deploy defeated participants.", nameof(setup));
+            if (leaderId != null && setup.Find(leaderId)?.Team != Team.Player)
+                throw new ArgumentException("Leader must be a deployed hero.", nameof(leaderId));
+            LeaderId = leaderId;
             Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             MovementRules = movement ?? new MovementRules();
+            TargetingRules = targeting ?? new TargetingRules();
             var team = decks?.ToArray() ?? throw new ArgumentNullException(nameof(decks));
             var trial = BattleRandom.Restore(random);
             var dealt = HeroCards.Deal(catalog, team, inventory, trial, handSize);
@@ -61,21 +72,22 @@ namespace Game.Rules
         }
 
         internal BattlePreview Reject(BattleCommand command, CommandRejection reason) =>
-            new(command, Active.Position, ActionsRemaining, reason);
+            new(command, Active?.Position ?? default, ActionsRemaining, reason, outcome: Outcome);
 
         public BattlePreview Preview(BattleCommand command)
         {
+            if (Phase == BattlePhase.Completed) return Reject(command, CommandRejection.BattleCompleted);
             if (command == null) return Reject(null, CommandRejection.InvalidCommand);
             var key = command.Identity;
             if (key.BattleId != Id) return Reject(command, CommandRejection.WrongBattle);
             if (key.Revision != Revision) return Reject(command, CommandRejection.StaleRevision);
-            if (key.ActorId != turns.ActiveId) return Reject(command, CommandRejection.WrongActor);
+            var actor = Active;
+            if (actor == null || key.ActorId != actor.Id) return Reject(command, CommandRejection.WrongActor);
             if (PendingFacing.HasValue && command.Kind != CommandKind.ConfirmFacing)
                 return Reject(command, CommandRejection.AwaitingFacing);
             if (Revision == long.MaxValue || !turns.CanRegister)
                 return Reject(command, CommandRejection.CounterExhausted);
 
-            var actor = Active;
             switch (command.Kind)
             {
                 case CommandKind.ConfirmFacing:
@@ -99,6 +111,8 @@ namespace Game.Rules
                 case CommandKind.Move:
                 case CommandKind.BasicMove:
                 case CommandKind.Exchange:
+                case CommandKind.PlayCard:
+                case CommandKind.EnemyCard:
                     return PreviewCards(command, actor);
 
                 default:
@@ -109,9 +123,10 @@ namespace Game.Rules
         private BattlePreview PreviewCards(BattleCommand command, Combatant actor)
         {
             var unit = Catalog.Units[actor.DefinitionId];
-            if (command.Kind == CommandKind.BasicMove)
+            if (command.Kind == CommandKind.BasicMove || command.Kind == CommandKind.EnemyCard)
             {
                 if (actor.Team != Team.Enemy) return Reject(command, CommandRejection.WrongTeam);
+                if (command.Kind == CommandKind.EnemyCard) return PreviewAbility(command, actor, null);
                 if (command.BasicMoveId != unit.BasicMoveId) return Reject(command, CommandRejection.NotBasicMove);
                 return PreviewMove(command, actor, Catalog.Cards[unit.BasicMoveId].NormalMoveFor(unit, 1), null);
             }
@@ -137,6 +152,7 @@ namespace Game.Rules
                 selected.Add(card);
             }
 
+            if (command.Kind == CommandKind.PlayCard) return PreviewAbility(command, actor, selected.AsReadOnly());
             if (command.Kind == CommandKind.Move)
             {
                 var card = selected[0];
@@ -150,6 +166,37 @@ namespace Game.Rules
             int remaining = ActionsRemaining - Rules.ExchangeActions;
             return new BattlePreview(command, actor.Position, remaining, cards: selected.AsReadOnly(),
                 cost: Rules.ExchangeCost, completesTurn: remaining == 0, order: turns.PreviewExchange());
+        }
+
+        private BattlePreview PreviewAbility(BattleCommand command, Combatant actor, IReadOnlyList<BattleCard> cards)
+        {
+            if (ActionsRemaining == 0) return Reject(command, CommandRejection.InsufficientActions);
+            var instance = cards?[0];
+            // Version 1 fixed lists contain definition IDs only. Heroes use their exact owned level.
+            string id = instance?.Copy.BaseId ?? command.FixedCardId;
+            int level = instance?.Copy.Level ?? 1;
+            var target = new TargetingQuery(Setup, Catalog, TargetingRules)
+                .Evaluate(actor.Id, id, level, command.TargetId);
+            if (!target.IsValid)
+                return new BattlePreview(command, actor.Position, ActionsRemaining, CommandRejection.TargetingFailed,
+                    cards, targetRejection: target.Rejection);
+
+            var card = Catalog.Cards[id];
+            var before = target.Target.Vitals;
+            var after = card.Effect == CardEffect.Shield
+                ? before.GrantShield(target.Amount) : before.TakeDamage(target.Amount, target.BypassShield);
+            var projected = Setup.Update(actor, actor.Position, target.FacingAfterUse.Value, target.Target, after);
+            var outcome = Elimination.Evaluate(projected);
+            var effect = new ResolvedEffect(0, actor, card, instance, level, target, after, outcome);
+            var cost = turns.ActionCost(card.AtLevel(level).TimeCost);
+            bool terminal = outcome != BattleOutcome.Ongoing;
+            int remaining = terminal ? 0 : ActionsRemaining - 1;
+            var order = terminal ? Array.Empty<TurnEntry>() : turns.PreviewActionCost(cost);
+            if (effect.Removed && !terminal)
+                order = Array.AsReadOnly(order.Where(t => t.CombatantId != effect.TargetId).ToArray());
+            return new BattlePreview(command, actor.Position, remaining, cards: cards, suggestion: effect.FacingAfter,
+                cost: cost, completesTurn: remaining == 0, order: order, effects: Array.AsReadOnly(new[] { effect }),
+                outcome: outcome, projectedSetup: projected);
         }
 
         private BattlePreview PreviewMove(BattleCommand command, Combatant actor,
@@ -172,41 +219,46 @@ namespace Game.Rules
                 cost: cost, order: turns.PreviewActionCost(cost));
         }
 
-        private BattleSetup Place(Combatant actor, Cell cell, Facing facing)
-        {
-            var updated = new Combatant(actor.Id, actor.Team, cell, facing, actor.Vitals, actor.DefinitionId);
-            return new BattleSetup(Setup.Field, Setup.Combatants.Select(c => c == actor ? updated : c).ToArray());
-        }
-
         internal BattleState(BattleState source, BattlePreview plan)
         {
             Id = source.Id;
             Revision = checked(source.Revision + 1);
             Catalog = source.Catalog;
-            Setup = source.Setup;
+            Setup = plan.ProjectedSetup ?? source.Setup;
             MovementRules = source.MovementRules;
+            TargetingRules = source.TargetingRules;
+            LeaderId = source.LeaderId;
             turns = new TurnQueue(source.turns);
             var actor = source.Active;
             var kind = plan.Command.Kind;
-            bool refill = plan.CompletesTurn && kind != CommandKind.Wait;
-            bool changeCards = actor.Team == Team.Player &&
-                (kind == CommandKind.Move || kind == CommandKind.Exchange || refill);
+            bool playerPlay = kind == CommandKind.Move || kind == CommandKind.PlayCard;
+            bool terminal = plan.Outcome != BattleOutcome.Ongoing;
+            bool refill = !terminal && plan.CompletesTurn && kind != CommandKind.Wait;
+            bool changeCards = actor.Team == Team.Player && (playerPlay || kind == CommandKind.Exchange || refill);
             var trial = changeCards ? BattleRandom.Restore(source.Random) : null;
             var cards = changeCards ? new HeroCards(source.Heroes[actor.Id], trial.Shuffle) : null;
 
+            if (playerPlay && !cards.TryConsume(plan.Cards[0].InstanceId,
+                kind == CommandKind.Move ? CardUse.NormalMove : CardUse.Ability))
+                throw new InvalidOperationException("Validated card missing.");
+
             switch (kind)
             {
+                case CommandKind.PlayCard:
+                case CommandKind.EnemyCard:
+                    foreach (var effect in plan.Effects)
+                        if (effect.Removed) turns.Remove(effect.TargetId);
+                    turns.RecordActionCost(plan.TimeCost, deferEnd: true);
+                    break;
                 case CommandKind.Move:
                 case CommandKind.BasicMove:
-                    if (cards != null && !cards.TryConsume(plan.Cards[0].InstanceId, CardUse.NormalMove))
-                        throw new InvalidOperationException("Validated movement card missing.");
                     turns.RecordActionCost(plan.TimeCost, deferEnd: true);
                     PendingFacing = plan.SuggestedFacing;
-                    Setup = source.Place(actor, plan.Destination.Value, PendingFacing.Value);
+                    Setup = Setup.Update(actor, plan.Destination.Value, PendingFacing.Value);
                     break;
                 case CommandKind.ConfirmFacing:
                     var direction = plan.Command.Direction ?? source.PendingFacing.Value;
-                    if (actor.Facing != direction) Setup = source.Place(actor, actor.Position, direction);
+                    if (actor.Facing != direction) Setup = Setup.Update(actor, actor.Position, direction);
                     break;
                 case CommandKind.Exchange:
                     cards.Replace(plan.Cards);
@@ -214,7 +266,10 @@ namespace Game.Rules
                     break;
             }
 
-            if (plan.CompletesTurn)
+            Performance = new BattlePerformance(source.Performance.PlayerCardPlays + (playerPlay ? 1 : 0),
+                Setup, plan.Outcome);
+            if (terminal) turns.FinishBattle();
+            else if (plan.CompletesTurn)
             {
                 if (refill) cards?.EndTurn();
                 // A last-action exchange already registered the next turn after replacing its cards.
