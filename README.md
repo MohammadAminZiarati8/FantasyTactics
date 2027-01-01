@@ -6,6 +6,8 @@
 
 در Unity Hub پوشهٔ [Client](Client/) را با Unity `6000.3.23f1` باز کن. برای کار روی `Rules`، `App` و تست‌های مشترک بدون اجرای Unity، فایل [FantasyTactics.slnx](FantasyTactics.slnx) را با .NET SDK 10 باز کن.
 
+برای دیدن میدان، در پنجرهٔ Project صحنهٔ [Assets/Scenes/Battle.unity](Client/Assets/Scenes/Battle.unity) را باز کن و Play را بزن. پس از بارگذاری، در Game View افقی باید کل میدان ۸×۸ «زیر بلوط زرین»، دو درخت و دو کنده را ببینی. دوربین ثابت است و هنوز شخصیت یا ورودی بازی وجود ندارد. `Battle` اولین صحنهٔ فهرست مشترک `WindowsDev` و `AndroidDev` است و `SampleScene` همچنان در فهرست می‌ماند.
+
 | مسیر | کاربرد |
 | --- | --- |
 | [Client/Assets/Game/Runtime](Client/Assets/Game/Runtime/) | کد بازی و تعریف وابستگی‌های ماژول‌ها |
@@ -32,6 +34,14 @@
 
 در راه‌اندازی، `await CampaignBootstrap.LoadAsync(players, enemyStats)` را از رشتهٔ اصلی Unity فراخوانی کن و `BattlefieldReader` حاصل را به مصرف‌کننده بده. سپس `reader.Read("m1")` نمای میدان را از دادهٔ بارگذاری‌شده می‌سازد. فهرست مرتب بازیکنان باید برای هر جایگاه یک شناسه و `InitialStats` بدهد. تابع `enemyStats` جهت، جان و سپر را برای هر `EnemySpawn` تأمین می‌کند. مقادیر [نمونهٔ تست](Client/Assets/Game/Tests/EditMode/ContentLoad/CampaignTests.cs) آزمایشی‌اند.
 
+### صحنه و مختصات میدان
+
+[BattleScene](Client/Assets/Game/Runtime/Bootstrap/BattleScene.cs) با `PreviewRoster` سه شناسهٔ مرتب و مقادیر موقت جهت، جان و سپر را به مسیر بالا می‌دهد. `CampaignFiles` داده را به `CampaignContent` تبدیل می‌کند. `CampaignSource` با حفظ ترتیب شروع‌ها تعریف میدان را به `BattlefieldReader` می‌دهد. [BattlefieldPresenter](Client/Assets/Game/Runtime/View/BattlefieldPresenter.cs) فقط `BattlefieldView` را می‌گیرد و با [مش‌ها و متریال مشترک](Client/Assets/Game/Battlefield/) کف، موانع و کادر اولیهٔ دوربین را می‌سازد. در صورت خطا Console را بررسی کن. برای بازبینی میدان دیگر، پیش از Play مقدار `Battlefield Id` روی شیء `Battle` را به `s1` یا `s3` تغییر بده و پس از خروج از Play آن را به `m1` برگردان.
+
+مبدأ محلی شیء `Battlefield` مرکز میدان است. `Cell Size` طول مثبت ضلع خانه و مقدار پیش‌فرضش ۱ است. در [BattlefieldGrid](Client/Assets/Game/Runtime/View/BattlefieldGrid.cs)، خانهٔ A1 همان `(0, 0)` در شمال‌غرب است. ستون به شرق روی `+X` و ردیف به جنوب روی `−Z` زیاد می‌شود. `CellToWorld` مرکز خانه را با تبدیل ریشه به مختصات جهان می‌برد. برای نمونه، با تنظیمات صحنه در `m1`، مرکز A1 برابر `(-3.5, 0, 3.5)` است.
+
+`TryWorldToCell` ارتفاع محلی `Y` را کنار می‌گذارد. لبه‌های شمالی و غربی هر خانه جزو آن‌اند. مرز مشترک به خانهٔ شرقی یا جنوبی می‌رسد و لبهٔ بیرونی شرق و جنوب خارج میدان است. این تبدیل خانهٔ مسدود را هم پیدا می‌کند. برای هویت زمین، عبور، دید و اشغال از `Field.CellAt` استفاده کن. ارتفاع و برخورد هندسی در قواعد نقشی ندارند.
+
 ## انتخاب تست‌ها
 
 از ریشهٔ پروژه، فرمان اول تغییرات را با آخرین اجرای موفق محلی مقایسه می‌کند و تست‌های مرتبط را اجرا می‌کند. فرمان دوم فقط برنامهٔ اجرا را نشان می‌دهد.
@@ -48,13 +58,14 @@ python Tools/run_tests.py --plan
 | `Battlefield.cs` و `BattleSetup.cs` | `Board` شامل حرکت، دید و کمپین، به‌علاوهٔ `App` |
 | کد `Runtime/App` یا تست‌های `EditMode/App` | `App` |
 | فایل پروژه یا تعریف اسمبلی App و تست‌هایش | `App` و بررسی وابستگی‌ها در آزمون ابزار انتخاب |
-| [میدان‌های کمپین](Content/Campaign-Fields.json) | `Campaign`، چیدمان و پیشرفت حساب |
+| [میدان‌های کمپین](Content/Campaign-Fields.json) | `Campaign`، چیدمان و پیشرفت حساب، به‌علاوهٔ `ContentLoad` و `GridView` در Unity |
+| `Runtime/View`، تست‌های `GridView`، صحنهٔ `Battle`، منابع `Game/Battlefield` و فرادادهٔ آن‌ها | آزمون ابزار انتخاب و بررسی وابستگی‌ها، سپس `GridView` و مشاهده در Play Mode |
 | [پیشرفت حساب](Content/Account-Progression.json) | محاسبهٔ سطح‌ها و سناریوهای پیشرفت |
 | مستندات یا فایل‌های مرجع هنری | تست خودکار بازی اجرا نمی‌شود |
 
 در اجرای انتخابی، دسته‌های قواعد یک‌جا روی [Game.Rules.Tests](DotNet/Rules.Tests/Game.Rules.Tests.csproj) و دستهٔ `App` جداگانه روی [Game.App.Tests](DotNet/App.Tests/Game.App.Tests.csproj) اجرا می‌شوند. هر پروژهٔ لازم فقط یک بار اجرا می‌شود. برای کامپایل مستقل [Game.App](DotNet/App/Game.App.csproj) از `dotnet build DotNet/App/Game.App.csproj -c Release` استفاده کن.
 
-تغییر فایل میدان‌ها، قراردادهای میدان در App، `Battlefield`، `BattleSetup`، `Vitals` یا کد بارگذاری، بسته‌بندی و اتصال آن در Bootstrap، فرمان جداگانهٔ `ContentLoad` را هم نشان می‌دهد. برای کد و تست‌های مخصوص بارگذاری، ابزار به‌صورت محلی وابستگی اسمبلی‌ها را هم می‌سنجد. مبنای موفقیت محلی فقط بررسی‌های اجراشدهٔ دات‌نت و پایتون را پوشش می‌دهد. فرمان Unity را جداگانه در Editor اجرا کن.
+تغییر قراردادهای میدان در App، `Battlefield`، `BattleSetup`، `Vitals` یا کد بارگذاری و اتصال در Adapters و Bootstrap، فرمان‌های `ContentLoad` و `GridView` را هم نشان می‌دهد. برای آماده‌ساز ساخت و تست‌های خود بارگذاری، دستهٔ Unity همان `ContentLoad` است. ابزار فهرست مشترک صحنه‌ها، پروفایل‌ها و تنظیمات رندر وابسته را نیز رصد می‌کند. مبنای موفقیت محلی فقط بررسی‌های اجراشدهٔ دات‌نت و پایتون را پوشش می‌دهد. فرمان‌های Unity را جداگانه در Editor اجرا کن و نتیجه و شمار تست‌های کشف‌شده را بررسی کن. کشف صفر تست شکست است.
 
 مبنای محلی در `Artifacts/Tests/last-passed.json` است و به Git وابسته نیست. اجرای اول، مبنای خراب، تغییر زیرساخت یا ورودی رصدشده با اثر نامشخص، همهٔ بررسی‌های محلی را اجرا می‌کند. اگر تستی شکست بخورد، هیچ تستی با فیلتر پروژه پیدا نشود یا فایل‌ها حین اجرا تغییر کنند، مبنا حفظ می‌شود. در صورت نبود تغییر، ابزاری اجرا نمی‌شود.
 
@@ -69,6 +80,12 @@ python Tools/run_tests.py --full
 انتخاب بر اساس مسیر فایل‌ها و دسته‌های NUnit است. هنگام افزودن یک سیستم یا وابستگی، دستهٔ تست‌های وابسته، مسیرهای رصدشده و نگاشت [ابزار اجرا](Tools/run_tests.py) را با [آزمون انتخاب](Tools/test_selection.py) به‌روز کن. تست مشترک می‌تواند چند دسته داشته باشد.
 
 ### Unity و دستگاه
+
+برای بررسی نگاشت، ساخت و پاک‌سازی میدان و اتصال صحنه به محتوا، فرمان زیر را با Editor باز و خارج از Play Mode اجرا کن. سپس خود صحنه را در Play Mode ببین و محل موانع، مرزها و کادر را در Game View بررسی کن.
+
+```powershell
+unity command --project-path ./Client test run --mode editor --filter-type category --filter GridView
+```
 
 برای تغییرات وابسته به ویرایشگر یا اسمبلی‌ها، پروژهٔ `Client` را در Unity باز کن و دستهٔ مربوط را در Edit Mode اجرا کن. برای بررسی کامل بارگذاری کمپین، هر دو فرمان زیر را اجرا کن و شمار تست‌های کشف‌شده و نتیجه را ببین.
 

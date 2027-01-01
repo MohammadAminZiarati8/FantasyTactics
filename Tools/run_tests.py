@@ -20,9 +20,20 @@ BOOTSTRAP = "Client/Assets/Game/Runtime/Bootstrap/"
 EDITOR = "Client/Assets/Game/Editor/"
 CONTENT_TESTS = "Client/Assets/Game/Tests/EditMode/ContentLoad/"
 CONTENT_MODULES = (ADAPTERS, BOOTSTRAP, EDITOR, CONTENT_TESTS)
+VIEW = "Client/Assets/Game/Runtime/View/"
+GRID_TESTS = "Client/Assets/Game/Tests/EditMode/GridView/"
+BATTLE_ASSETS = "Client/Assets/Game/Battlefield/"
+BATTLE_SCENE = "Client/Assets/Scenes/Battle.unity"
+BUILD_SCENES = "Client/ProjectSettings/EditorBuildSettings.asset"
+GRID_MODULES = (VIEW, GRID_TESTS, BATTLE_ASSETS)
+GRID_SETTINGS = (
+    "Client/Assets/Settings/Build Profiles/", "Client/Assets/Settings/PC_",
+    "Client/Assets/Settings/Mobile_", "Client/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset",
+)
+GRID_EXTENSIONS = (".cs", ".prefab", ".mat", ".asset", ".shader", ".shadergraph", ".hlsl")
 PROJECT = "DotNet/Rules.Tests/Game.Rules.Tests.csproj"
 APP_PROJECT = "DotNet/App.Tests/Game.App.Tests.csproj"
-UNITY = {"ContentLoad"}
+UNITY = {"ContentLoad", "GridView"}
 ALL = {"*", "fields", "progression", "selector"} | UNITY
 # An input may affect several independent checks, including tests in other fixtures.
 IMPACT = {
@@ -31,18 +42,22 @@ IMPACT = {
     TESTS + "BattleSetupTests.cs": {"Board"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CombatTests.cs": {"Combat"},
-    APP + "Game.App.asmdef": {"App", "selector", "ContentLoad"},
-    APP + "BattlefieldDefinition.cs": {"App", "ContentLoad"},
-    APP + "BattlefieldReader.cs": {"App", "ContentLoad"},
-    APP + "BattlefieldView.cs": {"App", "ContentLoad"},
-    ADAPTERS + "Game.Adapters.asmdef": {"ContentLoad", "selector"},
-    BOOTSTRAP + "Game.Bootstrap.asmdef": {"ContentLoad", "selector"},
+    APP + "Game.App.asmdef": {"App", "selector"} | UNITY,
+    APP + "BattlefieldDefinition.cs": {"App"} | UNITY,
+    APP + "BattlefieldReader.cs": {"App"} | UNITY,
+    APP + "BattlefieldView.cs": {"App"} | UNITY,
+    ADAPTERS + "Game.Adapters.asmdef": {"selector"} | UNITY,
+    BOOTSTRAP + "Game.Bootstrap.asmdef": {"selector"} | UNITY,
+    VIEW + "Game.View.asmdef": {"GridView", "selector"},
+    GRID_TESTS + "Game.GridView.Tests.asmdef": {"GridView", "selector"},
+    BATTLE_SCENE: {"GridView", "selector"},
+    BUILD_SCENES: {"GridView", "selector"},
     EDITOR + "Game.Editor.asmdef": {"ContentLoad", "selector"},
     CONTENT_TESTS + "Game.ContentLoad.Tests.asmdef": {"ContentLoad", "selector"},
     APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
     "DotNet/App/Game.App.csproj": {"App", "selector"},
     APP_PROJECT: {"App", "selector"},
-    "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad"},
+    "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"} | UNITY,
     "Content/Account-Progression.json": {"progression"},
     "Tools/check_fields.py": {"fields"},
     "Tools/check_progression.py": {"progression"},
@@ -55,20 +70,28 @@ def affected(path):
         path = path[:-5]
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
-        if path + "/" in CONTENT_MODULES:
+        if path + "/" in GRID_MODULES:
+            return {"GridView", "selector"}
+        if path + "/" in (ADAPTERS, BOOTSTRAP):
+            return {"selector"} | UNITY
+        if path + "/" in (EDITOR, CONTENT_TESTS):
             return {"ContentLoad", "selector"}
     if path in IMPACT:
         return IMPACT[path]
+    if path.startswith(GRID_SETTINGS) or (path.startswith(GRID_MODULES) and path.endswith(GRID_EXTENSIONS)):
+        return {"GridView", "selector"}
     if path.endswith(".cs"):
-        if path.startswith(CONTENT_MODULES):
+        if path.startswith((ADAPTERS, BOOTSTRAP)):
+            return {"selector"} | UNITY
+        if path.startswith((EDITOR, CONTENT_TESTS)):
             # Check assembly boundaries locally. Only the Editor can execute these NUnit tests.
             return {"ContentLoad", "selector"}
         if path.startswith((APP, APP_TESTS)):
             return {"App"}
         if path.startswith(RULES + "Board/"):
-            return {"Board", "App", "ContentLoad"}
+            return {"Board", "App"} | UNITY
         if path.startswith(RULES + "Combat/"):
-            return {"Combat", "App", "ContentLoad"}
+            return {"Combat", "App"} | UNITY
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -87,9 +110,10 @@ def select(paths):
 
 
 def inputs():
-    # Visit large directory trees once. Never open art assets or generated Unity projects.
-    for module in (RULES, TESTS, APP, APP_TESTS, *CONTENT_MODULES):
+    # Track presentation dependencies without reading unrelated art or generated Unity projects.
+    for module in (RULES, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
+    yield ROOT / BUILD_SCENES
     for folder, suffixes in (
         ("Client/Assets", (".cs", ".cs.meta", ".asmdef", ".asmdef.meta", ".asmref", ".asmref.meta", ".rsp", ".rsp.meta")),
         ("DotNet", ("",)), ("Content", ("",)), ("Prototypes/Campaign", ("",)), ("Tools", (".py",)),
@@ -97,10 +121,17 @@ def inputs():
         for base, directories, names in os.walk(ROOT / folder):
             directories[:] = [d for d in directories if d not in {"bin", "obj", "TestResults", "__pycache__"}]
             for name in names:
+                path = Path(base) / name
                 if name.endswith(suffixes):
-                    yield Path(base) / name
+                    yield path
+                elif folder == "Client/Assets":
+                    asset = path.relative_to(ROOT).as_posix().removesuffix(".meta")
+                    if (asset.startswith(GRID_MODULES + GRID_SETTINGS) or asset.endswith(".unity")
+                            or (asset.startswith("Client/Assets/Game/") and asset.endswith((".mat", ".prefab")))):
+                        yield path
     for pattern in ("Client/Packages/*.json", "Client/ProjectSettings/ProjectVersion.txt",
-                    "Client/ProjectSettings/ProjectSettings.asset", "*.sln*", "*.props",
+                    "Client/ProjectSettings/ProjectSettings.asset", "Client/ProjectSettings/GraphicsSettings.asset",
+                    "Client/ProjectSettings/QualitySettings.asset", "*.sln*", "*.props",
                     "*.targets", "global.json", "NuGet.config", ".runsettings"):
         yield from ROOT.glob(pattern)
 
@@ -176,6 +207,10 @@ def main():
         print("Unity Edit Mode required (run separately, outside the local snapshot):",
               "unity command --project-path ./Client test run --mode editor --filter-type category --filter",
               category, flush=True)
+    if checks & UNITY:
+        print("Verify nonzero discovery and all results in Unity. Zero tests is a failure.", flush=True)
+    if "GridView" in checks:
+        print("Unity Play Mode required: open Assets/Scenes/Battle.unity and inspect the Game View.", flush=True)
     for cmd in commands(checks):
         print(">", shlex.join(cmd), flush=True)
         if not args.plan:

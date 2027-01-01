@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Palette
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 64
+  m_Height: 1
+  m_CompleteImageSize: 256
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName:
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 0
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob:
+  image data: 256
+  _typelessdata: 487855ff507e5aff457653ff4b7b57ff58845cff54835bff417251ff4b7d53ff435e45ff233e3bff355950ffb48b4eff203437ff2f4944ff436549ff3f7255ff765033ff8e5930ff673921ffa1683fffd09356ffffcf7effdfaa62ff562e1fffed9026ffffc339ffffdf67ffdd6c1afffab431ffffce41ffef9629ffffa329ff12604eff20805bff389757ff59ae5eff124838ff14684aff27894eff8fc96aff1e7a86ff217f8aff50a9aeffb9965bffc39d64fff67a3bffffc45eff83dccaff66646bff88858aff9d9a95ff524f54ffb8b09fff3a3540ffd27342ffae512cff112633ff193541ff2c5757ffc7a048ff9e794eff458c90ff64974fff356846ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path:

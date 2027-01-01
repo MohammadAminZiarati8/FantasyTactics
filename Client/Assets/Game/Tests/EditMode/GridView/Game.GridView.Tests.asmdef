@@ -1,0 +1,22 @@
+{
+  "name": "Game.GridView.Tests",
+  "rootNamespace": "Game.GridView.Tests",
+  "references": [
+    "Game.App",
+    "Game.View",
+    "Game.Bootstrap",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "autoReferenced": false,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

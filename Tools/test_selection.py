@@ -16,14 +16,14 @@ class SelectionTests(unittest.TestCase):
     def test_routes(self):
         for path, expected in {
             runner.RULES + "Board/Movement.cs": {"Movement"},
-            runner.RULES + "Board/Battlefield.cs": {"Board", "App", "ContentLoad"},
-            runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App", "ContentLoad"},
-            runner.RULES + "Combat/Vitals.cs": {"Combat", "App", "ContentLoad"},
+            runner.RULES + "Board/Battlefield.cs": {"Board", "App", "ContentLoad", "GridView"},
+            runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App", "ContentLoad", "GridView"},
+            runner.RULES + "Combat/Vitals.cs": {"Combat", "App", "ContentLoad", "GridView"},
             runner.TESTS + "CombatTests.cs": {"Combat"},
             runner.TESTS + "BattleSetupTests.cs": {"Board"},
             runner.TESTS + "BattleSetupTests.cs.meta": {"Board"},
             runner.TESTS + "CampaignTests.cs": {"Campaign"},
-            "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad"},
+            "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad", "GridView"},
             "Content/Account-Progression.json": {"progression"},
             "Prototypes/Campaign/Campaign-Map-FA.html": {"fields"},
             "Docs/GDD-FA.md": set(),
@@ -31,16 +31,18 @@ class SelectionTests(unittest.TestCase):
             runner.APP + "Board/Removed.cs.meta": {"App"},
             runner.APP_TESTS + "BattlefieldReaderTests.cs": {"App"},
             runner.APP_TESTS.rstrip("/") + ".meta": {"App"},
-            runner.APP + "Game.App.asmdef.meta": {"App", "selector", "ContentLoad"},
-            runner.APP + "BattlefieldDefinition.cs": {"App", "ContentLoad"},
-            runner.APP + "BattlefieldReader.cs.meta": {"App", "ContentLoad"},
-            runner.APP + "BattlefieldView.cs": {"App", "ContentLoad"},
+            runner.APP + "Game.App.asmdef.meta": {"App", "selector", "ContentLoad", "GridView"},
+            runner.APP + "BattlefieldDefinition.cs": {"App", "ContentLoad", "GridView"},
+            runner.APP + "BattlefieldReader.cs.meta": {"App", "ContentLoad", "GridView"},
+            runner.APP + "BattlefieldView.cs": {"App", "ContentLoad", "GridView"},
             runner.APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
             runner.APP_PROJECT: {"App", "selector"},
             "DotNet/App/Game.App.csproj": {"App", "selector"},
             runner.APP + "Unknown.asmref": runner.ALL,
             runner.EDITOR + "Unknown.asmref": runner.ALL,
             runner.ADAPTERS + "New.asmdef.meta": runner.ALL,
+            runner.VIEW + "Unknown.asmref": runner.ALL,
+            runner.BATTLE_ASSETS + "Unknown.new": runner.ALL,
             runner.RULES + "NewSystem.cs": runner.ALL,
             "DotNet/Rules/Game.Rules.csproj": runner.ALL,
             "Tools/run_tests.py": runner.ALL,
@@ -70,9 +72,9 @@ class SelectionTests(unittest.TestCase):
                     self.assertIn("RunConfiguration.TreatNoTestsAsError=true", cmd)
 
     def test_board_includes_movement_and_campaign(self):
-        self.assertEqual({"Board", "App", "fields", "progression", "ContentLoad"}, runner.select([
+        self.assertEqual({"Board", "App", "fields", "progression", "ContentLoad", "GridView"}, runner.select([
             runner.RULES + "Board/Battlefield.cs", "Content/Campaign-Fields.json"]))
-        self.assertEqual({"Board", "Combat", "App", "ContentLoad"}, runner.select([
+        self.assertEqual({"Board", "Combat", "App", "ContentLoad", "GridView"}, runner.select([
             runner.TESTS + "BattleSetupTests.cs", runner.RULES + "Board/Movement.cs",
             runner.RULES + "Combat/Vitals.cs", runner.TESTS + "CampaignTests.cs"]))
 
@@ -80,6 +82,7 @@ class SelectionTests(unittest.TestCase):
         for folder, source, assembly in [
             (runner.ADAPTERS, "CampaignFiles", "Game.Adapters"),
             (runner.BOOTSTRAP, "CampaignBootstrap", "Game.Bootstrap"),
+            (runner.BOOTSTRAP, "BattleScene", "Game.Bootstrap"),
             (runner.EDITOR, "CampaignBuildProcessor", "Game.Editor"),
             (runner.CONTENT_TESTS, "PackagingTests", "Game.ContentLoad.Tests"),
         ]:
@@ -87,14 +90,54 @@ class SelectionTests(unittest.TestCase):
             for path in paths + [p + ".meta" for p in paths] + [folder.rstrip("/") + ".meta"]:
                 with self.subTest(path=path):
                     checks = runner.select([path])
-                    self.assertEqual({"selector", "ContentLoad"}, checks)
+                    expected = {"selector", "ContentLoad"}
+                    if folder in (runner.ADAPTERS, runner.BOOTSTRAP):
+                        expected.add("GridView")
+                    self.assertEqual(expected, checks)
                     self.assertEqual(["Tools/test_selection.py"], [c[-1] for c in runner.commands(checks)])
-        self.assertEqual([], list(runner.commands({"ContentLoad"})))
+        self.assertEqual([], list(runner.commands({"ContentLoad", "GridView"})))
+
+    def test_grid_assets_sources_and_metadata_select_only_view_and_dependency_checks(self):
+        paths = [runner.VIEW + "BattlefieldGrid.cs", runner.VIEW + "BattlefieldPresenter.cs",
+                 runner.VIEW + "Game.View.asmdef", runner.GRID_TESTS + "Game.GridView.Tests.asmdef",
+                 runner.GRID_TESTS + "BattleSceneTests.cs", runner.BATTLE_SCENE,
+                 runner.BATTLE_ASSETS + "Woodland.mat", runner.BATTLE_ASSETS + "oak.asset",
+                 runner.BATTLE_ASSETS + "Models/Oak.prefab", "Client/Assets/Settings/Mobile_RPAsset.asset",
+                 "Client/Assets/Settings/Build Profiles/WindowsDev.asset"]
+        paths += [p + ".meta" for p in paths]
+        paths += [m.rstrip("/") + ".meta" for m in runner.GRID_MODULES] + [runner.BUILD_SCENES]
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            for name in paths + ["Art/Reference.png", "Client/Assets/Art/Large.fbx", "Client/Assets/Art/Unused.mat"]:
+                path = runner.ROOT / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+        for path in paths:
+            with self.subTest(path=path):
+                checks = runner.select([path])
+                self.assertEqual({"selector", "GridView"}, checks)
+                self.assertEqual(["Tools/test_selection.py"], [c[-1] for c in runner.commands(checks)])
+
+    def test_deleted_material_and_scene_still_require_play_mode_and_do_not_advance_preview(self):
+        with tempfile.TemporaryDirectory() as temp:
+            state = Path(temp) / "baseline.json"
+            state.write_text(json.dumps({runner.BATTLE_SCENE: "old", runner.BATTLE_ASSETS + "Old.mat.meta": "old"}))
+            before = state.read_bytes()
+            output = io.StringIO()
+            with patch.object(runner, "ROOT", Path(temp)), patch.object(runner, "STATE", state), \
+                    patch("sys.argv", ["run_tests.py", "--plan"]), patch.object(runner.subprocess, "run") as run, \
+                    contextlib.redirect_stdout(output):
+                self.assertEqual(0, runner.main())
+                run.assert_not_called()
+            self.assertEqual(before, state.read_bytes())
+            self.assertEqual(1, output.getvalue().count("--filter GridView"))
+            self.assertIn("Unity Play Mode", output.getvalue())
+            self.assertNotIn("dotnet", output.getvalue())
 
     def test_mixed_content_app_rules_plan_separates_unity_and_deduplicates(self):
         paths = [runner.EDITOR + "CampaignBuildProcessor.cs", runner.ADAPTERS + "CampaignSource.cs",
                  runner.APP + "BattlefieldDefinition.cs", runner.RULES + "Board/BattleSetup.cs",
-                 "Content/Campaign-Fields.json"]
+                 "Content/Campaign-Fields.json", runner.BATTLE_SCENE, runner.VIEW + "BattlefieldGrid.cs"]
         output = io.StringIO()
         with patch("sys.argv", ["run_tests.py", "--plan", "--changed", *paths]), \
                 patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(output):
@@ -102,6 +145,8 @@ class SelectionTests(unittest.TestCase):
             run.assert_not_called()
         plan = output.getvalue()
         self.assertEqual(1, plan.count("--filter-type category --filter ContentLoad"))
+        self.assertEqual(1, plan.count("--filter-type category --filter GridView"))
+        self.assertNotIn("TestCategory=GridView", plan)
         self.assertNotIn("TestCategory=ContentLoad", plan)
         self.assertEqual(1, plan.count(runner.PROJECT))
         self.assertEqual(1, plan.count(runner.APP_PROJECT))
@@ -145,6 +190,7 @@ class SelectionTests(unittest.TestCase):
             "Bootstrap": ["Game.View", "Game.Adapters", "Game.App", "Game.Rules"],
             "Editor": ["Game.Adapters"],
             "ContentLoad.Tests": ["Game.App", "Game.Adapters", "Game.Bootstrap", "Game.Editor"],
+            "GridView.Tests": ["Game.App", "Game.View", "Game.Bootstrap"],
             "Rules.Tests": ["Game.Rules"], "App.Tests": ["Game.App"],
         }.items():
             folder = "Tests/EditMode" if module.endswith(".Tests") else "Runtime"
