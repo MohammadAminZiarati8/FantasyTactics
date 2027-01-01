@@ -59,6 +59,7 @@ class SelectionTests(unittest.TestCase):
         board = runner.RULES + "Board/BattleSetup.cs"
         randomness = runner.RULES + "Randomness/BattleRandom.cs"
         cards = runner.RULES + "Cards/CardDefinition.cs"
+        cycling = runner.TESTS + "CardCyclingTests.cs"
         app_run = (runner.APP_PROJECT, "TestCategory=App")
         for paths, expected in [
             ([app], [app_run]),
@@ -67,6 +68,8 @@ class SelectionTests(unittest.TestCase):
             ([board], [(runner.PROJECT, "TestCategory=Board"), app_run]),
             ([randomness], [(runner.PROJECT, "TestCategory=Randomness")]),
             ([cards, "Content/Battle-Catalog.json"], [(runner.PROJECT, "TestCategory=Cards")]),
+            ([cycling, cards, randomness, cycling + ".meta"],
+             [(runner.PROJECT, "TestCategory=Cards|TestCategory=Randomness")]),
             ([cards, board, movement, vitals, "Content/Battle-Catalog.json"],
              [(runner.PROJECT, "TestCategory=Board|TestCategory=Cards|TestCategory=Combat"), app_run]),
             ([randomness, board, movement, runner.TESTS + "RandomnessTests.cs"],
@@ -110,8 +113,9 @@ class SelectionTests(unittest.TestCase):
     def test_cards_content_sources_and_deleted_catalog_use_the_rules_validator(self):
         catalog = "Content/Battle-Catalog.json"
         folder = runner.RULES + "Cards"
-        sources = [folder + "/BattleCatalog.cs", folder + "/Removed.cs",
-                   runner.TESTS + "CardsTests.cs", runner.TESTS + "CatalogFixture.cs"]
+        sources = [folder + "/BattleCatalog.cs", folder + "/HeroCards.cs", folder + "/Removed.cs",
+                   runner.TESTS + "CardsTests.cs", runner.TESTS + "CatalogFixture.cs",
+                   runner.TESTS + "CardCyclingTests.cs"]
         paths = [catalog, folder + ".meta", *sources, *(name + ".meta" for name in sources)]
         for path in paths:
             with self.subTest(path=path):

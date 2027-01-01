@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+
+namespace Game.Rules
+{
+    public enum CardUse { Ability, NormalMove }
+
+    public sealed class BattleCard
+    {
+        public int InstanceId { get; }
+        public CardCopy Copy { get; }
+        public CardDefinition Definition { get; }
+
+        internal BattleCard(int instanceId, CardCopy copy, CardDefinition definition)
+        {
+            InstanceId = instanceId;
+            Copy = copy;
+            Definition = definition;
+        }
+    }
+
+    public sealed class HeroCards
+    {
+        private readonly BattleRandomStream shuffle;
+        private readonly List<BattleCard> hand = new();
+        private readonly List<BattleCard> drawPile = new();
+        private readonly List<BattleCard> graveyard = new();
+        private readonly List<BattleCard> exhausted = new();
+
+        public int HandSize { get; }
+        public bool ExchangeUsed { get; private set; }
+        public IReadOnlyList<BattleCard> Hand { get; }
+        public IReadOnlyList<BattleCard> DrawPile { get; } // The last element is drawn first.
+        public IReadOnlyList<BattleCard> Graveyard { get; }
+        public IReadOnlyList<BattleCard> Exhausted { get; }
+
+        public static IReadOnlyDictionary<string, HeroCards> Deal(BattleCatalog catalog,
+            IReadOnlyList<HeroDeck> activeDecks, IEnumerable<CardCopy> inventory, BattleRandom random,
+            int handSize = 4)
+        {
+            if (catalog == null) throw new ArgumentNullException(nameof(catalog));
+            if (random == null) throw new ArgumentNullException(nameof(random));
+            if (handSize <= 0 || handSize > catalog.DeckSize)
+                throw new ArgumentOutOfRangeException(nameof(handSize));
+            var decks = activeDecks?.ToArray() ?? throw new ArgumentNullException(nameof(activeDecks));
+            catalog.ValidateActiveTeam(decks, inventory);
+
+            // Replay uses roster and saved slot order for both instance IDs and the initial shuffles.
+            var heroes = new Dictionary<string, HeroCards>(StringComparer.Ordinal);
+            int nextId = 1;
+            foreach (var deck in decks)
+            {
+                var hero = new HeroCards(handSize, random.Shuffle);
+                foreach (var copy in deck.Cards)
+                    hero.drawPile.Add(new BattleCard(nextId++, copy, catalog.Cards[copy.BaseId]));
+                hero.ShuffleDrawPile();
+                hero.Refill();
+                heroes.Add(deck.HeroId, hero);
+            }
+            return new ReadOnlyDictionary<string, HeroCards>(heroes);
+        }
+
+        private HeroCards(int handSize, BattleRandomStream shuffle)
+        {
+            HandSize = handSize;
+            this.shuffle = shuffle;
+            Hand = hand.AsReadOnly();
+            DrawPile = drawPile.AsReadOnly();
+            Graveyard = graveyard.AsReadOnly();
+            Exhausted = exhausted.AsReadOnly();
+        }
+
+        public bool TryConsume(int instanceId, CardUse use = CardUse.Ability)
+        {
+            if (use != CardUse.Ability && use != CardUse.NormalMove) return false;
+            int slot = hand.FindIndex(c => c.InstanceId == instanceId);
+            if (slot < 0) return false;
+
+            var card = hand[slot];
+            hand.RemoveAt(slot);
+            if (use == CardUse.Ability && card.Definition.AfterUse == CardDisposition.Exhaust)
+                exhausted.Add(card);
+            else
+                graveyard.Add(card);
+            return true;
+        }
+
+        public bool TryExchange(int instanceId)
+        {
+            if (ExchangeUsed) return false;
+            int slot = hand.FindIndex(c => c.InstanceId == instanceId);
+            // Require a replacement before discarding. The selected copy cannot replace itself.
+            if (slot < 0 || !EnsureDrawPile()) return false;
+
+            graveyard.Add(hand[slot]);
+            hand[slot] = Draw();
+            ExchangeUsed = true;
+            return true;
+        }
+
+        public void EndTurn()
+        {
+            Refill();
+            ExchangeUsed = false;
+        }
+
+        private void Refill()
+        {
+            while (hand.Count < HandSize && EnsureDrawPile())
+                hand.Add(Draw());
+        }
+
+        private BattleCard Draw()
+        {
+            int top = drawPile.Count - 1;
+            var card = drawPile[top];
+            drawPile.RemoveAt(top);
+            EnsureDrawPile(); // Recycle even when this draw fills the last vacancy.
+            return card;
+        }
+
+        private bool EnsureDrawPile()
+        {
+            if (drawPile.Count == 0 && graveyard.Count > 0)
+            {
+                drawPile.AddRange(graveyard);
+                graveyard.Clear();
+                ShuffleDrawPile();
+            }
+            return drawPile.Count > 0;
+        }
+
+        private void ShuffleDrawPile()
+        {
+            for (int i = drawPile.Count - 1; i > 0; i--)
+            {
+                int j = shuffle.NextIndex(i + 1);
+                (drawPile[i], drawPile[j]) = (drawPile[j], drawPile[i]);
+            }
+        }
+    }
+}

@@ -268,6 +268,18 @@ namespace Game.Rules.Tests
         }
 
         [Test]
+        public void AfterUseDefaultsToGraveyardAndRejectsUnknownDestinations()
+        {
+            Assert.That(catalog.Cards["brace"].AfterUse, Is.EqualTo(CardDisposition.Graveyard));
+            var json = CatalogFixture.Json();
+            json["cards"][0]["afterUse"] = "Discard";
+            Assert.Throws<ArgumentException>(() => CatalogFixture.Read(json));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CardDefinition("bad", CardAccess.Universal,
+                null, CardRarity.Common, CardEffect.Shield, 0, 0, false, new[] { new CardLevel(3, 10) },
+                afterUse: (CardDisposition)999));
+        }
+
+        [Test]
         public void RejectsUnknownEffectOnAnUpgradeAndOnTypedDefinitions()
         {
             var json = CatalogFixture.Json();

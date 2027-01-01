@@ -7,6 +7,7 @@ namespace Game.Rules
     public enum CardAccess { Universal, Class, Unique, Enemy }
     public enum CardRarity { Common, Uncommon, Rare, Epic, Legendary }
     public enum CardEffect { Melee, Ranged, Shield, Move }
+    public enum CardDisposition { Graveyard, Exhaust }
 
     public readonly struct CardLevel
     {
@@ -35,10 +36,12 @@ namespace Game.Rules
         public int MaxRange { get; }
         public bool RequiresLineOfSight { get; }
         public int Cooldown { get; }
+        public CardDisposition AfterUse { get; }
 
         public CardDefinition(string id, CardAccess access, string requirement, CardRarity? rarity,
             CardEffect effect, int minRange, int maxRange, bool requiresLineOfSight,
-            IEnumerable<CardLevel> levels, int cooldown = 0, int? copyLimit = null)
+            IEnumerable<CardLevel> levels, int cooldown = 0, int? copyLimit = null,
+            CardDisposition afterUse = CardDisposition.Graveyard)
         {
             Id = BattleCatalog.Identifier(id);
             bool playerCard = access != CardAccess.Enemy;
@@ -51,6 +54,8 @@ namespace Game.Rules
                 throw new ArgumentException($"Unexpected access requirement for '{id}'.");
             if (copyLimit <= 0 || cooldown < 0 || (playerCard && cooldown != 0))
                 throw new ArgumentException($"Invalid copy limit or cooldown for '{id}'.");
+            if (!Enum.IsDefined(typeof(CardDisposition), afterUse))
+                throw new ArgumentOutOfRangeException(nameof(afterUse));
 
             // Only primary effects have targeting data. A move takes its range from the user.
             bool validTarget = effect switch
@@ -76,6 +81,7 @@ namespace Game.Rules
             MaxRange = maxRange;
             RequiresLineOfSight = requiresLineOfSight;
             Cooldown = cooldown;
+            AfterUse = afterUse;
         }
 
         public CardLevel AtLevel(int level) => level >= 1 && level <= MaxLevel

@@ -62,7 +62,7 @@ namespace Game.Rules.Tests
         private static CardDefinition Card(JToken card)
         {
             OnlyFields(card, "id", "access", "requirement", "rarity", "effect", "minRange", "maxRange",
-                "requiresLineOfSight", "levels", "cooldown", "copyLimit");
+                "requiresLineOfSight", "levels", "cooldown", "copyLimit", "afterUse");
             var access = Name<CardAccess>(card, "access");
             return new CardDefinition(Text(card, "id"), access,
                 card["requirement"] == null ? null : Text(card, "requirement"),
@@ -71,7 +71,8 @@ namespace Game.Rules.Tests
                 Flag(card, "requiresLineOfSight"),
                 Items(card, "levels").Select(Level),
                 access == CardAccess.Enemy || card["cooldown"] != null ? Number(card, "cooldown") : 0,
-                card["copyLimit"] == null ? (int?)null : Number(card, "copyLimit"));
+                card["copyLimit"] == null ? (int?)null : Number(card, "copyLimit"),
+                card["afterUse"] == null ? CardDisposition.Graveyard : Name<CardDisposition>(card, "afterUse"));
         }
 
         private static CardLevel Level(JToken level)

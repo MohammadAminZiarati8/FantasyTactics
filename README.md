@@ -32,6 +32,14 @@
 
 هر جایگاه `starterDeck` به یک شناسهٔ مستقل در `inventory` اشاره می‌کند. `BattleCatalog.ValidateActiveTeam` دسترسی، اندازه، سقف تکرار و مالکیت را فقط برای دسته‌های انتخاب‌شده می‌سنجد. `StarterTeam` علاوه بر آن ترکیب و کمیابی آغازین را کنترل می‌کند. برای بررسی داده از ریشه `python Tools/run_tests.py --changed Content/Battle-Catalog.json` را اجرا کن. فعلاً [خواندن JSON](Client/Assets/Game/Tests/EditMode/Rules/CatalogFixture.cs) در آزمون‌های مشترک انجام می‌شود و صحنه همچنان از `PreviewRoster` استفاده می‌کند.
 
+### گردش کارت در نبرد
+
+[HeroCards.Deal](Client/Assets/Game/Runtime/Rules/Cards/HeroCards.cs) کاتالوگ، دسته‌های فعال به ترتیب تیم، موجودی و `BattleRandom` همان نبرد را می‌گیرد. پس از اعتبارسنجی کل تیم، به هر نسخه به ترتیب تیم و جایگاه ذخیره‌شده یک `InstanceId` از ۱ به بعد می‌دهد. هر دسته جداگانه با روش Fisher–Yates از انتها و جریان `Shuffle` بُر می‌خورد. کارت بعدی آخرین عضو `DrawPile` است. ظرفیت `handSize` بین ۱ و اندازهٔ دسته و پیش‌فرضش ۴ است.
+
+از نتیجه با شناسهٔ قهرمان، مثلاً `heroes["aldric"]`، دست و دسته‌های فقط‌خواندنی او را بگیر. `TryConsume(instanceId)` پس از اجرای قابلیت، نسخه را طبق `afterUse` به `Graveyard` (پیش‌فرض) یا با مقدار `Exhaust` به `Exhausted` تا پایان نبرد می‌فرستد. برای حرکت عادی `CardUse.NormalMove` را به‌عنوان آرگومان دوم بده تا نسخه همیشه به `Graveyard` برود.
+
+`TryExchange(instanceId)` یک بار در هر نوبت فقط همان جای دست را عوض می‌کند و نسخهٔ قبلی را به `Graveyard` می‌فرستد. اگر جایگزینی در دستهٔ کشیدنی یا مصرف‌شده‌ها نباشد، تعویض رد می‌شود. با هر بار کشیدن کارت آخر، مصرف‌شده‌های همان قهرمان بلافاصله بُر می‌خورند. `EndTurn()` فقط جاهای خالی دست را تا حد امکان پر می‌کند و تعویض را برای نوبت بعد آزاد می‌کند.
+
 ### بارگذاری میدان‌های کمپین
 
 [Campaign-Fields.json](Content/Campaign-Fields.json) تنها مرجع چیدمان‌هاست. در Editor، [CampaignFiles](Client/Assets/Game/Runtime/Adapters/CampaignFiles.cs) مسیر آن را از `Application.dataPath` پیدا می‌کند. فایل را زیر `Assets` کپی نکن. [آماده‌ساز ساخت](Client/Assets/Game/Editor/CampaignBuildProcessor.cs) قبل از ساخت Player داده را بررسی می‌کند و با [AddAdditionalPathToStreamingAssets](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html) فقط همان فایل را بدون بازنویسی در `StreamingAssets/Content/Campaign-Fields.json` می‌گذارد. نبود فایل یا خرابی چیدمان، ساخت را با پیام خطا متوقف می‌کند.
@@ -84,8 +92,8 @@ python Tools/run_tests.py --plan
 | تغییر | بررسی خودکار |
 | --- | --- |
 | سلامت و شیلد در `Rules/Combat` | `Combat` و `App` |
-| `Rules/Cards`، `CardsTests.cs`، `CatalogFixture.cs` یا [کاتالوگ نبرد](Content/Battle-Catalog.json) | `Cards` شامل اعتبارسنجی کاتالوگ و تطبیق با شروع `m1` |
-| کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` در پروژهٔ دات‌نت Rules |
+| `Rules/Cards`، `CardsTests.cs`، `CardCyclingTests.cs`، `CatalogFixture.cs` یا [کاتالوگ نبرد](Content/Battle-Catalog.json) | `Cards` شامل اعتبارسنجی کاتالوگ، تطبیق با شروع `m1` و گردش کارت |
+| کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` شامل آزمون‌های مشترک گردش کارت و بازپخش بُر |
 | `Movement.cs` | `Movement` شامل حرکت مرحلهٔ آموزشی، `App` و `BattleInput` در Unity |
 | `Runtime/App/MovementQuery.cs` | `App` و `BattleInput` در Unity |
 | `Battlefield.cs` و `BattleSetup.cs` | `Board` شامل حرکت، دید و کمپین، به‌علاوهٔ `App` |
