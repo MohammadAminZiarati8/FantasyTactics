@@ -117,12 +117,52 @@ namespace Game.Rules.Tests
             Combatant Spawn(string id, string type, string cell)
             {
                 var unit = catalog.Units[type];
-                return new Combatant(id, unit.Team, At(cell), unit.Facing, unit.Vitals);
+                return new Combatant(id, unit.Team, At(cell), unit.Facing, unit.Vitals, unit.Id);
             }
 
             var heroes = team.Decks.Select((d, i) => Spawn(d.HeroId, d.HeroId, (string)map["starts"][i]));
             var enemies = map["initial"].Select(e => Spawn((string)e["id"], (string)e["unit"], (string)e["cell"]));
             return new BattleSetup(Board(data, map), heroes.Concat(enemies).ToArray());
+        }
+
+        [TestCase("A4", "D4", TargetRejection.BlockedSight)]
+        [TestCase("A6", "D6", TargetRejection.None)]
+        [Category("Targeting"), Category("Cards"), Category("Combat")]
+        public void M1SightForSlingUsesRealTerrainInBothDirections(string from, string to, TargetRejection expected)
+        {
+            var data = Campaign();
+            var field = Board(data, TutorialMap(data));
+            var (catalog, _) = CatalogFixture.Read(CatalogFixture.Json());
+            foreach (var (a, b) in new[] { (from, to), (to, from) })
+            {
+                var setup = new BattleSetup(field, new[]
+                {
+                    new Combatant("aldric", Team.Player, At(a), Facing.North, Vitals.Full(100)),
+                    new Combatant("enemy", Team.Enemy, At(b), Facing.South, Vitals.Full(100), "blade")
+                });
+                var result = new TargetingQuery(setup, catalog).Evaluate("aldric", "sling", 1, "enemy");
+                TestContext.WriteLine($"m1 {a} -> {b}: {result.Rejection}");
+                Assert.That(result.Rejection, Is.EqualTo(expected));
+            }
+        }
+
+        [Test, Category("Targeting"), Category("Cards"), Category("Combat")]
+        public void M1CardAccessUsesTheDeployedInstanceAndItsDefinition()
+        {
+            var (catalog, team) = CatalogFixture.Read(CatalogFixture.Json());
+            var query = new TargetingQuery(CatalogBattle(Campaign(), catalog, team), catalog);
+            Assert.That(query.Evaluate("lyra", "quick_shot", 1, "m1_enemy_1").IsValid, Is.True);
+            Assert.That(query.Evaluate("aldric", "quick_shot", 1, "m1_enemy_1").Rejection,
+                Is.EqualTo(TargetRejection.CardNotAllowed));
+            Assert.That(query.Evaluate("lyra", "oak_strike", 1, "m1_enemy_1").Rejection,
+                Is.EqualTo(TargetRejection.CardNotAllowed));
+            Assert.That(query.Evaluate("m1_enemy_1", "bandit_arrow", 1, "aldric").Rejection,
+                Is.EqualTo(TargetRejection.CardNotAllowed));
+            Assert.That(query.Evaluate("m1_enemy_1", "blade_step", 1, "aldric").Rejection,
+                Is.EqualTo(TargetRejection.UnsupportedEffect));
+            Assert.That(query.Evaluate("m1_enemy_1", "bandit_cut", 1, "m1_enemy_2").Rejection,
+                Is.EqualTo(TargetRejection.WrongTeam));
+            Assert.That(query.Evaluate("m1_enemy_2", "bandit_guard", 1, "m1_enemy_2").IsValid, Is.True);
         }
 
         [Test, Category("Turns"), Category("Cards"), Category("Combat")]

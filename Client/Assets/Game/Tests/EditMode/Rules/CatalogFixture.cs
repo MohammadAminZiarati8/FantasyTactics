@@ -62,24 +62,38 @@ namespace Game.Rules.Tests
         private static CardDefinition Card(JToken card)
         {
             OnlyFields(card, "id", "access", "requirement", "rarity", "effect", "minRange", "maxRange",
-                "requiresLineOfSight", "levels", "cooldown", "copyLimit", "afterUse");
+                "requiresLineOfSight", "levels", "cooldown", "copyLimit", "afterUse",
+                "meleePattern", "rangeMetric", "facingAfterUse");
             var access = Name<CardAccess>(card, "access");
             return new CardDefinition(Text(card, "id"), access,
                 card["requirement"] == null ? null : Text(card, "requirement"),
                 card["rarity"] == null ? (CardRarity?)null : Name<CardRarity>(card, "rarity"),
-                Name<CardEffect>(card, "effect"), Number(card, "minRange"), Number(card, "maxRange"),
+                Name<CardEffect>(card, "effect"), card["minRange"] == null ? null : Number(card, "minRange"),
+                Number(card, "maxRange"),
                 Flag(card, "requiresLineOfSight"),
                 Items(card, "levels").Select(Level),
                 access == CardAccess.Enemy || card["cooldown"] != null ? Number(card, "cooldown") : 0,
                 card["copyLimit"] == null ? (int?)null : Number(card, "copyLimit"),
-                card["afterUse"] == null ? CardDisposition.Graveyard : Name<CardDisposition>(card, "afterUse"));
+                card["afterUse"] == null ? CardDisposition.Graveyard : Name<CardDisposition>(card, "afterUse"),
+                card["meleePattern"] == null ? null : Name<MeleePattern>(card, "meleePattern"),
+                card["rangeMetric"] == null ? null : Name<RangeMetric>(card, "rangeMetric"),
+                card["facingAfterUse"] == null ? null : Name<FacingBehavior>(card, "facingAfterUse"));
         }
 
         private static CardLevel Level(JToken level)
         {
             // Version 1 upgrades can only tune the shared effect, never introduce another one.
-            OnlyFields(level, "timeCost", "amount");
-            return new CardLevel(Number(level, "timeCost"), Number(level, "amount"));
+            OnlyFields(level, "timeCost", "amount", "directional");
+            DirectionalEffect condition = null;
+            var data = level["directional"];
+            if (data != null)
+            {
+                OnlyFields(data, "side", "amount", "bypassShield");
+                condition = new DirectionalEffect(Name<AttackSide>(data, "side"),
+                    data["amount"] == null ? null : Number(data, "amount"),
+                    data["bypassShield"] != null && Flag(data, "bypassShield"));
+            }
+            return new CardLevel(Number(level, "timeCost"), Number(level, "amount"), condition);
         }
 
         private static void OnlyFields(JToken token, params string[] names)

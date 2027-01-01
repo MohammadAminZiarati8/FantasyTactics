@@ -48,6 +48,23 @@
 
 `Order` یک نسخهٔ فقط‌خواندنی از نوبت‌ها با `ReadyAt`، `RegistrationOrder` و `Remaining` می‌دهد. `PreviewAction`، `PreviewExchange` و `PreviewEnd` با فرض پایان نوبت، کنار نوبت فعال (`IsActive`) یک نوبت پیشنهادی (`IsPreview`) با همان محاسبه و ترتیب ثبت واقعی نشان می‌دهند. برای لغو، نتیجهٔ پیش‌نمایش را کنار بگذار و `Order` را بخوان. زمان‌بندی کارتی مصرف نمی‌کند و به مولد تصادفی دسترسی ندارد.
 
+### هدف‌گیری و جهت ایستادن
+
+در [Rules/Targeting](Client/Assets/Game/Runtime/Rules/Targeting/) با `new TargetingQuery(setup, catalog, rules)` از چیدمان و کاتالوگ همان نبرد استفاده کن. `Combatant.Id` شناسهٔ حضور و `DefinitionId` کلید تعریف نیرو در کاتالوگ است. برای قهرمانی مثل آلدریک هر دو یکسان‌اند. برای راهزن اول، `m1_enemy_1` و `blade` را جدا بده. [آزمون m1](Client/Assets/Game/Tests/EditMode/Rules/CampaignTests.cs) اتصال این دو شناسه را نشان می‌دهد.
+
+`ValidTargets("lyra", "quick_shot", 1)` هدف‌ها را به ترتیب استقرار می‌دهد. برای دیدن دلیل رد، `Evaluate("lyra", "quick_shot", 1, "m1_enemy_1")` را بخوان. در صورت موفقیت، `Target`، جهت بعد از استفاده، سمت حمله، فعال بودن شرط سطح کارت، مقدار نهایی اثر و عبور از شیلد در نتیجه‌اند. حمله فقط دشمن را می‌پذیرد. شیلد به هم‌تیمی و در صورت شمول فاصلهٔ صفر به خود نیرو می‌رسد. مالکیت نسخه در دست و امکان اجرای اقدام جداگانه بررسی می‌شوند. برای لغو، نتیجه را کنار بگذار.
+
+- `TargetingRules.CheckRange` فقط هندسه و مرز میدان را می‌سنجد. الگوی نزدیک پیش‌فرض `Adjacent` هر هشت همسایه را می‌پذیرد. `Orthogonal` چهار همسایه و `StraightTwo` خانه‌های اول و دوم در چهار جهت اصلی را پوشش می‌دهند. `meleePattern` کارت جایگزین الگوی کامل نبرد است. برای `StraightTwo` صریح برد ۱ تا ۲ و برای دیگر کارت‌های نزدیک برد ۱ تا ۱ ثبت کن. حملهٔ نزدیک دید می‌خواهد.
+- برای کارت دوربرد با حذف `minRange` یا `rangeMetric` مقدار تنظیمات نبرد استفاده می‌شود. پیش‌فرض ۱ و `Euclidean` است. هر دو مرز شامل‌اند. `Manhattan` و `Chebyshev` هم پشتیبانی می‌شوند. `requiresLineOfSight` مستقل از برد است. `CombatantsBlockSight` پیش‌فرض خاموش است. در هر گوشه فقط بسته بودن هر دو خانهٔ کناری دید را می‌بندد.
+- `Classify` سمت ضربه را از دید مدافع می‌دهد. دو مورب عقب مجاور با `IncludeRearDiagonals` جزو پشت‌اند. در فاصلهٔ بیشتر، دهانهٔ پشت با `RearArcDegrees` از ۱ تا ۱۸۰ درجهٔ کامل تنظیم می‌شود و پیش‌فرض ۹۰ است. بخش روبه‌رو ۹۰ درجه و باقی خانه‌ها پهلو هستند. برای اثر ویژه در سطح کارت حمله، مثلاً `"directional": {"side": "Rear", "amount": 60}` یا `"directional": {"side": "Rear", "bypassShield": true}` بده. مقدار شرطی جایگزین مقدار همان سطح می‌شود.
+- `facingAfterUse` برای حمله پیش‌فرض `FaceTarget` و برای شیلد `Preserve` است. `FacingRules.SuggestAfterMove(setup, turns, "aldric", destination)` از مقصد فرضی، نزدیک‌ترین دشمن زندهٔ مستقر و ثبت‌شده را با اولویت تساوی صف واقعی می‌یابد. جهت رو به هدف در هر دو کاربرد با محور غالب و در قطر با کمترین چرخش تعیین می‌شود. این پرس‌وجو مسیر حرکت را بررسی نمی‌کند.
+
+برای بازبینی نمودارهای چهار جهت با مرکز F6 و شمال در بالای صفحه، از ریشه اجرا کن.
+
+```powershell
+dotnet test DotNet/Rules.Tests/Game.Rules.Tests.csproj -c Release --filter "Name~TargetingDiagrams|Name~M1SightForSling" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
+```
+
 ### بارگذاری میدان‌های کمپین
 
 [Campaign-Fields.json](Content/Campaign-Fields.json) تنها مرجع چیدمان‌هاست. در Editor، [CampaignFiles](Client/Assets/Game/Runtime/Adapters/CampaignFiles.cs) مسیر آن را از `Application.dataPath` پیدا می‌کند. فایل را زیر `Assets` کپی نکن. [آماده‌ساز ساخت](Client/Assets/Game/Editor/CampaignBuildProcessor.cs) قبل از ساخت Player داده را بررسی می‌کند و با [AddAdditionalPathToStreamingAssets](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html) فقط همان فایل را بدون بازنویسی در `StreamingAssets/Content/Campaign-Fields.json` می‌گذارد. نبود فایل یا خرابی چیدمان، ساخت را با پیام خطا متوقف می‌کند.
@@ -99,7 +116,8 @@ python Tools/run_tests.py --plan
 
 | تغییر | بررسی خودکار |
 | --- | --- |
-| `Rules/Turns` یا [TurnsTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TurnsTests.cs) | `Turns` شامل ساعت، صف، پیش‌نمایش، بازپخش و شروع واقعی `m1` |
+| `Rules/Targeting`، [TargetingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TargetingTests.cs) یا [FacingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/FacingTests.cs) | `Targeting` شامل برد، دید، اثر جهت‌دار کارت، جهت پس از استفاده و پیشنهاد از مقصد |
+| `Rules/Turns` یا [TurnsTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TurnsTests.cs) | `Turns` شامل ساعت، صف، پیش‌نمایش، بازپخش، پیشنهاد جهت و شروع واقعی `m1` |
 | سلامت و شیلد در `Rules/Combat` | `Combat` شامل آزمون‌های نوبت وابسته به نیروهای زنده و `App` |
 | `Rules/Cards`، `CardsTests.cs`، `CardCyclingTests.cs`، `CatalogFixture.cs` یا [کاتالوگ نبرد](Content/Battle-Catalog.json) | `Cards` شامل اعتبارسنجی کاتالوگ، تطبیق با شروع `m1`، گردش کارت و زمان‌بندی نوبت‌ها |
 | کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` شامل آزمون‌های مشترک گردش کارت، بازپخش بُر و عدم مصرف در پیش‌نمایش نوبت |

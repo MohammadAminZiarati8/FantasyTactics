@@ -74,14 +74,17 @@ namespace Game.Rules.Tests
             }
         }
 
+        [Category("Targeting")]
         [TestCase("aldric", CardEffect.Melee)]
         [TestCase("lyra", CardEffect.Ranged)]
         [TestCase("thorgar", CardEffect.Ranged)]
         public void EachHeroHasDirectAttacksAndShields(string id, CardEffect attack)
         {
             var deck = team.Decks.Single(d => d.HeroId == id);
-            var effects = deck.Cards.Select(c => catalog.Cards[c.BaseId].Effect);
-            Assert.That(effects, Does.Contain(attack).And.Contain(CardEffect.Shield));
+            var cards = deck.Cards.Select(c => catalog.Cards[c.BaseId]);
+            var effects = cards.Select(c => (c.Effect, c.FacingAfterUse)).ToArray();
+            Assert.That(effects, Has.Member((attack, FacingBehavior.FaceTarget)));
+            Assert.That(effects, Has.Member((CardEffect.Shield, FacingBehavior.Preserve)));
         }
 
         [TestCase("blade", CardEffect.Melee)]

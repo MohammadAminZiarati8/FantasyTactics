@@ -10,17 +10,22 @@ namespace Game.Rules
     public sealed class Combatant
     {
         public string Id { get; }
+        public string DefinitionId { get; }
         public Team Team { get; }
         public Cell Position { get; }
         public Facing Facing { get; }
         public Vitals Vitals { get; }
 
-        public Combatant(string id, Team team, Cell position, Facing facing, Vitals vitals)
+        public Combatant(string id, Team team, Cell position, Facing facing, Vitals vitals, string definitionId = null)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A combatant ID is required.", nameof(id));
             if (!Enum.IsDefined(typeof(Team), team)) throw new ArgumentOutOfRangeException(nameof(team));
             if (!Enum.IsDefined(typeof(Facing), facing)) throw new ArgumentOutOfRangeException(nameof(facing));
             Id = id;
+            // Multiple enemy instances can share the same catalog definition.
+            if (definitionId != null && (definitionId.Length == 0 || definitionId.Any(char.IsWhiteSpace)))
+                throw new ArgumentException("Invalid unit definition ID.", nameof(definitionId));
+            DefinitionId = definitionId ?? id;
             Team = team;
             Position = position;
             Facing = facing;
@@ -58,6 +63,8 @@ namespace Game.Rules
             if (!Combatants.Any(c => c.Team == Team.Player) || !Combatants.Any(c => c.Team == Team.Enemy))
                 throw new ArgumentException("Both teams need a combatant.", nameof(combatants));
         }
+
+        internal Combatant Find(string id) => id != null && byId.TryGetValue(id, out var unit) ? unit : null;
 
         public Occupant OccupantAt(Cell cell, Team observer)
         {

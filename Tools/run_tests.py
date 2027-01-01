@@ -15,6 +15,7 @@ RULES = "Client/Assets/Game/Runtime/Rules/"
 CARDS = RULES + "Cards/"
 RANDOMNESS = RULES + "Randomness/"
 TURNS = RULES + "Turns/"
+TARGETING = RULES + "Targeting/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
 APP = "Client/Assets/Game/Runtime/App/"
 APP_TESTS = "Client/Assets/Game/Tests/EditMode/App/"
@@ -55,6 +56,8 @@ IMPACT = {
     TESTS + "CombatTests.cs": {"Combat"},
     TESTS + "RandomnessTests.cs": {"Randomness"},
     TESTS + "TurnsTests.cs": {"Turns"},  # Dependent tests also carry Board, Combat, Cards or Randomness.
+    TESTS + "TargetingTests.cs": {"Targeting"},
+    TESTS + "FacingTests.cs": {"Targeting"},
     APP + "Game.App.asmdef": {"App", "selector"} | UNITY,
     APP + "BattlefieldDefinition.cs": {"App"} | UNITY,
     APP + "BattlefieldReader.cs": {"App"} | UNITY,
@@ -92,6 +95,8 @@ def affected(path):
             return {"Cards"}
         if path + "/" == TURNS:
             return {"Turns"}
+        if path + "/" == TARGETING:
+            return {"Targeting"}
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
         if path + "/" in INPUT_MODULES:
@@ -130,6 +135,8 @@ def affected(path):
             return {"Cards"}
         if path.startswith(TURNS):
             return {"Turns"}
+        if path.startswith(TARGETING):
+            return {"Targeting"}
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -149,7 +156,8 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, CARDS, RANDOMNESS, TURNS, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
+    for module in (RULES, CARDS, RANDOMNESS, TURNS, TARGETING, TESTS, APP, APP_TESTS,
+                   *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES
     for folder, suffixes in (

@@ -40,11 +40,15 @@ namespace Game.Rules
             cell.X >= 0 && cell.X < Columns && cell.Y >= 0 && cell.Y < Rows;
         public bool Walkable(Cell cell) => Contains(cell) && !impassable.Contains(cell);
 
+        public bool HasLineOfSight(Cell from, Cell to) => HasLineOfSight(from, to, null);
+
         // Compare the next two grid boundary crossings as fractions without floating point.
         // A ray touching just a corner is blocked only if both side cells obstruct it.
-        public bool HasLineOfSight(Cell from, Cell to)
+        internal bool HasLineOfSight(Cell from, Cell to, Func<Cell, bool> occupied)
         {
             if (!Contains(from) || !Contains(to)) return false;
+            bool Blocks(Cell cell) => opaque.Contains(cell) || (occupied != null && occupied(cell));
+            if (opaque.Count == 0 && occupied == null) return true;
             int dx = Math.Abs(to.X - from.X), dy = Math.Abs(to.Y - from.Y);
             int sx = Math.Sign(to.X - from.X), sy = Math.Sign(to.Y - from.Y);
             int x = from.X, y = from.Y;
@@ -52,19 +56,19 @@ namespace Game.Rules
             {
                 long crossX = (2L * Math.Abs(x - from.X) + 1) * dy;
                 long crossY = (2L * Math.Abs(y - from.Y) + 1) * dx;
-                if (crossX == crossY && opaque.Contains(new Cell(x + sx, y))
-                    && opaque.Contains(new Cell(x, y + sy))) return false;
+                if (crossX == crossY && Blocks(new Cell(x + sx, y))
+                    && Blocks(new Cell(x, y + sy))) return false;
                 if (crossX <= crossY) x += sx;
                 if (crossY <= crossX) y += sy;
-                if ((x != to.X || y != to.Y) && opaque.Contains(new Cell(x, y))) return false;
+                if ((x != to.X || y != to.Y) && Blocks(new Cell(x, y))) return false;
             }
             return true;
         }
 
-        public bool InMeleeReach(Cell from, Cell to) =>
-            Contains(from) && Contains(to) && !from.Equals(to) &&
-            Math.Abs(to.X - from.X) <= 1 && Math.Abs(to.Y - from.Y) <= 1 &&
-            HasLineOfSight(from, to);
+        internal static bool Adjacent(Cell from, Cell to) => !from.Equals(to) &&
+            Math.Abs((long)to.X - from.X) <= 1 && Math.Abs((long)to.Y - from.Y) <= 1;
+
+        public bool InMeleeReach(Cell from, Cell to) => Adjacent(from, to) && HasLineOfSight(from, to);
     }
 
 }
