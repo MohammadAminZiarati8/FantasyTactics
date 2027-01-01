@@ -99,6 +99,22 @@ namespace Game.Rules
             exhausted.AddRange(source.Exhausted);
         }
 
+        // On a private copy of the initial deal only. Reassemble the shuffled stack with its top last.
+        internal void ArrangeOpening(CardCopy move, CardCopy attack)
+        {
+            for (int i = hand.Count - 1; i >= 0; i--) drawPile.Add(hand[i]);
+            hand.Clear();
+            void Reserve(CardCopy copy)
+            {
+                int slot = drawPile.FindIndex(c => c.Copy.CopyId == copy.CopyId);
+                hand.Add(drawPile[slot]);
+                drawPile.RemoveAt(slot);
+            }
+            Reserve(move);
+            Reserve(attack);
+            Refill();
+        }
+
         public bool TryConsume(int instanceId, CardUse use = CardUse.Ability)
         {
             if (use != CardUse.Ability && use != CardUse.NormalMove) return false;

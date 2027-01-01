@@ -98,6 +98,45 @@ if (battle.Confirm(step).Applied &&
 dotnet test DotNet/Rules.Tests/Game.Rules.Tests.csproj -c Release --filter "Name~CommandTrace" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 ```
 
+### اولین دست آموزشی
+
+فقط برای اولین شروع تأییدشدهٔ `m1` در هر حساب، ورودی `firstConfirmedM1Start` را روشن کن. مرجع تأیید شروع باید پرچم و نسخهٔ تنظیمات را مشخص کند. Rules سابقه‌ای از حساب نگه نمی‌دارد. شروع ردشده یا تأییدنشده حقی مصرف نمی‌کند. برای تکرار همان شروع پذیرفته‌شده، همهٔ ورودی‌ها از جمله ترتیب تیم و جایگاه‌های دسته، نسخهٔ محتوا و وضعیت تصادف پیش از بُر را دوباره بده. در تلاش تازه پس از باخت، ترک، لغو یا تکرار مرحلهٔ تمام‌شده پرچم خاموش است. نبود ورودی، نبود تنظیمات و هر مأموریت دیگری از جمله `m2` دست عادی می‌دهد.
+
+در [آزمون‌ها](Client/Assets/Game/Tests/EditMode/Rules/TutorialTests.cs) با همان چیدمان و کاتالوگ نمونهٔ بالا می‌توان پیشنهاد را بدون اجرای فرمان خواند.
+
+```csharp
+var config = CatalogFixture.ReadTutorial(CatalogFixture.Json("Tutorial-Opening.json"));
+var accepted = new TutorialStart("m1", firstConfirmedM1Start: true, config: config);
+var initial = new BattleState("battle1", setup, catalog, team.Decks, team.Inventory,
+    BattleRandom.FromSeed(42).Capture(), leaderId: "lyra", tutorial: accepted);
+var opening = initial.Opening;
+```
+
+[Tutorial-Opening.json](Content/Tutorial-Opening.json) با `missionId` به شناسهٔ مأموریت در [فایل میدان‌ها](Content/Campaign-Fields.json) وصل است. `version` عدد صحیح مثبت و نسخهٔ همین تنظیمات است. ترتیب آرایهٔ `candidates` اولویت را تعیین می‌کند. خواندن JSON فعلاً فقط در [مرز آزمون](Client/Assets/Game/Tests/EditMode/Rules/CatalogFixture.cs) است.
+
+| فیلد هر گزینه | معنا |
+|---|---|
+| `id` | شناسهٔ پایدار و یکتا در فهرست |
+| `heroId` | شناسهٔ تعریف قهرمان، اختیاری و در صورت حذف بدون محدودیت قهرمان |
+| `moveCardId` و `attackCardId` | شناسهٔ پایهٔ کارت حرکت عادی و کارت ضربهٔ مستقیم نزدیک یا دور |
+| `destination` | ستون با یک حرف بزرگ لاتین و ردیف از یک، مثلاً `D5` |
+| `targetId` | شناسهٔ حضور دشمن در `initial` میدان |
+
+شناسهٔ خالی، شناسهٔ تکراری گزینه، فیلد ناشناخته و قالب نادرست خانه خطای داده‌اند. در نبرد معتبر، گزینه‌ای که نسخهٔ لازم، مقصد یا هدف مجاز ندارد کنار می‌رود. اولین گزینه‌ای پذیرفته می‌شود که حرکت، تأیید جهت و ضربه از مقصد با قواعد همان نبرد مجاز باشند و نبرد پس از ضربه ادامه یابد. فهرست خالی، ظرفیت دست یا سقف اقدام کمتر از دو و نبود گزینهٔ معتبر به دست عادی و بازی آزاد می‌انجامند. اعتبارسنجی اولیهٔ چیدمان، مالکیت و دسته همیشه برقرار است.
+
+آغازگر، قهرمان اول ترتیب تیم است. لیدر و ترتیب استقرار در انتخاب کارت نقشی ندارند. برای هر کارت اولین جایگاه معتبر دستهٔ ذخیره‌شده را بگیر. اگر دو شناسهٔ پایه یکسان‌اند، نسخهٔ دوم از جایگاه بعدی همان پایه می‌آید. پس از بُر عادی همهٔ دسته‌ها، همین دو نسخه به ابتدای دست آغازگر می‌روند، نخست حرکت و سپس ضربه. ترتیب کشیدن بقیه، شمارهٔ نسخه‌ها، دست سایر قهرمان‌ها و هر سه جریان تصادف حفظ می‌شوند. در نمونهٔ بذر ۴۲، دست عادی `a04 a05 a11 a08` است. دست آموزشی `a05 a03 a04 a11` و ترتیب کشیدن `a08 a12 a06 a01 a07 a09 a10 a02` است. عضو آخر `DrawPile` اول کشیده می‌شود.
+
+[Opening](Client/Assets/Game/Runtime/Rules/Tutorial/TutorialOpening.cs) گزارش تغییرناپذیر آغاز نبرد است. `Requested`، `Found`، `UsedOrdinaryDeal`، `EvaluatedCount` و `Fallback` نتیجهٔ بررسی را می‌دهند. در صورت موفقیت، `Candidate`، `MovementCard`، `AttackCard` و `TargetCell` نسخه‌ها و هدف را مشخص می‌کنند. `Movement` مسیر، هزینه و جهت پیشنهادی را دارد. `Attack` پیش‌نمایش پس از تأیید جهت پیشنهادی است و `ProjectedEffect`، `Attack.ActionsRemaining` و `Attack.NextTurn` نتیجه و آمادگی با فرض پایان نوبت را نشان می‌دهند.
+
+برای اجرای هر گام، شناسهٔ نبرد، نیرو و بازبینی را با `Current` تطبیق بده و فرمان را با وضعیت جاری دوباره پیش‌نمایش کن. خود گزارش انتخاب فعال نیست. بین حرکت و ضربه، تأیید یکی از چهار جهت با بازیکن است. برای ادامه از هر بازبینی، حتی در `AwaitingFacing`، از `new Battle(state)` استفاده کن. دست و هزینه‌ها همان وضعیت ثبت‌شده می‌مانند. تعویض، تکمیل دست، بُر مجدد و نوبت‌های بعد عادی‌اند.
+
+از ریشه برای اجرای دستهٔ آموزش و بازتولید گزارش دست عادی، دست تضمینی، چهار جهت و گزینه‌های جایگزین این دو فرمان را اجرا کن.
+
+```powershell
+python Tools/run_tests.py --changed Content/Tutorial-Opening.json
+dotnet test DotNet/Rules.Tests/Game.Rules.Tests.csproj -c Release --filter "Name~TutorialTrace" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
+```
+
 ### هدف‌گیری و جهت ایستادن
 
 در [Rules/Targeting](Client/Assets/Game/Runtime/Rules/Targeting/) با `new TargetingQuery(setup, catalog, rules)` از چیدمان و کاتالوگ همان نبرد استفاده کن. `Combatant.Id` شناسهٔ حضور و `DefinitionId` کلید تعریف نیرو در کاتالوگ است. برای قهرمانی مثل آلدریک هر دو یکسان‌اند. برای راهزن اول، `m1_enemy_1` و `blade` را جدا بده. [آزمون m1](Client/Assets/Game/Tests/EditMode/Rules/CampaignTests.cs) اتصال این دو شناسه را نشان می‌دهد.
@@ -166,6 +205,7 @@ python Tools/run_tests.py --plan
 
 | تغییر | بررسی خودکار |
 | --- | --- |
+| `Rules/Tutorial`، `TutorialFixture.cs`، `TutorialTests.cs`، `TutorialSelectionTests.cs`، `TutorialConfigTests.cs` یا [تنظیمات آموزش](Content/Tutorial-Opening.json) | `Tutorial` شامل اعتبار تنظیمات، پخش، پیشنهاد، اجرای نوبت و بازپخش. آزمون‌های مشترک با تغییر میدان، کاتالوگ و قواعد وابسته نیز انتخاب می‌شوند. |
 | `Rules/Battle`، `BattleFixture.cs`، `BattleTests.cs`، `BattleTurnTests.cs`، `BattleCardTests.cs` یا `BattleOutcomeTests.cs` | `Battle` شامل فرمان‌ها، رد، بازپخش، تطبیق پیش‌نمایش با اجرا، خروج و نتیجهٔ نبرد |
 | `Rules/Combat/ResolvedEffect.cs`، `CombatFixture.cs`، `CombatResolutionTests.cs` یا `CombatPreviewTests.cs` | `Combat` شامل بررسی اثر، هدف، هزینه، کارت، صف، شمارش عملکرد و پایان منطقی |
 | `Rules/Targeting`، [TargetingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TargetingTests.cs) یا [FacingTests.cs](Client/Assets/Game/Tests/EditMode/Rules/FacingTests.cs) | `Targeting` شامل برد، دید، اثر جهت‌دار کارت، جهت پس از استفاده و پیشنهاد از مقصد |

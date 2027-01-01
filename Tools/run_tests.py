@@ -18,6 +18,7 @@ CARDS = RULES + "Cards/"
 RANDOMNESS = RULES + "Randomness/"
 TURNS = RULES + "Turns/"
 TARGETING = RULES + "Targeting/"
+TUTORIAL = RULES + "Tutorial/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
 APP = "Client/Assets/Game/Runtime/App/"
 APP_TESTS = "Client/Assets/Game/Tests/EditMode/App/"
@@ -69,6 +70,10 @@ IMPACT = {
     TESTS + "TurnsTests.cs": {"Turns"},  # Dependent tests also carry Board, Combat, Cards or Randomness.
     TESTS + "TargetingTests.cs": {"Targeting"},
     TESTS + "FacingTests.cs": {"Targeting"},
+    TESTS + "TutorialFixture.cs": {"Tutorial"},
+    TESTS + "TutorialTests.cs": {"Tutorial"},
+    TESTS + "TutorialSelectionTests.cs": {"Tutorial"},
+    TESTS + "TutorialConfigTests.cs": {"Tutorial"},
     APP + "Game.App.asmdef": {"App", "selector"} | UNITY,
     APP + "BattlefieldDefinition.cs": {"App"} | UNITY,
     APP + "BattlefieldReader.cs": {"App"} | UNITY,
@@ -90,6 +95,7 @@ IMPACT = {
     APP_PROJECT: {"App", "selector"},
     "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"} | UNITY,
     "Content/Battle-Catalog.json": {"Cards"},  # Validate the canonical data through the same Rules API.
+    "Content/Tutorial-Opening.json": {"Tutorial"},
     "Content/Account-Progression.json": {"progression"},
     "Tools/check_fields.py": {"fields"},
     "Tools/check_progression.py": {"progression"},
@@ -112,6 +118,8 @@ def affected(path):
             return {"Turns"}
         if path + "/" == TARGETING:
             return {"Targeting"}
+        if path + "/" == TUTORIAL:
+            return {"Tutorial"}
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
         if path + "/" in INPUT_MODULES:
@@ -154,6 +162,8 @@ def affected(path):
             return {"Turns"}
         if path.startswith(TARGETING):
             return {"Targeting"}
+        if path.startswith(TUTORIAL):
+            return {"Tutorial"}
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -173,7 +183,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, BATTLE, COMBAT, CARDS, RANDOMNESS, TURNS, TARGETING, TESTS, APP, APP_TESTS,
+    for module in (RULES, BATTLE, COMBAT, CARDS, RANDOMNESS, TURNS, TARGETING, TUTORIAL, TESTS, APP, APP_TESTS,
                    *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES

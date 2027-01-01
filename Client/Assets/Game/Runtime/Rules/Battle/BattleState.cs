@@ -22,6 +22,7 @@ namespace Game.Rules
         public MovementRules MovementRules { get; }
         public TargetingRules TargetingRules { get; }
         public string LeaderId { get; }
+        public TutorialOpening Opening { get; }
         public BattlePerformance Performance { get; }
         public BattleOutcome Outcome => Performance.Outcome;
         public BattleTime Now => turns.Now;
@@ -35,7 +36,8 @@ namespace Game.Rules
 
         public BattleState(string id, BattleSetup setup, BattleCatalog catalog, IReadOnlyList<HeroDeck> decks,
             IEnumerable<CardCopy> inventory, BattleRandomState random, TurnRules rules = null,
-            MovementRules movement = null, int handSize = 4, TargetingRules targeting = null, string leaderId = null)
+            MovementRules movement = null, int handSize = 4, TargetingRules targeting = null, string leaderId = null,
+            TutorialStart tutorial = null)
         {
             Id = BattleCatalog.Identifier(id);
             Setup = setup ?? throw new ArgumentNullException(nameof(setup));
@@ -69,6 +71,8 @@ namespace Game.Rules
             Heroes = new ReadOnlyDictionary<string, CardZones>(dealt.ToDictionary(
                 pair => players[pair.Key].Id, pair => new CardZones(pair.Value), StringComparer.Ordinal));
             Random = trial.Capture();
+            Opening = TutorialOpening.Select(this, team[0], tutorial, out var selected);
+            Heroes = selected.Heroes;
         }
 
         internal BattlePreview Reject(BattleCommand command, CommandRejection reason) =>
@@ -219,16 +223,38 @@ namespace Game.Rules
                 cost: cost, order: turns.PreviewActionCost(cost));
         }
 
-        internal BattleState(BattleState source, BattlePreview plan)
+        private BattleState(BattleState source)
         {
             Id = source.Id;
-            Revision = checked(source.Revision + 1);
             Catalog = source.Catalog;
-            Setup = plan.ProjectedSetup ?? source.Setup;
             MovementRules = source.MovementRules;
             TargetingRules = source.TargetingRules;
             LeaderId = source.LeaderId;
+            Opening = source.Opening;
             turns = new TurnQueue(source.turns);
+        }
+
+        private static IReadOnlyDictionary<string, CardZones> WithCards(BattleState source, HeroCards cards)
+        {
+            var heroes = new Dictionary<string, CardZones>(source.Heroes, StringComparer.Ordinal);
+            heroes[source.Active.Id] = new CardZones(cards);
+            return new ReadOnlyDictionary<string, CardZones>(heroes);
+        }
+
+        // A candidate starts from the same validated, already shuffled revision zero.
+        internal BattleState(BattleState initial, CardCopy move, CardCopy attack) : this(initial)
+        {
+            Setup = initial.Setup;
+            Random = initial.Random;
+            var cards = new HeroCards(initial.Heroes[initial.Active.Id], BattleRandom.Restore(Random).Shuffle);
+            cards.ArrangeOpening(move, attack);
+            Heroes = WithCards(initial, cards);
+        }
+
+        internal BattleState(BattleState source, BattlePreview plan) : this(source)
+        {
+            Revision = checked(source.Revision + 1);
+            Setup = plan.ProjectedSetup ?? source.Setup;
             var actor = source.Active;
             var kind = plan.Command.Kind;
             bool playerPlay = kind == CommandKind.Move || kind == CommandKind.PlayCard;
@@ -277,13 +303,7 @@ namespace Game.Rules
                 turns.TryStartNext();
             }
 
-            Heroes = source.Heroes;
-            if (cards != null)
-            {
-                var heroes = new Dictionary<string, CardZones>(source.Heroes, StringComparer.Ordinal);
-                heroes[actor.Id] = new CardZones(cards);
-                Heroes = new ReadOnlyDictionary<string, CardZones>(heroes);
-            }
+            Heroes = cards == null ? source.Heroes : WithCards(source, cards);
             Random = trial?.Capture() ?? source.Random;
         }
     }

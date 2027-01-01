@@ -1,0 +1,9 @@
+{
+  "missionId": "m1",
+  "version": 1,
+  "candidates": [
+    {"id": "knight_cut", "heroId": "aldric", "moveCardId": "guard", "attackCardId": "sword_cut", "destination": "D5", "targetId": "m1_enemy_1"},
+    {"id": "ranger_shot", "heroId": "lyra", "moveCardId": "leather_guard", "attackCardId": "quick_shot", "destination": "C6", "targetId": "m1_enemy_1"},
+    {"id": "storm_bolt", "heroId": "thorgar", "moveCardId": "static_ward", "attackCardId": "bolt", "destination": "E6", "targetId": "m1_enemy_1"}
+  ]
+}

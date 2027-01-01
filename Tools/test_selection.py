@@ -264,6 +264,54 @@ class SelectionTests(unittest.TestCase):
                 self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
                 self.assertEqual(state.read_bytes(), before)
 
+    def test_tutorial_content_metadata_and_deleted_inputs_keep_failed_baseline(self):
+        content = "Content/Tutorial-Opening.json"
+        sources = [runner.TUTORIAL + name + ".cs" for name in ("TutorialStart", "TutorialOpening", "Removed")]
+        sources += [runner.TESTS + name + ".cs" for name in
+                    ("TutorialFixture", "TutorialTests", "TutorialSelectionTests", "TutorialConfigTests")]
+        paths = [content, runner.TUTORIAL.rstrip("/") + ".meta", *sources, *(p + ".meta" for p in sources)]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual({"Tutorial"}, runner.select([path]))
+        self.assertEqual(runner.ALL, runner.select([*paths, runner.TUTORIAL + "Unknown.asmdef.meta"]))
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            for name in paths:
+                file = runner.ROOT / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            for name in (content, paths[1], sources[2], sources[-1], sources[2] + ".meta", sources[-1] + ".meta"):
+                (runner.ROOT / name).unlink()
+            with patch.object(runner, "STATE", state), patch.object(runner.subprocess, "run") as run, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with patch("sys.argv", ["run_tests.py", "--plan"]):
+                    self.assertEqual(0, runner.main())
+                    run.assert_not_called()
+                    self.assertEqual(before, state.read_bytes())
+                run.return_value.returncode = 1
+                with patch("sys.argv", ["run_tests.py"]):
+                    self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Tutorial"]), cwd=runner.ROOT)
+                self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
+                self.assertEqual(before, state.read_bytes())
+
+    def test_tutorial_mixed_dependencies_run_once_per_project(self):
+        paths = [runner.TUTORIAL + "TutorialOpening.cs.meta", runner.TESTS + "TutorialTests.cs",
+                 "Content/Tutorial-Opening.json", "Content/Campaign-Fields.json", "Content/Battle-Catalog.json",
+                 runner.BATTLE + "BattleState.cs", runner.COMBAT + "ResolvedEffect.cs", runner.TURNS + "TurnQueue.cs",
+                 runner.RULES + "Board/Movement.cs", runner.TARGETING + "TargetingQuery.cs",
+                 runner.RANDOMNESS + "BattleRandomState.cs"]
+        categories = {"Tutorial", "Battle", "Campaign", "Cards", "Combat", "Movement", "Randomness", "Targeting", "Turns"}
+        for extra in ([], [runner.RULES + "Board/BattleSetup.cs"]):
+            rules = (categories - {"Campaign", "Movement"}) | {"Board"} if extra else categories
+            checks = runner.select(paths + extra)
+            self.assertEqual(rules | runner.UNITY | {"App", "fields", "progression"}, checks)
+            self.assertEqual([runner.dotnet(runner.PROJECT, rules), runner.dotnet(runner.APP_PROJECT, ["App"])],
+                             [cmd for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
+
     def test_combat_effects_metadata_and_mixed_deletions_keep_failed_baseline(self):
         sources = [runner.COMBAT + "ResolvedEffect.cs", runner.TESTS + "CombatFixture.cs",
                    runner.TESTS + "CombatPreviewTests.cs", runner.TESTS + "CombatResolutionTests.cs"]

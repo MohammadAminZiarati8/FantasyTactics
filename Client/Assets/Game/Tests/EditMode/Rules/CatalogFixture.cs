@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
@@ -10,17 +11,36 @@ namespace Game.Rules.Tests
     // Test boundary only, like CampaignTests. Rules receives typed data and never reads JSON or files.
     internal static class CatalogFixture
     {
-        public static JObject Json()
+        public static JObject Json(string file = "Battle-Catalog.json")
         {
 #if UNITY_EDITOR
-            string path = Path.Combine(UnityEngine.Application.dataPath, "..", "..", "Content", "Battle-Catalog.json");
+            string path = Path.Combine(UnityEngine.Application.dataPath, "..", "..", "Content", file);
 #else
-            string path = Path.Combine(AppContext.BaseDirectory, "Battle-Catalog.json");
+            string path = Path.Combine(AppContext.BaseDirectory, file);
 #endif
             return JObject.Parse(File.ReadAllText(path), new JsonLoadSettings
             {
                 DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
             });
+        }
+
+        public static TutorialConfig ReadTutorial(JObject root)
+        {
+            OnlyFields(root, "missionId", "version", "candidates");
+            TutorialCandidate Candidate(JToken item)
+            {
+                OnlyFields(item, "id", "heroId", "moveCardId", "attackCardId", "destination", "targetId");
+                string cell = Text(item, "destination");
+                // A well-formed label outside this particular battlefield is a gameplay rejection.
+                if (cell.Length < 2 || cell[0] < 'A' || cell[0] > 'Z' || cell[1] == '0' ||
+                    !int.TryParse(cell.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int row))
+                    throw new ArgumentException($"Invalid destination '{cell}'.");
+                return new TutorialCandidate(Text(item, "id"), Text(item, "moveCardId"), Text(item, "attackCardId"),
+                    new Cell(cell[0] - 'A', row - 1), Text(item, "targetId"),
+                    item["heroId"] == null ? null : Text(item, "heroId"));
+            }
+            return new TutorialConfig(Text(root, "missionId"), Number(root, "version"),
+                Required(root, "candidates", JTokenType.Array).Select(Candidate));
         }
 
         public static (BattleCatalog Catalog, StarterTeam Team) Read(JObject root)
