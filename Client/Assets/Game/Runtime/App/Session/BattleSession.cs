@@ -34,12 +34,34 @@ namespace Game.App
         private StoreStatus? unavailable;
 
         public BattleSnapshot Current => committed.Snapshot;
+        public ConfirmedBattle Confirmation => committed.Start;
         public ActionPreview Selection { get { lock (writer) return selection; } }
 
         private BattleSession(IBattleStore store, StoredBattle value)
         {
             this.store = store;
             committed = value;
+        }
+
+        // Confirmation and local creation can fail independently. Only a stored revision is playable.
+        public static (StartStatus Status, ConfirmedBattle Confirmation, StoreStatus? Storage, BattleSession Session)
+            Start(IBattleStore store, IGameBackend backend, BattleStartRequest request)
+        {
+            if (store == null) throw new ArgumentNullException(nameof(store));
+            if (backend == null) throw new ArgumentNullException(nameof(backend));
+            var (status, receipt) = backend.ConfirmStart(request);
+            if (status != StartStatus.Confirmed) return (status, null, null, null);
+            if (receipt == null || !receipt.Request.Matches(request))
+                return (StartStatus.Unconfirmed, null, null, null);
+
+            var opened = Create(store, receipt);
+            if (opened.Status == StoreStatus.Conflict)
+            {
+                // A concurrent retry may have stored revision zero or already played further.
+                var existing = Resume(store, receipt.BattleId);
+                if (receipt.SameRegistration(existing.Session?.Confirmation)) opened = existing;
+            }
+            return (status, receipt, opened.Status, opened.Session);
         }
 
         public static (StoreStatus Status, BattleSession Session) Create(IBattleStore store, ConfirmedBattle start)

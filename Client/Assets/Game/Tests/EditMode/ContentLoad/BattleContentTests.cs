@@ -25,7 +25,11 @@ namespace Game.ContentLoad.Tests
         {
             var store = new InMemoryBattleStore();
             var opened = await CampaignBootstrap.StartAsync(store, content =>
-                content.SampleM1("editor", 42, firstConfirmedM1Start: true));
+            {
+                IGameBackend backend = new LocalGameBackend(content, seed: () => 42);
+                var request = content.PrepareDeployment("m1").Request(LocalGameBackend.TestAccountId, "editor");
+                return backend.ConfirmStart(request).Confirmation;
+            });
             Assert.That(opened.Status, Is.EqualTo(StoreStatus.Success));
             var session = opened.Session;
             var initial = session.Current;
@@ -37,7 +41,7 @@ namespace Game.ContentLoad.Tests
             Assert.That(initial.Heroes["aldric"].Hand.Select(c => c.CopyId), Is.EqualTo(new[] { "a05", "a03", "a04", "a11" }));
             var step = session.Select(initial.Key.Move(5, new CellPosition(3, 4)));
             Assert.That(session.Confirm(step).Applied, Is.True);
-            session = BattleSession.Resume(store, "editor").Session;
+            session = BattleSession.Resume(store, initial.BattleId).Session;
             Assert.That(session.Current.Phase, Is.EqualTo(BattlePhase.AwaitingFacing));
             Assert.That(session.Execute(session.Current.Key.ConfirmFacing(Facing.North)).Applied, Is.True);
             var hit = session.Select(session.Current.Key.PlayCard(3, "m1_enemy_1"));
@@ -106,13 +110,13 @@ namespace Game.ContentLoad.Tests
             var files = Files();
             files[2] = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(files[2]).Replace("\"D5\"", "\"Z42\""));
             var content = Parse(files);
-            var input = content.SampleM1("first", 42, true);
-            var session = BattleSession.Create(new InMemoryBattleStore(), input).Session;
+            var backend = new LocalGameBackend(content, seed: () => 42);
+            var store = new InMemoryBattleStore();
+            BattleSession Open(string mission) => BattleSession.Start(store, backend,
+                content.PrepareDeployment(mission).Request(LocalGameBackend.TestAccountId, mission)).Session;
+            var session = Open("m1");
             Assert.That(session.Current.Opening.Fallback, Is.EqualTo(OpeningFallback.NoValidCandidate));
-            var starts = content.Campaign.Field("m2").Starts;
-            var heroes = input.TeamOrder.Select((h, i) => new SavedHero(h.Id, h.DefinitionId, starts[i], h.Facing, h.Deck));
-            var other = content.BindConfirmed("next", "m2", "lyra", heroes, input.Inventory, 42, false);
-            var ordinary = BattleSession.Create(new InMemoryBattleStore(), other).Session;
+            var ordinary = Open("m2");
             Assert.That(ordinary.Current.Opening.UsedOrdinaryDeal, Is.True);
             Assert.That(ordinary.Current.TutorialVersion, Is.Null);
             Assert.That(ordinary.Current.Heroes["aldric"].Hand.Select(c => c.CopyId),

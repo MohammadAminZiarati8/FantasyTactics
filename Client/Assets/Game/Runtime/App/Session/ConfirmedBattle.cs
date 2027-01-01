@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
@@ -11,6 +12,7 @@ namespace Game.App
     // These are inputs from an already accepted start, never inferred from gameplay.
     public sealed class BattleSettings
     {
+        public int Version { get; }
         internal Rules.TurnRules Turns { get; }
         internal Rules.MovementRules Movement { get; }
         internal Rules.TargetingRules Targeting { get; }
@@ -21,8 +23,11 @@ namespace Game.App
             int maxExchanges = 1, int maxCardsPerExchange = 1, int directions = 4, bool passAllies = true,
             bool passEnemies = false, IReadOnlyDictionary<string, (bool? Allies, bool? Enemies)> traversal = null,
             MeleePattern meleePattern = MeleePattern.Adjacent, RangeMetric rangeMetric = RangeMetric.Euclidean,
-            int minRange = 1, bool combatantsBlockSight = false, bool includeRearDiagonals = true, int rearArcDegrees = 90)
+            int minRange = 1, bool combatantsBlockSight = false, bool includeRearDiagonals = true, int rearArcDegrees = 90,
+            int version = 1)
         {
+            if (version <= 0) throw new ArgumentOutOfRangeException(nameof(version));
+            Version = version;
             HandSize = handSize;
             Turns = new Rules.TurnRules(actionLimit, waitingCost, confirmWait, enemyWaitingCap,
                 exchangeCost, exchangeActions, maxExchanges, maxCardsPerExchange);
@@ -66,13 +71,20 @@ namespace Game.App
 
     public sealed class ConfirmedBattle
     {
+        public BattleStartRequest Request { get; }
+        public string RequestId => Request.RequestId;
+        public string AccountId => Request.AccountId;
         public string BattleId { get; }
-        public string MissionId => Deployment.Id;
-        public string LeaderId { get; }
+        public DateTimeOffset StartedUtc { get; }
+        public string GameDayId { get; }
+        public string MissionId => Request.MissionId;
+        public string LeaderId => Request.LeaderId;
         public BattlefieldView Deployment { get; }
-        public IReadOnlyList<SavedHero> TeamOrder { get; }
+        public IReadOnlyList<SavedHero> TeamOrder => Request.TeamOrder;
         public IReadOnlyList<OwnedCard> Inventory { get; }
         public ulong Seed { get; }
+        public int RandomAlgorithmVersion { get; } = Rules.BattleRandom.AlgorithmVersion;
+        public int SeedDerivationVersion { get; } = Rules.BattleRandom.SeedDerivationVersion;
         public bool FirstConfirmedM1Start { get; }
         public int CatalogVersion { get; }
         public int? TutorialVersion => tutorial?.Version;
@@ -80,14 +92,15 @@ namespace Game.App
         private readonly Rules.BattleCatalog catalog;
         private readonly Rules.TutorialConfig tutorial;
 
-        internal ConfirmedBattle(string battleId, string leaderId, BattlefieldDefinition field,
-            IEnumerable<SavedHero> heroes, IEnumerable<OwnedCard> inventory, ulong seed, bool firstConfirmedM1Start,
+        internal ConfirmedBattle(string battleId, BattleStartRequest request, DateTimeOffset started,
+            BattlefieldView field, IEnumerable<OwnedCard> inventory, ulong seed, bool firstConfirmedM1Start,
             BattleSettings settings, int catalogVersion, Rules.BattleCatalog catalog, Rules.TutorialConfig tutorial)
         {
+            Request = request;
             BattleId = battleId;
-            LeaderId = leaderId ?? throw new ArgumentNullException(nameof(leaderId));
-            Deployment = BattlefieldReader.Convert(field);
-            TeamOrder = Array.AsReadOnly(heroes.ToArray());
+            StartedUtc = started.ToUniversalTime();
+            GameDayId = StartedUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            Deployment = field;
             Inventory = Array.AsReadOnly(inventory.ToArray());
             Seed = seed;
             FirstConfirmedM1Start = firstConfirmedM1Start;
@@ -97,14 +110,31 @@ namespace Game.App
             this.tutorial = tutorial;
         }
 
-        internal Rules.BattleState Initialize()
+        internal bool SameRegistration(ConfirmedBattle other) => other != null &&
+            BattleId == other.BattleId && Request.Matches(other.Request) &&
+            StartedUtc == other.StartedUtc && GameDayId == other.GameDayId && Seed == other.Seed &&
+            FirstConfirmedM1Start == other.FirstConfirmedM1Start &&
+            Deployment.LayoutId == other.Deployment.LayoutId && Deployment.ContentVersion == other.Deployment.ContentVersion &&
+            Settings.Version == other.Settings.Version && CatalogVersion == other.CatalogVersion &&
+            TutorialVersion == other.TutorialVersion && RandomAlgorithmVersion == other.RandomAlgorithmVersion &&
+            SeedDerivationVersion == other.SeedDerivationVersion && Inventory.SequenceEqual(other.Inventory);
+
+        internal static (Rules.HeroDeck[] Decks, IEnumerable<Rules.CardCopy> Copies) ResolveTeam(
+            BattleStartRequest request, IEnumerable<OwnedCard> inventory)
         {
-            var copies = Inventory.ToDictionary(c => c.CopyId, c => new Rules.CardCopy(c.CopyId, c.BaseId, c.Level));
+            var copies = inventory.ToDictionary(c => c.CopyId, c => new Rules.CardCopy(c.CopyId, c.BaseId, c.Level));
             Rules.CardCopy Resolve(string id) => copies.TryGetValue(id, out var copy)
                 ? copy : throw new ArgumentException($"Missing inventory copy '{id}'.");
-            var decks = TeamOrder.Select(h => new Rules.HeroDeck(h.DefinitionId, h.Deck.Select(Resolve))).ToArray();
-            return new Rules.BattleState(BattleId, Deployment.Setup, catalog, decks, copies.Values,
-                Rules.BattleRandom.FromSeed(Seed).Capture(), Settings.Turns, Settings.Movement, Settings.HandSize,
+            var decks = request.TeamOrder.Select(h => new Rules.HeroDeck(h.DefinitionId, h.Deck.Select(Resolve))).ToArray();
+            return (decks, copies.Values);
+        }
+
+        internal Rules.BattleState Initialize()
+        {
+            var (decks, copies) = ResolveTeam(Request, Inventory);
+            return new Rules.BattleState(BattleId, Deployment.Setup, catalog, decks, copies,
+                Rules.BattleRandom.FromSeed(Seed, RandomAlgorithmVersion, SeedDerivationVersion).Capture(),
+                Settings.Turns, Settings.Movement, Settings.HandSize,
                 Settings.Targeting, LeaderId, new Rules.TutorialStart(MissionId, FirstConfirmedM1Start, tutorial));
         }
     }

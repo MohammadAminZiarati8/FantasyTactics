@@ -51,7 +51,8 @@ namespace Game.ContentLoad.Tests
             foreach (var bundle in new[] { disk, request })
             {
                 var campaign = bundle.Campaign;
-                Assert.That(bundle.SampleM1("first", 42, true).CatalogVersion, Is.EqualTo(1));
+                var start = bundle.PrepareDeployment("m1").Request(LocalGameBackend.TestAccountId, "first");
+                Assert.That(new LocalGameBackend(bundle).ConfirmStart(start).Confirmation.CatalogVersion, Is.EqualTo(1));
                 Assert.That(bundle.TutorialVersion, Is.EqualTo(1));
                 Assert.That(campaign.Version, Is.EqualTo(1));
                 Assert.That(campaign.Field("m1").LayoutId, Is.EqualTo("narvan_m1"));

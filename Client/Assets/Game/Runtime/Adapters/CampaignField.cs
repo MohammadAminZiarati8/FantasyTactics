@@ -34,12 +34,15 @@ namespace Game.Adapters
         public int Columns { get; }
         public int Rows { get; }
         public IReadOnlyList<CellPosition> Starts { get; }
+        public bool FixedDeployment { get; }
+        public IReadOnlyList<WaveInspection> RevealedWaves { get; }
         public IReadOnlyList<EnemySpawn> Initial { get; }
         public IReadOnlyList<TerrainTile> Terrain { get; }
 
         internal CampaignField(string id, string layoutId, string region, MissionObjective objective,
             MissionDifficulty difficulty, string targetId, int? survivalUntil, int columns, int rows,
-            List<CellPosition> starts, List<EnemySpawn> initial, List<TerrainTile> terrain)
+            List<CellPosition> starts, List<EnemySpawn> initial, List<TerrainTile> terrain,
+            bool fixedDeployment, List<WaveInspection> revealedWaves)
         {
             Id = id;
             LayoutId = layoutId;
@@ -51,6 +54,8 @@ namespace Game.Adapters
             Columns = columns;
             Rows = rows;
             Starts = starts.AsReadOnly();
+            FixedDeployment = fixedDeployment;
+            RevealedWaves = revealedWaves.AsReadOnly();
             Initial = initial.AsReadOnly();
             Terrain = terrain.AsReadOnly();
         }

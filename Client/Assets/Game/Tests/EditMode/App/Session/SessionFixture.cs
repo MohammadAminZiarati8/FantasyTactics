@@ -7,6 +7,26 @@ using NUnit.Framework;
 
 namespace Game.App.Tests
 {
+    // P17's synthetic receipts (custom IDs, facings and inventories) are test fixtures only.
+    internal static class SessionInputs
+    {
+        internal static ConfirmedBattle SampleM1(this BattleContent content, string id, ulong seed, bool first)
+        {
+            var plan = content.PrepareDeployment("m1");
+            return content.BindConfirmed(id, plan.MissionId, plan.LeaderId, plan.TeamOrder,
+                content.StarterInventory, seed, first);
+        }
+
+        internal static ConfirmedBattle BindConfirmed(this BattleContent content, string id, string mission,
+            string leader, IEnumerable<SavedHero> heroes, IEnumerable<OwnedCard> copies, ulong seed,
+            bool first, BattleSettings settings = null)
+        {
+            var request = new BattleStartRequest("fixture", id, mission, leader, heroes);
+            return content.BindConfirmed(id, request, DateTimeOffset.UnixEpoch, content.BuildDeployment(request),
+                copies, seed, first, settings ?? new BattleSettings());
+        }
+    }
+
     [Category("Session"), Category("App"), Category("Campaign"), Category("Tutorial"), Category("Battle"),
      Category("Cards"), Category("Turns"), Category("Combat"), Category("Board"), Category("Movement"),
      Category("Targeting"), Category("Randomness")]
@@ -64,7 +84,8 @@ namespace Game.App.Tests
             Input = Content.SampleM1(Id, 42, true);
         }
 
-        protected static BattleContent ReadContent(Func<string, string> changeCatalog = null)
+        protected static BattleContent ReadContent(Func<string, string> changeCatalog = null,
+            Func<string, string> changeCampaign = null)
         {
 #if UNITY_EDITOR
             var root = Path.Combine(UnityEngine.Application.dataPath, "..", "..", "Content");
@@ -75,7 +96,9 @@ namespace Game.App.Tests
             var catalog = Bytes("Battle-Catalog");
             var utf8 = System.Text.Encoding.UTF8;
             if (changeCatalog != null) catalog = utf8.GetBytes(changeCatalog(utf8.GetString(catalog)));
-            return BattleContent.Parse(Bytes("Campaign-Fields"), catalog, Bytes("Tutorial-Opening"));
+            var campaign = Bytes("Campaign-Fields");
+            if (changeCampaign != null) campaign = utf8.GetBytes(changeCampaign(utf8.GetString(campaign)));
+            return BattleContent.Parse(campaign, catalog, Bytes("Tutorial-Opening"));
         }
 
         [SetUp]

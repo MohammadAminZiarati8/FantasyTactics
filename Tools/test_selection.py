@@ -72,6 +72,47 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual({group, "Session", "ContentLoad"}, runner.select([path]))
         self.assertEqual({"App", "ContentLoad"}, runner.select([paths[2], runner.APP_TESTS + "ArchitectureTests.cs"]))
 
+    def test_backend_contract_includes_deployment_and_stays_in_app(self):
+        adapter = runner.ADAPTERS + "LocalGameBackend.cs"
+        sources = [runner.SESSION + name + ".cs" for name in ("DeploymentPlan", "IGameBackend")]
+        tests = [runner.SESSION_TESTS + name + ".cs" for name in ("DeploymentTests", "BackendContractTests")]
+        for path in [adapter, *sources, *tests]:
+            # The P17 fixture also constructs its inputs through the shared request and deployment types.
+            expected = {"Session"} if path in sources else {"BackendContract"}
+            if path not in tests:
+                expected.add("ContentLoad")
+            if path == adapter:
+                expected.add("selector")
+            for suffix in ("", ".meta"):
+                with self.subTest(path=path + suffix):
+                    checks = runner.select([path + suffix])
+                    self.assertEqual(expected, checks)
+                    group = "Session" if path in sources else "BackendContract"
+                    self.assertEqual([runner.dotnet(runner.APP_PROJECT, [group])],
+                                     [cmd for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
+        for shared in (runner.SESSION + "ConfirmedBattle.cs", runner.SESSION + "BattleSession.cs",
+                       runner.ADAPTERS + "BattleContent.cs", runner.ADAPTERS + "CampaignField.cs",
+                       runner.SESSION_TESTS + "SessionFixture.cs", "Content/Tutorial-Opening.json"):
+            self.assertEqual(runner.select([shared]) | {"ContentLoad"}, runner.select([shared, *sources, *tests]))
+        self.assertEqual({"App"}, runner.select([*tests, runner.APP_TESTS + "ArchitectureTests.cs"]))
+        self.assertEqual(runner.ALL, runner.select([adapter, runner.APP + "Unknown.asmref"]))
+
+    def test_deleted_backend_source_and_failed_discovery_keep_baseline(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            path = runner.ROOT / runner.SESSION_TESTS / "BackendContractTests.cs.meta"
+            path.parent.mkdir(parents=True)
+            path.touch()
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            path.unlink()
+            with patch.object(runner, "STATE", state), patch("sys.argv", ["run_tests.py"]), \
+                    patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+                run.return_value.returncode = 1
+                self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.APP_PROJECT, ["BackendContract"]), cwd=runner.ROOT)
+                self.assertEqual(before, state.read_bytes())
+
     def test_deleted_session_meta_and_failed_discovery_keep_baseline(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             paths = [folder.rstrip("/") + ".meta" for folder in (runner.SESSION, runner.SESSION_TESTS)]

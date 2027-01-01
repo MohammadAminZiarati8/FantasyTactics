@@ -76,7 +76,10 @@ namespace Game.Adapters
         private static CampaignField ReadField(JToken map, string id, JObject regions, JObject units, JObject tiles)
         {
             Fields(map, "id", "layout", "decision", "region", "title", "task", "prev", "goal", "diff",
-                "tip", "columns", "rows", "starts", "tiles", "initial", "study", "target", "survival", "effects", "boss");
+                "tip", "columns", "rows", "starts", "tiles", "initial", "study", "target", "survival", "effects", "boss",
+                "fixedDeployment");
+            bool fixedDeployment = map["fixedDeployment"] != null &&
+                (bool)Required(map, "fixedDeployment", JTokenType.Boolean);
             if (map["decision"] != null) Positive(map, "decision");
             foreach (var name in new[] { "title", "task", "tip", "study" })
                 if (map[name] != null) Text(map, name);
@@ -115,7 +118,7 @@ namespace Game.Adapters
             }
 
             var (objective, target, until) = ReadObjective(map, enemyIds);
-            ValidateExtensions(map, units, enemyIds, columns, rows);
+            var revealed = ReadExtensions(map, units, enemyIds, columns, rows);
             var difficulty = Text(map, "diff") switch
             {
                 "آسان" => MissionDifficulty.Easy,
@@ -124,11 +127,11 @@ namespace Game.Adapters
                 var value => throw new InvalidDataException($"Unsupported diff '{value}'.")
             };
             return new CampaignField(id, layout, region, objective, difficulty, target, until,
-                columns, rows, starts, initial, terrain.Values.ToList());
+                columns, rows, starts, initial, terrain.Values.ToList(), fixedDeployment, revealed);
         }
 
         // Validate the other version-one fields without assuming their roles are playable in P10.
-        private static void ValidateExtensions(JToken map, JObject units, HashSet<string> ids, int columns, int rows)
+        private static List<WaveInspection> ReadExtensions(JToken map, JObject units, HashSet<string> ids, int columns, int rows)
         {
             if (map["boss"] != null)
             {
@@ -148,23 +151,39 @@ namespace Game.Adapters
                     if (effect.Value["uses"] != null) Positive(effect.Value, "uses");
                     if (effect.Value["bypassShield"] != null) Required(effect.Value, "bypassShield", JTokenType.Boolean);
                 }
-            if (map["survival"] == null) return;
+            var revealed = new List<WaveInspection>();
+            if (map["survival"] == null) return revealed;
             var survival = Object(map, "survival");
             Fields(survival, "until", "cap", "waves");
             Positive(survival, "cap");
             foreach (var wave in Items(survival, "waves"))
             {
-                Fields(wave, "time", "enemies");
-                Positive(wave, "time");
-                foreach (var enemy in Items(wave, "enemies"))
+                Fields(wave, "time", "enemies", "reveal");
+                int time = Positive(wave, "time");
+                var enemies = Items(wave, "enemies");
+                var types = new List<string>();
+                var cells = new List<CellPosition>();
+                foreach (var enemy in enemies)
                 {
                     Fields(enemy, "id", "role", "unit", "cell");
                     if (!ids.Add(Identifier(enemy, "id"))) throw new InvalidDataException($"Duplicate ID at '{enemy.Path}'.");
                     Reference(enemy, "role", units);
-                    Reference(enemy, "unit", units);
-                    Position(Required(enemy, "cell", JTokenType.String), columns, rows);
+                    types.Add(Reference(enemy, "unit", units));
+                    cells.Add(Position(Required(enemy, "cell", JTokenType.String), columns, rows));
                 }
+                // Omit undisclosed waves entirely, including the number of hidden waves.
+                if (wave["reveal"] == null) continue;
+                var fields = Required(wave, "reveal", JTokenType.Array)
+                    .Select(v => (string)RequireType(v, JTokenType.String)).ToArray();
+                if (fields.Length == 0) continue;
+                if (fields.Except(new[] { "time", "count", "units", "cells" }).Any())
+                    throw new InvalidDataException($"Unknown wave disclosure at '{wave.Path}'.");
+                revealed.Add(new WaveInspection(fields.Contains("time") ? time : null,
+                    fields.Contains("count") ? enemies.Count : null,
+                    fields.Contains("units") ? types : Array.Empty<string>(),
+                    fields.Contains("cells") ? cells : Array.Empty<CellPosition>()));
             }
+            return revealed;
         }
 
         private static Dictionary<CellPosition, TerrainTile> ReadTerrain(

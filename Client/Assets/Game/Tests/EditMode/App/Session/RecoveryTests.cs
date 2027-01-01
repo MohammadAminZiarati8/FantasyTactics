@@ -144,8 +144,8 @@ namespace Game.App.Tests
             var units = field.Combatants.Where(c => !terminal || c.Team == Team.Player || c.Id == Enemy).ToArray();
             var definition = new BattlefieldDefinition(field.Id, field.LayoutId, field.ContentVersion, 8, 8,
                 Content.Campaign.Field(field.Id).Terrain, units);
-            Start(new ConfirmedBattle(Id, "lyra", definition, low.TeamOrder, low.Inventory, 42, false, low.Settings,
-                low.CatalogVersion, low.Initialize().Catalog, null));
+            Start(new ConfirmedBattle(Id, low.Request, low.StartedUtc, BattlefieldReader.Convert(definition),
+                low.Inventory, 42, false, low.Settings, low.CatalogVersion, low.Initialize().Catalog, null));
             Apply(Key.Move(5, D5));
             Apply(Key.ConfirmFacing(), true);
             var result = FailAndRetry(Key.PlayCard(4, Enemy));

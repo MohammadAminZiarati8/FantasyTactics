@@ -29,24 +29,28 @@ namespace Game.App.Tests
             reference.StartsWith("System.", StringComparison.Ordinal) ||
             (assembly == App && reference == Rules.GetName().Name);
 
-        [Test]
+        [Test, Category("BackendContract")]
         public void PublicAppContractsDoNotExposeRules()
         {
             var leaks = App.GetExportedTypes().Where(ExposesRules).Select(t => t.FullName);
             Assert.That(leaks, Is.Empty);
         }
 
-        [Test]
+        [Test, Category("BackendContract")]
         public void BattleContractsArePublicAndOnlyDependOnAppAndFrameworkTypes()
         {
             foreach (var type in new[] { typeof(IBattleStore), typeof(StoredBattle), typeof(ConfirmedBattle),
                 typeof(BattleSession), typeof(BattleSnapshot), typeof(BattleRequest), typeof(ActionPreview),
-                typeof(Submission), typeof(CommittedChanges), typeof(EffectView), typeof(OpeningView) })
+                typeof(Submission), typeof(CommittedChanges), typeof(EffectView), typeof(OpeningView),
+                typeof(IGameBackend), typeof(BattleStartRequest), typeof(DeploymentPlan), typeof(DeploymentInspection) })
             {
                 Assert.That(type.IsPublic, Is.True);
                 Assert.That(ExposesRules(type), Is.False, type.Name);
             }
             Assert.That(typeof(StoredBattle).GetConstructors(), Is.Empty);
+            Assert.That(typeof(ConfirmedBattle).GetConstructors(), Is.Empty);
+            Assert.That(typeof(Adapters.BattleContent).GetMethods().Where(m => m.ReturnType == typeof(ConfirmedBattle)),
+                Is.Empty, "Only the backend may issue a confirmation.");
             Assert.That(typeof(BattleSession).GetConstructors(), Is.Empty);
         }
 

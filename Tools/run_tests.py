@@ -111,6 +111,7 @@ IMPACT = {
     "DotNet/Adapters/Game.Adapters.csproj": {"Session", "Cards", "Tutorial", "ContentLoad", "selector"},
     ADAPTERS + "BattleJson.cs": {"Cards", "Tutorial", "Session", "ContentLoad", "selector"},
     ADAPTERS + "BattleContent.cs": {"Session", "ContentLoad", "selector"},
+    ADAPTERS + "LocalGameBackend.cs": {"BackendContract", "ContentLoad", "selector"},
     ADAPTERS + "InMemoryBattleStore.cs": {"Session", "ContentLoad", "selector"},
     ADAPTERS + "ContentJson.cs": {"Session", "selector"} | UNITY,
     ADAPTERS + "CampaignContent.cs": {"Session", "selector"} | UNITY,
@@ -127,6 +128,8 @@ IMPACT = {
 
 def affected(path):
     name = path.removesuffix(".meta")
+    if name in (SESSION_TESTS + "BackendContractTests.cs", SESSION_TESTS + "DeploymentTests.cs"):
+        return {"BackendContract"}
     if name + "/" == SESSION or (name.startswith(SESSION) and name.endswith(".cs")):
         return {"Session", "ContentLoad"}
     if name + "/" == SESSION_TESTS or (name.startswith(SESSION_TESTS) and name.endswith(".cs")):
@@ -216,6 +219,8 @@ def select(paths):
         return ALL
     if "App" in checks:  # Every session test also carries App.
         checks.discard("Session")
+    if checks & {"App", "Session"}:  # BackendContract fixtures also run in Session.
+        checks.discard("BackendContract")
     if "Board" in checks:  # Both smaller suites are included in Board.
         checks -= {"Movement", "Campaign"}
     return checks
@@ -282,7 +287,7 @@ def commands(checks):
     if "*" in checks:
         yield dotnet("FantasyTactics.slnx")
         return
-    app = checks & {"App", "Session"}
+    app = checks & {"App", "Session", "BackendContract"}
     rules = checks - {"fields", "progression", "selector"} - app - UNITY
     if rules:
         yield dotnet(PROJECT, rules)
