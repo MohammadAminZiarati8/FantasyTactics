@@ -1,0 +1,129 @@
+<section id="deck-odds-fa" lang="fa" dir="rtl">
+  <style>
+    #deck-odds-fa {display:grid;gap:14px;min-width:0;container-type:inline-size}
+    #deck-odds-fa .do-head {padding-inline-end:82px;min-height:44px}
+    #deck-odds-fa .do-labels {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    #deck-odds-fa .do-ratio {display:grid;align-items:center;grid-template-columns:4.15em minmax(0,1fr);gap:6px;min-width:0}
+    #deck-odds-fa .do-meter {height:7px;overflow:hidden;border-radius:4px;background:color-mix(in srgb,var(--foreground) 8%,transparent)}
+    #deck-odds-fa .do-mark {height:100%;border-radius:4px;background:var(--viz-series-1)}
+    #deck-odds-fa .do-both {background:var(--viz-series-2)}
+    #deck-odds-fa .do-key {display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px;background:var(--viz-series-1)}
+    #deck-odds-fa .do-key.do-pair {background:var(--viz-series-2)}
+    #deck-odds-fa .do-value {white-space:nowrap;unicode-bidi:isolate}
+    @container (max-width:550px){
+      #deck-odds-fa .do-labels {grid-template-columns:repeat(2,minmax(0,1fr))}
+      #deck-odds-fa .do-ratio {grid-template-columns:1fr;gap:3px}
+      #deck-odds-fa .do-meter {height:5px}
+    }
+  </style>
+  <div class="do-head">
+    <h2>شانس رسیدن به کارت‌های سم و آتش</h2>
+    <div class="text-small text-muted">دو قهرمان با دسته‌های مستقل و هم‌اندازه</div>
+  </div>
+  <div class="do-labels">
+    <label class="form-label">دست شروع
+      <select id="do-hand" class="form-select" dir="ltr">
+        <option value="3">۳</option><option value="4" selected>۴</option><option value="5">۵</option><option value="6">۶</option>
+      </select>
+    </label>
+    <label class="form-label">نسخه در هر دسته
+      <select id="do-copies" class="form-select" dir="ltr">
+        <option value="1">۱</option><option value="2" selected>۲</option><option value="3">۳</option>
+      </select>
+    </label>
+    <label class="form-label">کارت تازه در نوبت
+      <select id="do-draw" class="form-select" dir="ltr">
+        <option value="1">۱</option><option value="2" selected>۲</option>
+      </select>
+    </label>
+    <label class="form-label">تا شروع نوبت
+      <select id="do-turn" class="form-select" dir="ltr">
+        <option value="1">۱</option><option value="2">۲</option><option value="3" selected>۳</option><option value="4">۴</option><option value="5">۵</option>
+      </select>
+    </label>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <table class="table table-sm tabular-nums" aria-label="احتمال دیدن کارت تا نوبت انتخاب‌شده و میانگین انتظار برای اولین کارت سم">
+      <colgroup><col style="width:18%"><col style="width:31%"><col style="width:31%"><col style="width:20%"></colgroup>
+      <thead>
+        <tr>
+          <th scope="col">اندازهٔ دسته</th>
+          <th scope="col"><span class="do-key" aria-hidden="true"></span>کارت سم</th>
+          <th scope="col"><span class="do-key do-pair" aria-hidden="true"></span>هر دو کارت</th>
+          <th scope="col" class="text-end">انتظار برای سم</th>
+        </tr>
+      </thead>
+      <tbody id="do-results"></tbody>
+    </table>
+  </div>
+  <div class="text-small text-muted">میانگین انتظار برحسب نوبت خود قهرمان تا اولین دریافت کارت سم. دریافت در دست شروع یعنی صفر نوبت انتظار.</div>
+  <template id="do-meter-template">
+    <div class="do-ratio">
+      <span class="do-value"></span>
+      <div class="do-meter" aria-hidden="true"><div class="do-mark"></div></div>
+    </div>
+  </template>
+</section>
+<script>
+(() => {
+  const root = document.getElementById('deck-odds-fa');
+  const el = key => root.querySelector('#do-' + key);
+  const defaults = { hand:4, copies:2, draw:2, turn:3 };
+  const keys = Object.keys(defaults);
+  const fmt = new Intl.NumberFormat('fa-IR', {maximumFractionDigits:2});
+  const pct = new Intl.NumberFormat('fa-IR', {style:'percent',maximumFractionDigits:1});
+  const current = () => Object.fromEntries(keys.map(k=>[k, Number(el(k).value)]));
+  function probability(size, copies, seen) {
+    if (seen > size - copies) return 1;
+    let miss = 1;
+    for (let j=0; j<copies; ++j) miss *= (size-seen-j)/(size-j);
+    return 1-miss;
+  }
+  function measure(cell,pair,value) {
+    const meter = el('meter-template').content.cloneNode(true);
+    meter.querySelector('.do-value').textContent = pct.format(value);
+    const fill = meter.querySelector('.do-mark');
+    fill.style.width = (100*value) + '%';
+    if (pair) fill.classList.add('do-both');
+    cell.appendChild(meter);
+  }
+  function update() {
+    const {hand,copies,draw,turn} = current();
+    const rows = document.createDocumentFragment();
+    for (const n of [8,10,12,14,16,20,30]) {
+      const p = probability(n,copies,hand + draw*(turn-1));
+      let delay = 0;
+      for (let seen=hand; seen<n; seen+=draw) delay += 1-probability(n,copies,seen);
+      const row = document.createElement('tr');
+      const size = document.createElement('th');
+      size.scope = 'row';
+      size.textContent = fmt.format(n);
+      row.appendChild(size);
+      measure(row.insertCell(),false,p);
+      measure(row.insertCell(),true,p*p);
+      const wait = row.insertCell();
+      wait.className = 'text-end';
+      wait.textContent = fmt.format(delay);
+      rows.appendChild(row);
+    }
+    el('results').replaceChildren(rows);
+  }
+  function restore(state) {
+    for (const k of keys) {
+      const input = el(k);
+      const maybe = state?.modelContent?.[k];
+      input.value = String(Array.from(input.options).some(o=>Number(o.value)===maybe) ? maybe : defaults[k]);
+    }
+    update();
+  }
+  for (const k of keys) el(k).addEventListener('change',()=>{
+    update();
+    window.openai?.setWidgetState?.({modelContent:current(),privateContent:null})?.catch(()=>{});
+  });
+  window.addEventListener('openai:set_globals',e=>{
+    const g = e.detail?.globals;
+    if (g && 'widgetState' in g) restore(g.widgetState);
+  });
+  restore(window.openai?.widgetState);
+})();
+</script>

@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پنجمین نام · نقشهٔ کمپین</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#0a171d;--gold:#ffda8b;--cream:#fff0ca;--muted:#b1c2bf;--sea:#95e8dd;--edge:#ae925660;--rule:#eece8f35}
+body{margin:0;background:radial-gradient(ellipse at 25% 35%,#183435 0%,transparent 62%),linear-gradient(150deg,#102228,#081218 68%);color:var(--cream);font:15px/1.82 Tahoma,"Segoe UI",sans-serif;min-height:100vh}
+button,a{font:inherit;color:inherit;touch-action:manipulation}
+button{appearance:none;cursor:pointer;background:transparent;border:none;line-height:1.55;padding:0}
+button:hover,a:hover{color:white;filter:brightness(1.13)}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+a{text-decoration-color:var(--edge);text-underline-offset:5px}
+button:disabled{opacity:.42;cursor:default}
+h1,h2,p{margin:0}
+.shell{max-width:1610px;width:96%;margin:auto;padding:17px 0}
+header,.brand,.controls,.modes,.nav,.legend,.sideLink,.kicker,footer,.facts,.choices,.mark{display:flex;align-items:center}
+header,footer,.nav,.kicker,.sideLink{justify-content:space-between}
+header{margin-bottom:16px;gap:12px}
+.brand{gap:13px}
+.brand h1{font-size:clamp(23px,2.1vw,33px);line-height:1.4;color:#ffe4a8}
+.small,.brand p,footer{font-size:13px;color:var(--muted)}
+.brand p{line-height:1.65}
+.brand svg{height:58px;width:48px;color:var(--gold)}
+.controls{gap:12px}
+.modes{border:1px solid var(--edge);padding:4px;border-radius:8px;gap:3px;background:#071219aa}
+.modes button, #reset{font-size:14px;padding:8px 17px;border-radius:5px;color:#c2d0cb}
+.modes [aria-pressed=true]{color:#ffdf9c;background:#3a3122;box-shadow:inset 0 0 0 1px #e1b45478}
+#reset{color:#ffd68b;border:1px solid var(--rule)}
+.layout{display:grid;grid-template-columns:clamp(334px,26vw,405px) minmax(0,1fr);align-items:stretch;gap:16px}
+.atlas{grid-column:2;grid-row:1;min-width:0;align-self:start;direction:ltr}
+.frame{position:relative;overflow:hidden;border:1px solid #c5a366;background:#15232b;border-radius:13px;isolation:isolate;box-shadow:0 12px 40px #0005}
+.board{position:relative;aspect-ratio:3/2;container-type:inline-size}
+.board:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 38px #09110ea3;pointer-events:none;border:4px double #f5d49066;border-radius:inherit;z-index:1}
+#land,.roads,#weather{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#weather{overflow:hidden}
+#weather .layer,#clearings ellipse{transition:opacity .85s ease}
+#weather .off,#clearings .off{opacity:0}
+#weather .drift{animation:drift 18s ease-in-out infinite alternate}
+#weather .glow{animation:glow 2.8s ease-in-out infinite alternate}
+#weather .glow:nth-child(even){animation-delay:-2s}
+@keyframes drift{from{transform:translate(-42px,-8px)}to{transform:translate(44px,12px)}}
+@keyframes glow{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #weather .layer,#clearings ellipse{transition:none}
+  #weather .drift,#weather .glow{animation:none}
+}
+.roads{overflow:visible}
+.track{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.shadow{stroke:#301c15;stroke-width:11;opacity:.76}
+.line{stroke:#ffe09e;stroke-width:6}
+.branch .track{stroke-dasharray:10 17}
+.branch .line{stroke:#94fff3}
+.shut .line{stroke:#d1dada}
+.shut{opacity:.75}
+.done .line{stroke:#ffbd45}
+.map-label{position:absolute;font:bold clamp(12px,1.58cqw,22px)/1.6 Tahoma,sans-serif;color:#fff4cc;padding:.24em 1.1em;background:linear-gradient(90deg,transparent,#0b171be8 13% 87%,transparent);text-shadow:0 1px 3px #000;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none;direction:rtl}
+.map-label::after{content:"";position:absolute;height:1px;left:4%;right:4%;bottom:0;background:linear-gradient(90deg,transparent,#efc475,transparent)}
+.pin{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:max(44px,6.6cqw);aspect-ratio:1;z-index:3;isolation:isolate;direction:ltr}
+.coin{display:grid;place-items:center;font:bold clamp(15px,2.27cqw,32px)/1 "Segoe UI",Tahoma,sans-serif;color:#fff4cf;text-shadow:0 1px 1px #0f1414;background:linear-gradient(#234047,#0a1e27);border:2px solid #ffe3a2;box-shadow:0 1px 2px 2px #281c16,0 4px 9px 2px #0008,inset 0 0 0 2px #344c4d;border-radius:50%;width:max(32px,4.7cqw);aspect-ratio:1;transition:scale .16s}
+.pin:hover .coin,.pin:focus-visible .coin{scale:1.12}
+.pin.side .coin{rotate:45deg;border-color:#a1fff6;border-radius:17%;width:max(27px,3.8cqw);background:linear-gradient(135deg,#216461,#072b33);box-shadow:0 0 1px 2px #092425,2px 3px 7px 2px #0007,inset 0 0 0 2px #1f4545}
+.side .num{rotate:-45deg;font-size:.88em}
+.pin.boss .coin{background:linear-gradient(#a64027,#481724);border-color:#ffdc85;box-shadow:0 0 0 2px #46201c,0 4px 10px 2px #270409a8,inset 0 0 0 2px #bf603d;border-radius:24% 24% 50% 50%}
+.pin.boss:after{content:"";position:absolute;background:#ffda7e;clip-path:polygon(0 5%,32% 46%,50% 0,68% 46%,100% 5%,86% 100%,14% 100%);height:18%;width:48%;top:0}
+.pin[data-locked=true] .coin{background:#263239;color:#e3e3df;border-color:#a9b5b4;box-shadow:0 0 0 2px #172228,2px 3px 7px 2px #0006}
+.pin[aria-current=true]{z-index:5}
+.pin[aria-current=true]:before{content:'';position:absolute;inset:2%;border:2px solid #ffefac;border-radius:50%;box-shadow:0 0 0 2px #46260f,0 0 17px 5px #ffcf52aa;background:#ffbb3977;z-index:-1}
+.pin[aria-current=true] .coin{background:linear-gradient(#fff0ac,#dfa749);color:#322211;text-shadow:none;box-shadow:inset 0 0 0 2px #9d571d,0 0 0 2px #3c2311}
+.badge{position:absolute;top:80%;background:#102129f5;color:var(--gold);line-height:1.2;font-size:clamp(12px,1.45cqw,19px);border:1px solid var(--edge);border-radius:1em;padding:1px 5px;letter-spacing:1px;white-space:nowrap}
+.badge.lock{width:18px;height:17px;padding:1px;display:grid;place-items:center;color:#ddd;border-color:#617073}
+.lock svg{width:11px;height:12px}
+.legend{direction:rtl;justify-content:center;gap:clamp(13px,3vw,42px);padding:12px 3px 2px;color:#d0d7ca;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:9px}
+.legend i{display:inline-block;width:12px;height:12px;background:#12343c;border:2px solid #ffd88c;border-radius:50%}
+.legend .gem{border-radius:2px;transform:rotate(45deg);border-color:#83e5dd}
+.legend .red{border-radius:20% 20% 50% 50%;background:#933822}
+.legend .route{height:0;width:23px;border:0;border-bottom:2px dashed #85f3df;background:none;border-radius:0}
+.sheet{grid-column:1;grid-row:1;display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:12px;padding:clamp(16px,1.65vw,27px);background:radial-gradient(ellipse at 100% 0,#29403977,transparent 58%),linear-gradient(155deg,#15282c,#0f1d23);box-shadow:inset 0 0 0 4px #0d1d23,0 12px 40px #0003}
+.kicker{color:#ffda90;font-size:14px;gap:8px}
+#kind{padding:3px 10px;border:1px solid #a48b56a6;border-radius:4px;background:#343129;color:#ffe5a7}
+#kind.side{color:#a6f6ec;background:#0f3837;border-color:#256c63}
+#kind.boss{background:#582624;color:#ffd9c6;border-color:#ad5342}
+#title{font-size:clamp(22px,1.92vw,30px);margin:10px 0 6px;line-height:1.6}
+.facts{gap:10px;font-size:13px;color:var(--muted)}
+.facts span+span{border-inline-start:1px solid #76928a88;padding-inline-start:12px}
+.rule{margin:15px 0;display:grid;grid-template-columns:1fr 8px 1fr;gap:9px;align-items:center}
+.rule:after,.rule:before{content:'';height:1px;background:var(--rule)}
+.rule b{background:#dabb76;height:7px;width:7px;rotate:45deg}
+#scene{color:#f4ead6;line-height:2;font-size:clamp(15px,1.16vw,18px)}
+#task{padding:7px 12px;border-inline-start:3px solid #ddbd77;background:#060f153d;color:#d1e4e0;font-size:14px;margin:17px 0 8px}
+#task b{color:#e4bf79;margin-inline-end:.65em}
+#note{font-size:14px;color:#ffda90;line-height:1.85}
+.sideLink{width:100%;color:#95e8dd;border-bottom:1px dashed #699f9066;padding:10px 0;font-size:14px;text-align:right}
+.sideLink:after{content:'←';margin-inline-start:8px}
+.nav{gap:10px;margin-top:auto;padding-top:20px}
+.nav button,.choices button, #reveal{border-radius:6px;border:1px solid #c6a5677d;padding:11px 8px;color:#f0ddb3;min-height:44px}
+#prev{flex:1}
+#next,#reveal{flex:1.9;background:linear-gradient(#ffdf9c,#e4b464);color:#372310;border:1px solid #ffdf97;font-weight:bold}
+#reveal{display:block;width:100%;margin:12px 0 0}
+footer{padding:11px 0 0;margin-top:12px;border-top:1px solid var(--rule);gap:10px}
+footer a{color:var(--gold)}
+#progress{margin-top:12px;border-top:1px solid var(--rule);padding-top:10px}
+.count{color:var(--gold);font-size:15px;display:flex;align-items:center;justify-content:space-between}
+#track{height:5px;overflow:hidden;background:#365050;border-radius:12px;margin:7px 0}
+#bar{height:100%;background:#f5ca7a;width:0}
+.choices{gap:6px;padding:6px 0 0}
+.choices button{flex:1;color:#ffda8b;min-width:0;padding:5px;background:#172b30;font-size:15px}
+.choices button.on{background:#664a23;border-color:#ffe19d}
+#unlock{font-size:13px;color:#a6f6ec}
+[hidden]{display:none!important}
+dialog{background:linear-gradient(145deg,#1d3537,#0b1c26);color:#fff2d6;width:min(92vw,510px);border:1px solid #d4ae69;border-radius:12px;padding:25px;box-shadow:0 25px 160px #000d}
+dialog::backdrop{background:#041118c9}
+dialog p{margin:14px 0}
+dialog h2{color:#ffda90}
+dialog button{padding:8px 24px;color:var(--gold);border:1px solid var(--edge);border-radius:8px}
+dialog form{display:flex;flex-wrap:wrap;gap:10px}
+#continueStory{background:var(--gold);color:#372310;font-weight:bold}
+#epilogue{color:var(--muted);font-size:14px}
+#ending[data-part="coda"]{background:radial-gradient(ellipse at top,#2b2538,#090e18 85%)}
+@media(min-width:1000px) and (min-height:660px){.shell{width:min(96%,calc(150vh + 95px))}}
+@media(max-width:1090px){.layout{gap:10px;grid-template-columns:315px minmax(0,1fr)}.sheet{padding:15px}.shell{width:97%;padding:10px 0}.brand svg{height:44px}.legend{gap:17px;font-size:12px}.nav{padding-top:10px}#scene{font-size:14px;line-height:1.8}.rule{margin:11px 0}#task{margin:10px 0 5px}.kicker,#task,#note,.sideLink{font-size:13px}}
+@media(max-width:930px) and (orientation:landscape){.layout{grid-template-columns:265px minmax(0,1fr)}.sheet{padding:12px}.brand p{display:none}.brand h1{font-size:21px}.brand svg{width:34px;height:37px}.modes button,#reset{padding:5px 9px;font-size:12px}.modes{padding:3px}header{margin-bottom:8px}.kicker{font-size:12px}#title{font-size:18px;margin:3px 0}#task{padding:5px 7px}#scene{font-size:13px;line-height:1.72}.rule{margin:7px 0}.nav button{font-size:13px;padding:5px;min-height:36px}.legend{gap:11px;font-size:11px}.facts{font-size:11px}footer{margin-top:6px;font-size:12px}.map-label{font-size:11px}.atlas{position:sticky;top:4px}.sideLink{padding:5px 0}.pin{width:max(37px,7cqw)}}
+@media(max-width:719px),(max-width:930px) and (orientation:portrait){
+.shell{width:96%;padding:9px 0}.layout{grid-template-columns:100%;gap:10px}.atlas{grid-row:1;grid-column:1}.sheet{grid-row:2;padding:16px}.brand svg{height:33px;width:30px}.brand h1{font-size:20px}.brand p{font-size:11px}.brand{gap:7px}.modes button,#reset{font-size:12px;padding:7px 9px}.modes{padding:2px}.controls{gap:5px}header{flex-wrap:wrap;gap:5px;margin-bottom:9px}footer{display:block;font-size:12px}.legend{justify-content:space-evenly;gap:0;font-size:11px;padding-top:8px}.legend span{gap:5px}.map-label{font-size:clamp(10px,2.3cqw,13px)}
+#title{font-size:21px}.nav{padding-top:12px}.sideLink{font-size:14px}#scene{font-size:15px}
+}
+@media(max-width:590px){.brand p,.map-label{display:none}.pin{width:8cqw;min-width:27px}.coin{width:max(23px,6.3cqw);font-size:13px;border-width:1px}.pin.side .coin{width:max(19px,5.2cqw)}.badge{font-size:9px;letter-spacing:0;padding:0 3px;top:86%}.badge.lock{width:13px;height:13px}.lock svg{width:9px;height:9px}.brand h1{font-size:17px}.brand svg{width:23px}.legend span:last-child{display:none}.modes button,#reset{font-size:11px;padding:7px}.sheet{padding:13px}.frame{border-radius:8px}.rule{margin:9px 0}.nav{font-size:14px}header{justify-content:space-between}.shell{padding-top:6px}}
+footer a{display:block}
+@media(min-width:1091px) and (max-height:840px){
+  .shell{padding-top:10px;padding-bottom:8px}header{margin-bottom:10px}footer{margin-top:8px;padding-top:6px}
+  .sheet{padding-block:16px}.sheet:has(#progress:not([hidden])) #scene{font-size:15px;line-height:1.75}
+  .sheet:has(#progress:not([hidden])) .rule{margin-block:9px}
+}
+@media(min-width:720px) and (max-height:535px) and (orientation:landscape){
+  .layout{grid-template-columns:minmax(265px,1fr) min(60vw,calc(150vh - 92px))}
+  .sheet{min-height:calc(100vh - 62px);max-height:calc(100vh - 62px);overflow:auto;scrollbar-width:thin}
+  .sheet #scene{font-size:13px;line-height:1.68}.rule{margin-block:5px}.nav{padding-top:7px}
+  .atlas{position:static}.brand p{display:none}.brand svg{height:36px}
+  .shell{padding-top:6px}.sheet{padding:10px 12px}.legend{padding-top:7px}
+  .choices button,.nav button{min-height:34px;padding:4px}#title{font-size:18px;margin:2px 0}
+}
+@media(max-width:719px) and (orientation:landscape){
+  .layout{grid-template-columns:100%}.atlas{grid-row:1;grid-column:1;position:static}.sheet{grid-row:2;grid-column:1}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 56 68" role="img" aria-label="نشان ناقوس" fill="none" stroke="currentColor">
+      <path d="M28 2 52 16V50L28 65 4 50V16Z" stroke-width="1.5"/><path d="M28 7 47 19V47L28 59 9 47V19Z" opacity=".38"/>
+      <path d="M15 44Q19 40 19 30C19 17 37 17 37 30Q37 40 41 44ZM25 47Q28 54 31 47" fill="#edc378"/>
+      <circle cx="28" cy="18" r="3" stroke-width="2"/><path d="M20 39H36M24 28L23 35" stroke="#674222" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div><h1>پنجمین نام</h1><p>پیش‌نویس کمپین اول &nbsp;·&nbsp; درهٔ نارون</p></div>
+  </div>
+  <div class="controls">
+    <button id="reset" hidden>از ابتدا</button>
+    <div class="modes" role="group" aria-label="حالت نقشه">
+      <button id="read" aria-pressed="true">مرور داستان</button>
+      <button id="test" aria-pressed="false">آزمون پیشروی</button>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <section class="atlas" aria-label="نقشهٔ درهٔ نارون">
+    <div class="frame"><div class="board" id="board">
+      <img src="../../Art/Campaign-01/Valley.png" alt="جنگل و درخت زرین در جنوب غرب، برج ناقوس روستا در شمال غرب، دژ آن سوی رود و دخمه در جنوب شرق" id="land">
+      <svg id="weather" viewBox="0 0 1536 1024" aria-hidden="true" hidden>
+        <defs>
+          <radialGradient id="opening">
+            <stop offset=".58"/><stop offset=".79" stop-opacity=".85"/><stop offset="1" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="ragged" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".009 .015" numOctaves="3" seed="12" result="edge"/>
+            <feDisplacementMap in="SourceGraphic" in2="edge" scale="125" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <mask id="unknown" maskUnits="userSpaceOnUse" x="0" y="0" width="1536" height="1024">
+            <rect width="1536" height="1024" fill="white"/>
+            <g id="clearings" fill="url(#opening)" filter="url(#ragged)"></g>
+          </mask>
+          <linearGradient id="night" x2=".8" y2="1">
+            <stop stop-color="#344b5a"/><stop offset=".55" stop-color="#1b3146"/><stop offset="1" stop-color="#111b33"/>
+          </linearGradient>
+          <filter id="vapour" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".004 .007" numOctaves="5" seed="32"/>
+            <feColorMatrix values="0 0 0 0 .76  0 0 0 0 .85  0 0 0 0 .9  1.65 0 0 0 -.49"/>
+          </filter>
+          <radialGradient id="purple">
+            <stop stop-color="#230e35" stop-opacity=".86"/><stop offset=".5" stop-color="#532386" stop-opacity=".57"/>
+            <stop offset=".78" stop-color="#7439ae" stop-opacity=".38"/><stop offset="1" stop-color="#561684" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="light">
+            <stop stop-color="#fffad5"/><stop offset=".18" stop-color="#ffdf91" stop-opacity=".9"/>
+            <stop offset=".48" stop-color="#ffad39" stop-opacity=".45"/><stop offset="1" stop-color="#ff9724" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="mist">
+            <stop stop-color="#edf6ff" stop-opacity=".38"/><stop offset="1" stop-color="#b2c7d8" stop-opacity="0"/>
+          </radialGradient>
+          <g id="point" stroke="#f8e9be" stroke-width="2">
+            <path d="M-25 -25 0 -190 25 -25 0 0Z" fill="#263e4d"/>
+            <path d="M0 -190 25 -25 0 0Z" fill="#f3d9a1"/>
+          </g>
+          <g id="torch">
+            <path d="M0 5V35M-9 4L-4 14H4L9 4Z" fill="#e6ab50" stroke="#492b19" stroke-width="5"/>
+            <circle r="35" fill="url(#light)"/><path d="M0 6Q-13 3 2 -19Q1 -10 6 -5Q11 3 0 6" fill="#ffffcd"/>
+          </g>
+        </defs>
+        <g id="curse" class="layer">
+          <ellipse cx="1360" cy="790" rx="512" ry="424" fill="url(#purple)" filter="url(#ragged)"/>
+          <g class="drift" fill="url(#purple)">
+            <ellipse cx="1330" cy="885" rx="423" ry="123"/>
+            <ellipse cx="1460" cy="721" rx="293" ry="76"/>
+          </g>
+        </g>
+        <g id="dawn" class="layer off" fill="url(#light)">
+          <ellipse cx="1356" cy="720" rx="295" ry="270" opacity=".37"/>
+          <ellipse class="glow" cx="1356" cy="730" rx="64" ry="130"/>
+          <circle class="glow" cx="1248" cy="742" r="72"/><circle class="glow" cx="1416" cy="743" r="72"/>
+        </g>
+        <g id="bridge" class="layer off">
+          <use href="#torch" x="652" y="428"/><use href="#torch" x="845" y="412"/>
+          <g fill="url(#light)" opacity=".55"><circle class="glow" cx="652" cy="428" r="64"/><circle class="glow" cx="845" cy="412" r="64"/></g>
+        </g>
+        <g id="fog" class="layer" mask="url(#unknown)">
+          <rect width="1536" height="1024" fill="url(#night)" opacity=".8"/>
+          <rect id="unmapped" class="layer" width="1536" height="1024" fill="url(#night)"/>
+          <rect x="-60" y="-25" width="1656" height="1074" filter="url(#vapour)"/>
+        </g>
+        <!-- Drift above the masked texture so static noise never needs to move. -->
+        <g id="wisps" class="layer" fill="url(#mist)">
+          <g class="drift">
+            <ellipse cx="1040" cy="117" rx="354" ry="81"/>
+            <ellipse cx="1330" cy="362" rx="460" ry="98"/>
+            <ellipse cx="820" cy="206" rx="245" ry="45"/>
+            <ellipse cx="1120" cy="778" rx="293" ry="83"/>
+          </g>
+        </g>
+        <g id="compass" class="layer" transform="translate(1190 290)" stroke="#ffe8b3" fill="none">
+          <g opacity=".56">
+            <circle r="125" stroke-width="2"/><circle r="133"/><circle r="113" stroke-width="9" stroke-dasharray="1 9.14"/>
+            <circle r="85"/><path d="M-212 0H212M0 -212V212M-132 132 132 -132M132 132 -132 -132"/>
+            <g transform="rotate(45) scale(.74)">
+              <use href="#point"/><use href="#point" transform="rotate(90)"/><use href="#point" transform="rotate(180)"/><use href="#point" transform="rotate(270)"/>
+            </g>
+            <use href="#point"/><use href="#point" transform="rotate(90)"/><use href="#point" transform="rotate(180)"/><use href="#point" transform="rotate(270)"/>
+            <circle r="18" fill="#223246" stroke-width="3"/><circle r="8" fill="#f8da99"/>
+          </g>
+        </g>
+        <g id="signatures" class="layer off" transform="translate(390 935)">
+          <path d="M0 6Q208 -5 486 4L476 24L485 37L473 46L483 68Q314 61 4 71L12 48L1 34L14 17Z" fill="#f5d399" stroke="#5d3925" stroke-width="3"/>
+          <path d="M26 14Q230 4 460 12M26 61Q230 51 459 58" fill="none" stroke="#936735" stroke-width="2" opacity=".66"/>
+          <g fill="none" stroke="#503322" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M30 50 68 18 58 51M32 36Q101 43 90 23T80 45L107 32"/>
+            <path d="M115 27Q161 5 131 39T155 34Q140 67 184 24M115 51 193 42"/>
+            <path d="M209 18 240 49 258 20 215 27 226 49M241 37 276 31"/>
+            <path d="M303 51Q355 16 324 17T303 39Q325 50 344 27L335 45 365 30"/>
+            <path d="M382 23Q397 20 408 52L438 15 405 35Q435 41 451 22M430 47 458 30" stroke="#693266"/>
+          </g>
+        </g>
+      </svg>
+      <svg class="roads" id="roads" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
+      <div class="map-label" style="left:14%;top:44%">جنگل جادویی</div>
+      <div class="map-label" style="left:22%;top:6%">روستای نارون</div>
+      <div class="map-label" style="left:66%;top:6%">دژ ویران</div>
+      <div class="map-label" style="left:84%;top:93%">دخمهٔ باستانی</div>
+    </div></div>
+    <div class="legend"><span><i></i>مرحلهٔ اصلی</span><span><i class="gem"></i>مأموریت فرعی</span><span><i class="red"></i>نبرد باس</span><span><i class="route"></i>مسیر اختیاری</span></div>
+  </section>
+  <section class="sheet" aria-label="شرح مرحله">
+    <div aria-live="polite">
+      <div class="kicker"><span id="kind"></span><span id="zone"></span></div>
+      <h2 id="title"></h2>
+      <div class="facts"><span id="difficulty"></span><span id="objective"></span></div>
+      <div class="rule"><b></b></div>
+      <p id="scene"></p>
+      <div id="task"><b>هدف</b><span id="mission"></span></div>
+      <p id="note"></p>
+    </div>
+    <a class="sideLink" id="fieldLink" href="./Forest-01-FA.html" hidden>طرح میدان و اولین نوبت</a>
+    <button class="sideLink" id="sideLink" hidden></button>
+    <section id="progress" hidden aria-label="شبیه‌سازی ستاره‌ها">
+      <div class="count"><span id="total"></span><span id="unlock"></span></div>
+      <div id="track"><div id="bar"></div></div>
+      <div id="reward" class="small"></div>
+      <div id="scorer">
+        <p id="scoringHint" class="small">نتیجهٔ فرضی این مرحله را انتخاب کن.</p>
+        <div class="choices" id="choices">
+          <button data-score="1" aria-label="ثبت یک ستاره">★</button>
+          <button data-score="2" aria-label="ثبت دو ستاره">★★</button>
+          <button data-score="3" aria-label="ثبت سه ستاره">★★★</button>
+        </div>
+      </div>
+    </section>
+    <div class="nav"><button id="prev">قبلی</button><button id="next"></button></div>
+  </section>
+</div>
+<footer><span id="help">برای خواندن داستان هر نبرد، نشان آن را روی نقشه انتخاب کن.</span><a id="allFields" href="./Campaign-Fields-FA.html#m1">مرور همهٔ میدان‌ها ↙</a><a href="../../Docs/Campaign-Story-FA.md">متن کامل داستان و پایان‌بندی ↙</a></footer>
+</main>
+<dialog id="ending" aria-labelledby="endTitle" aria-describedby="endText">
+  <h2 id="endTitle" tabindex="-1"></h2>
+  <p id="endText"></p>
+  <p id="epilogue"></p>
+  <form method="dialog">
+    <button type="button" id="continueStory">صحنهٔ آخر</button>
+    <button>بازگشت به نقشه</button>
+  </form>
+</dialog>
+<script>
+'use strict';
+// All positions refer to the unscaled background illustration. Progress depends on IDs only.
+const stages = [
+  {"id":"m1","n":1,"z":0,"x":290,"y":846,"title":"زیر بلوط زرین","goal":"نابودی دشمنان","diff":"آسان","task":"راهزن‌های نقاب‌دار را از پای بلوط دور کن.","scene":"آلدریک شمشیرش را به طرف لیرا می‌گیرد. لیرا کمانش را زمین می‌گذارد و می‌گوید «زیر ساعدبندت را بخوان.» به خط خود آلدریک نوشته شده «اسمش لیراست. اگر نشناختی‌اش، باز هم ناقوس را زده‌اند.»","path":"","prev":null},
+  {"id":"m2","n":2,"z":0,"x":490,"y":585,"title":"ردّ پای پنجم","goal":"نابودی دشمنان","diff":"آسان","task":"راه کاهن اسیر را از میان کمین‌گاه باز کن.","scene":"اورل پس از نجات از کمین، نقشه‌ای از آستر ردایش بیرون می‌آورد. چهار نفرند، اما پای نقشه پنج امضاست. کسی صاحب امضای پنجم را به یاد نمی‌آورد. کنارش به خط آلدریک نوشته شده «قول می‌دهیم پیدایت کنیم.»","path":"M290 846 Q380 813 418 734 Q471 638 490 585","prev":"m1"},
+  {"id":"m3","n":3,"z":1,"x":366,"y":416,"title":"مهر سرخ","goal":"حذف هدف مشخص","diff":"آسان","task":"مأمور گردآوری دفترها را از پا درآور.","scene":"هر بار که ناقوس به صدا درمی‌آید، مردم دره یک نفر را فراموش می‌کنند. نوشته‌ها می‌مانند. سربازان دژ دفترهای خانوادگی را جمع می‌کنند. روی میز مأمور، خنجری در نقشه فرو رفته، درست روی برج ناقوس. روی دسته‌اش همان امضای پنجم است.","path":"M490 585 Q490 515 404 476 Q362 456 366 416","prev":"m2"},
+  {"id":"m4","n":4,"z":1,"x":479,"y":309,"title":"ناقوسِ بی‌زبانه","goal":"بقا","diff":"متوسط","task":"تا پایان بررسی برج، در میدان روستا زنده بمان.","scene":"تورگار از برج صدا می‌زند «این ناقوس سال‌هاست زبانه ندارد!» همان لحظه زنگ دیگری می‌پیچد. این بار همه دست روی سنگ‌فرش لرزان میدان دارند. صدا از زیر پایشان آمده.","path":"M366 416 C360 378 454 398 479 309","prev":"m3"},
+  {"id":"m5","n":5,"z":1,"x":747,"y":447,"title":"پلِ سنگ‌شکن","goal":"حذف هدف مشخص","diff":"متوسط","task":"برام، نگهبان پل، را شکست بده.","scene":"برام با هر ضربهٔ پتک چند سنگ پل را می‌شکند. پشت سپرش حلقه‌ای از مس پیدا می‌شود که با صدای ناقوس می‌لرزد. روی آن دو کلمه حک شده «برای میرا».","path":"M479 309 C562 332 481 438 581 460 Q644 476 747 447","prev":"m4"},
+  {"id":"m6","n":6,"z":2,"x":968,"y":472,"title":"کارگاه خاموش","goal":"نابودی دشمنان","diff":"متوسط","task":"نگهبانان کارگاه تیرسازی را شکست بده.","scene":"کسی درِ پشتی کارگاه را از داخل باز گذاشته. کنار کلون، امضای پنجم به چشم می‌خورد. روی هر تیر مسی نام یکی از اهالی دره حک شده. تورگار حلقه را به نوک یکی از تیرها می‌زند. صدای خندهٔ دختری از آن بلند می‌شود.","path":"M747 447 Q824 432 968 472","prev":"m5"},
+  {"id":"m7","n":7,"z":2,"x":1118,"y":348,"title":"دفتر تیرها","goal":"حذف هدف مشخص","diff":"متوسط","task":"دفتردار دژ را از پا درآور.","scene":"لیرا دفتر رادِن را ورق می‌زند. در سالگرد مرگ دخترش نوشته «دیشب با اولین ضربهٔ ناقوس، صدای میرا را شنیدم. تا سپیده برایش قصه خواندم.» از آن شب، بالای هر صفحه نام یک نفر آمده و زیرش ادامهٔ همان قصه.","path":"M968 472 Q994 470 1036 437 Q1159 401 1118 348","prev":"m6"},
+  {"id":"m8","n":8,"z":2,"x":1200,"y":225,"title":"دروازهٔ پنجم","goal":"بقا","diff":"سخت","task":"تا باز شدن گذرگاه زیر دژ دوام بیاور.","scene":"روی دیوار کنار گذرگاه، زیر همان امضا، نوشته‌اند «قول داده بودید پیدایم کنید.» از پشت در دو ضربه می‌آید. آلدریک بی‌اختیار سه ضربه جواب می‌دهد. دست‌هایش هنوز رمز را به یاد دارند.","path":"M1118 348 Q1034 303 1117 273 L1200 225","prev":"m7"},
+  {"id":"m9","n":9,"z":3,"x":1112,"y":599,"title":"طناب‌های مسی","goal":"نابودی دشمنان","diff":"سخت","task":"محافظان تالار طناب‌ها را شکست بده.","scene":"زن پشت در می‌گوید «وِسپرم. خودم اسمم را روی تیر نوشتم. صبح، همان نگهبانی که تا پل دنبالم دویده بود، درِ دژ را برایم باز کرد.» به طناب‌های مسی اشاره می‌کند. «همه به زه کمان رادِن وصل‌اند. زه را ببُرید تا نام‌ها برگردند.»","path":"M1200 225 C1337 295 1301 444 1160 523 Q1119 551 1112 599","prev":"m8"},
+  {"id":"m10","n":10,"z":3,"x":1336,"y":819,"title":"آخرین پژواک","goal":"حذف هدف مشخص","diff":"سخت","task":"رادِن، کماندار ناقوس، را شکست بده.","scene":"رادِن از بالای پلکان راه رسیدن به ناقوس را با تیر می‌بندد. آخرین تیر را از ترکش بیرون می‌کشد. اسم خودش روی آن است. «تا امشب فقط صدایش را می‌شنیدم. اگر اسم خودم را بدهم، فردا می‌توانم دخترم را بغل کنم.»","path":"M1112 599 C1073 689 1124 759 1212 788 S1278 848 1336 819","prev":"m9"},
+  {"id":"s1","n":1,"z":0,"x":704,"y":848,"title":"فانوس‌های کرانه","goal":"بقا","diff":"آسان","task":"تا عبور آخرین قایق در ساحل دوام بیاور.","scene":"قایقران‌ها اسم مسافران را روی فانوس‌های آبی می‌نویسند. پسربچه‌ای با دو فانوس منتظر است. مادرش قرار بود یادش بماند که آن‌ها دوقلو هستند.","path":"M490 585 C507 694 590 754 619 803 Q641 842 704 848","prev":"m2"},
+  {"id":"s2","n":2,"z":1,"x":149,"y":188,"title":"آسیابِ نامه‌ها","goal":"نابودی دشمنان","diff":"آسان","task":"مهاجمان آسیاب را شکست بده.","scene":"آسیابان نامه‌های روستا را میان کیسه‌های آرد پنهان کرده است. روی یکی از کیسه‌ها، یک نفر با خط کودکانه نوشته «بابا نان سوخته دوست دارد».","path":"M366 416 Q264 397 197 327 Q118 255 149 188","prev":"m3"},
+  {"id":"s3","n":3,"z":1,"x":666,"y":596,"title":"نام زیر پل","goal":"نابودی دشمنان","diff":"متوسط","task":"ساحل زیر پل را از غارتگران پاک کن.","scene":"زیر طاق پل، نام آدم‌های فراموش‌شده را در سنگ کنده‌اند. سنگ‌تراش پیر می‌گوید «دستیارم هر اسم را دو بار می‌نوشت.» نام دستیار روی تمام طاق‌هاست.","path":"M747 447 Q667 469 651 517 Q641 548 666 596","prev":"m5"},
+  {"id":"s4","n":4,"z":2,"x":960,"y":205,"title":"بایگان خاکستر","goal":"حذف هدف مشخص","diff":"سخت","task":"بایگان دژ را در برج سوخته شکست بده.","scene":"در دفتر سوخته، دستور توقف ساخت تیرها به خط رادِن پیدا می‌شود. پایین آن با خطی لرزان نوشته «فقط یک شب دیگر».","path":"M1200 225 Q1092 201 1040 226 Q1004 238 960 205","prev":"m8"},
+  {"id":"s5","n":5,"z":3,"x":1014,"y":845,"title":"شبِ شمع‌ها","goal":"بقا","diff":"سخت","task":"تا پایان خواندن نام‌ها کنار آرامگاه بمان.","scene":"روی یک سنگ بی‌نام، مردم هر شب برای کسی که به یاد نمی‌آورند شمع روشن می‌کنند. امشب یک نفر برای اولین بار به‌جای شمع، دو فنجان چای آورده است.","path":"M1112 599 Q1040 623 1002 714 Q989 782 1014 845","prev":"m9"}
+];
+const story = {
+  "regions": [
+    "جنگل جادویی",
+    "روستای نارون",
+    "دژ ویران",
+    "دخمهٔ باستانی"
+  ],
+  "end": "کمان از دست رادِن می‌افتد. لیرا زهش را می‌بُرد. از دهانهٔ ناقوس، نام‌های دزدیده‌شده یکی‌یکی به دره برمی‌گردند. آلدریک ساعدبندش را باز می‌کند. لیرا می‌پرسد «باز باید بخوانی؟» آلدریک می‌گوید «نه، لیرا. این بار یادم هست.»",
+  "coda": "گروه از دخمه بیرون می‌رود. ناقوس خاموش است. دوربین از شکاف کف تالار پایین می‌رود. از دل تاریکی، همان صدای کودکانه می‌پرسد «بابا؟» دو چشم عظیم باز می‌شوند.",
+  "extra": "وِسپر تا بازگشت آخرین گمشده در دره می‌ماند. وقتی هر ۴۵ ستاره روشن شد، نقشه را تا می‌کند و کنار چهار امضای دیگر، نامش را از نو می‌نویسد. این بار همه او را به یاد دارند.",
+  "premise": "هر بار که ناقوس به صدا درمی‌آید، همهٔ ساکنان دره یک نفر را از یاد می‌برند. فقط نوشته‌ها از فراموشی در امان‌اند."
+};
+const $ = id => document.getElementById(id);
+const fa = n => String(n).replace(/[0-9]/g, c => '۰۱۲۳۴۵۶۷۸۹'[+c]);
+const byId = Object.fromEntries(stages.map(s=>[s.id,s]));
+const side = s => s.id.startsWith('s');
+const boss = s => ['m5','m10'].includes(s.id);
+const label = s => (side(s)?'فرعی ':'اصلی ')+fa(s.n);
+const main = stages.filter(s=>!side(s));
+const chest = [[5,'همزاد'],[10,'زرادخانه'],[15,'فرمانده'],[20,'همزاد'],[25,'زرادخانه'],[30,'اژدها'],[35,'زرادخانه'],[40,'فرمانده']];
+const max = 3*stages.length;
+const lockIcon = '<svg aria-hidden="true" viewBox="0 0 14 16"><path d="M3 8V5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="7" width="12" height="9" fill="currentColor" rx="2"/></svg>';
+let selected = 'm1', test = false, scores = {};
+const openStage = s => !test || !s.prev || !!scores[s.prev];
+const total = () => Object.values(scores).reduce((a,b)=>a+b,0);
+// Each area is revealed by a completed stage. Coordinates match the 1536 × 1024 map.
+const atlasEvents={map:'m2',bridge:'m5',dawn:'m10'};
+const areas=[
+  {after:null,regions:[0],ellipses:[[260,801,588,519],[210,545,317,235]]},
+  {after:'m1',ellipses:[[410,540,327,236]]},
+  {after:'m2',regions:[1],ellipses:[[305,326,390,331],[670,854,316,304]]},
+  {after:'m3',ellipses:[[261,206,541,442]]},
+  {after:'m4',ellipses:[[621,412,339,251]]},
+  {after:'m5',regions:[2],ellipses:[[802,601,377,356],[904,415,360,232]]},
+  {after:'m6',ellipses:[[1059,306,321,254]]},
+  {after:'m7',ellipses:[[1093,104,729,463]]},
+  {after:'m8',regions:[3],ellipses:[[1143,442,491,403]]},
+  {after:'m9',ellipses:[[1241,796,607,526]]}
+];
+const terrainLabels=[...document.querySelectorAll('.map-label')];
+const fullAlt=$('land').alt;
+for(const area of areas){
+  area.shapes=area.ellipses.map(([cx,cy,rx,ry])=>{
+    const shape=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    for(const [key,value] of Object.entries({cx,cy,rx,ry})) shape.setAttribute(key,value);
+    $('clearings').appendChild(shape);
+    return shape;
+  });
+}
+function updateAtlas(){
+  $('weather').toggleAttribute('hidden',!test);
+  const known=new Set();
+  for(const area of areas){
+    const shown=!test || !area.after || !!scores[area.after];
+    for(const shape of area.shapes) shape.classList.toggle('off',!shown);
+    if(shown) for(const region of area.regions||[]) known.add(region);
+  }
+  terrainLabels.forEach((element,i)=>element.hidden=!known.has(i));
+  const signed=!!scores[atlasEvents.map],lit=!!scores[atlasEvents.bridge],dawn=!!scores[atlasEvents.dawn];
+  const layers={unmapped:!signed,signatures:signed,compass:!lit,bridge:lit,fog:!dawn,wisps:!known.has(3),curse:!dawn,dawn};
+  for(const [id,show] of Object.entries(layers)) $(id).classList.toggle('off',!show);
+  const status=dawn?'نفرین شکسته و مه دخمه کنار رفته است.':lit?'مشعل‌های پل روشن شده‌اند.':signed?'نقشهٔ اورل با پنج امضا در دست توست.':'از میان مه فقط جنگل و گوشه‌ای از روستا پیداست.';
+  $('land').alt=test?status+' '+[...known].map(i=>story.regions[i]).join('، '):fullAlt;
+  $('help').textContent=test?status+' برای پیشروی یک تا سه ستاره ثبت کن.':'برای خواندن داستان هر نبرد، نشان آن را روی نقشه انتخاب کن.';
+  return known;
+}
+const pins = new Map(), roads = new Map();
+for (const s of stages){
+  if (s.path){
+    const edge=document.createElementNS('http://www.w3.org/2000/svg','g');
+    edge.innerHTML='<path class="track shadow" d="'+s.path+'"/><path class="track line" d="'+s.path+'"/>';
+    $('roads').appendChild(edge);
+    roads.set(s.id,edge);
+  }
+  const b=document.createElement('button');
+  b.id='pin-'+s.id;
+  b.className='pin'+(side(s)?' side':boss(s)?' boss':'');
+  b.style.left=100*s.x/1536+'%';
+  b.style.top=100*s.y/1024+'%';
+  b.innerHTML='<span class="coin"><span class="num">'+fa(s.n)+'</span></span><span class="badge" hidden></span>';
+  b.onclick=()=>choose(s.id);
+  $('board').appendChild(b);
+  pins.set(s.id,b);
+}
+function choose(id){
+  selected=id;
+  render();
+  document.querySelector('.sheet').scrollTop=0;
+}
+function render(){
+  const s=byId[selected], locked=!openStage(s), count=total();
+  const known=updateAtlas();
+  $('read').setAttribute('aria-pressed',String(!test));
+  $('test').setAttribute('aria-pressed',String(test));
+  $('progress').hidden=$('reset').hidden=!test;
+  $('scorer').hidden=locked;
+  for (const q of stages){
+    const b=pins.get(q.id), shut=!openStage(q), stars=scores[q.id]||0;
+    // A single locked waypoint can preview the route inside a discovered region.
+    b.hidden=shut && (side(q) || !known.has(q.z) || !openStage(byId[q.prev]));
+    b.dataset.locked=String(shut);
+    b.setAttribute('aria-current',String(q.id===selected));
+    b.title=label(q)+' · '+q.title+(shut?' · بسته':test?' · '+fa(stars)+' ستاره':'');
+    b.setAttribute('aria-label',b.title);
+    const mark=b.lastElementChild;
+    mark.className=shut?'badge lock':'badge';
+    mark.hidden=!test || (!shut && !stars);
+    mark.innerHTML=shut?lockIcon:'★'.repeat(stars);
+    if(q.path){
+      const path=roads.get(q.id);
+      path.style.display=b.hidden?'none':'';
+      path.setAttribute('class',(side(q)?'branch ':'')+(shut?'shut':test && stars?'done':''));
+    }
+  }
+  $('kind').textContent=label(s)+(boss(s)?' · باس':'');
+  $('kind').className=side(s)?'side':boss(s)?'boss':'';
+  $('zone').textContent=story.regions[s.z];
+  $('title').textContent=s.title;
+  $('difficulty').textContent=s.diff;
+  $('objective').textContent=s.goal;
+  $('scene').textContent=locked?'برای باز شدن این مسیر، مرحلهٔ «'+byId[s.prev].title+'» را با حداقل یک ستاره تمام کن.':s.scene;
+  $('mission').textContent=s.task;
+  $('task').hidden=locked;
+  let note='';
+  if (!locked){
+    if (s.id==='m2') note=test&&scores.m2?'اورل به جمع قهرمان‌ها پیوست.':'پاداش اولین پیروزی · اورل، کاهن گروه';
+    if (s.id==='m10') note=test&&scores.m10?'داستان اصلی به پایان رسید.':'با پیروزی در این نبرد، داستان اصلی تمام می‌شود.';
+    if (side(s)) note='این مأموریت بعد از مرحلهٔ اصلی '+fa(byId[s.prev].n)+' باز می‌شود و برای پایان داستان اختیاری است.';
+  }
+  $('note').textContent=note;
+  $('allFields').hidden=test;
+  $('allFields').href='./Campaign-Fields-FA.html#'+s.id;
+  const field=fieldPreviews[s.id];
+  $('fieldLink').hidden=test || !field;
+  if(field){
+    $('fieldLink').href=field.url;
+    $('fieldLink').textContent=field.label;
+  }
+  const branch=stages.find(q=>side(q)&&q.prev===selected);
+  $('sideLink').hidden=!branch||!openStage(branch);
+  if(branch){
+    $('sideLink').textContent=label(branch)+' · '+branch.title;
+    $('sideLink').onclick=()=>choose(branch.id);
+  }
+  $('total').textContent=fa(count)+' از '+fa(max)+' ستاره';
+  $('bar').style.width=count/max*100+'%';
+  $('unlock').textContent=count===max?'وِسپر آزاد شد':scores.m2?'اورل آزاد شد':'';
+  const gift=chest.find(c=>c[0]>count);
+  $('reward').textContent=gift?'جایزهٔ بعدی · صندوق '+gift[1]+' در '+fa(gift[0])+' ستاره':count<max?'تا پیوستن وِسپر '+fa(max-count)+' ستاره مانده است.':'هر پنج قهرمان در دسترس‌اند.';
+  $('scoringHint').textContent=scores[s.id]?'بهترین نتیجهٔ ثبت‌شده · '+fa(scores[s.id])+' ستاره':'نتیجهٔ فرضی این مرحله را انتخاب کن.';
+  for (const b of $('choices').children){
+    b.disabled=+b.dataset.score<=(scores[s.id]||0);
+    b.classList.toggle('on',+b.dataset.score===scores[s.id]);
+  }
+  $('prev').disabled=!s.prev;
+  $('prev').textContent=side(s)?'بازگشت':'قبلی';
+  $('prev').onclick=()=>{if(s.prev)choose(s.prev)};
+  const next=main.find(q=>q.prev===(side(s)?s.prev:s.id));
+  const finished=test&&count===max;
+  $('next').disabled=false;
+  if(finished && s!==main.at(-1)){
+    $('next').textContent='پیوستن وِسپر';$('next').onclick=()=>ending('extra');
+  } else if(locked){
+    const first=main.find(m=>!scores[m.id]);
+    $('next').textContent='مرحلهٔ باز · '+fa(first.n);$('next').onclick=()=>choose(first.id);
+  } else if(next){
+    $('next').textContent=side(s)?'ادامهٔ داستان ←':'مرحلهٔ بعد ←';
+    $('next').disabled=!openStage(next);
+    $('next').onclick=()=>choose(next.id);
+  } else {
+    $('next').textContent='پایان داستان';
+    $('next').disabled=test&&!scores.m10;
+    $('next').onclick=()=>ending('end');
+  }
+}
+function ending(part){
+  const canShowExtra=!test || total()===max;
+  const next=part==='end'?'coda':part==='coda' && canShowExtra?'extra':null;
+  const dialog=$('ending'), button=$('continueStory');
+  dialog.dataset.part=part;
+  $('endTitle').textContent={end:'وقتی ناقوس خاموش شد',coda:'زیر تالار ناقوس',extra:'پنجمین امضا'}[part];
+  $('endText').textContent=story[part];
+  $('epilogue').textContent=part==='extra'?'با تکمیل '+fa(max)+' ستاره، وِسپر به گروه می‌پیوندد.':
+    part==='coda' && !canShowExtra?'تا پیوستن وِسپر '+fa(max-total())+' ستاره مانده است.':'';
+  $('epilogue').hidden=!$('epilogue').textContent;
+  button.hidden=!next;
+  button.textContent=next==='coda'?'صحنهٔ آخر':'پیوستن وِسپر';
+  button.onclick=next?()=>ending(next):null;
+  if(!dialog.open) dialog.showModal();
+  dialog.scrollTop=0;
+  $('endTitle').focus({preventScroll:true});
+}
+$('read').onclick=()=>{test=false;render()};
+$('test').onclick=()=>{test=true;choose(main.find(m=>!scores[m.id])?.id || selected)};
+$('reset').onclick=()=>{scores={};choose('m1')};
+$('choices').onclick=e=>{
+  const points=Number(e.target.dataset.score);
+  if (![1,2,3].includes(points)||!test||!openStage(byId[selected]))return;
+  scores[selected]=Math.max(scores[selected]||0,points);
+  render();
+};
+const fieldPreviews={
+  m1:{url:'./Forest-01-FA.html',label:'طرح میدان و اولین نوبت'},
+  m2:{url:'./Forest-02-FA.html',label:'میدان دوم و مقایسهٔ دو مسیر'},
+  m3:{url:'./Village-03-FA.html',label:'بازار و کوچهٔ روستا'},
+  m4:{url:'./Village-04-FA.html',label:'میدان برج و موج‌های دشمن'},
+  s1:{url:'./Forest-Side-01-FA.html',label:'میدان ساحل و ورود موج‌ها'}
+};
+for(const stage of stages){
+  if(!fieldPreviews[stage.id])fieldPreviews[stage.id]={url:'./Campaign-Fields-FA.html#'+stage.id,label:'بررسی میدان «'+stage.title+'»'};
+}
+test=location.hash==='#journey';
+if(fieldPreviews[location.hash.slice(1)]) selected=location.hash.slice(1);
+render();
+</script>
+</body>
+</html>

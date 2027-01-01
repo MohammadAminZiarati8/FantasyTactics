@@ -1,0 +1,77 @@
+// Standalone experiment for GDD 28, 105, 108, 165, 176 and 215.
+// One target, two synthetic hits. No Unity APIs, filesystem, clock or game code.
+using System;
+using System.Globalization;
+using System.IO;
+
+static class Probe
+{
+    struct State
+    {
+        public int Hp, Shield, DamageAtStart, Revision;
+    }
+
+    static State Apply(State s, int expectedRevision)
+    {
+        if (s.Revision != expectedRevision) return s;
+        int absorbed = Math.Min(s.Shield, s.DamageAtStart);
+        s.Shield -= absorbed;
+        s.Hp = Math.Max(0, s.Hp - (s.DamageAtStart - absorbed));
+        s.Revision++;
+        return s;
+    }
+
+    static State RoundTrip(State s)
+    {
+        // A memory round trip. This does not model crash-safe file writes.
+        using var buffer = new MemoryStream();
+        using var output = new BinaryWriter(buffer);
+        output.Write(s.Hp);
+        output.Write(s.Shield);
+        output.Write(s.DamageAtStart);
+        output.Write(s.Revision);
+        output.Flush();
+        buffer.Position = 0;
+        using var input = new BinaryReader(buffer);
+        return new State { Hp = input.ReadInt32(), Shield = input.ReadInt32(),
+            DamageAtStart = input.ReadInt32(), Revision = input.ReadInt32() };
+    }
+
+    static void Check(bool valid)
+    {
+        if (!valid) throw new InvalidOperationException("Probe failed");
+    }
+
+    static void Boundary(double best, double candidate, double fraction)
+    {
+        double product = best * (1 - fraction);
+        double difference = best - best * fraction;
+        Console.WriteLine($"double product={product:G17} admits={candidate >= product}");
+        Console.WriteLine($"double subtraction={difference:G17} admits={candidate >= difference}");
+    }
+
+    // Both scores are exact tenths in this fixture only. No rounded display values.
+    static bool Eligible(long bestTenths, long candidateTenths, long rangePercent)
+        => checked(candidateTenths * 100 >= bestTenths * (100 - rangePercent));
+
+    static void Main()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        Boundary(57, 51.3, 0.1);
+        Check(!Eligible(570, 512, 10) && Eligible(570, 513, 10) && Eligible(570, 514, 10));
+        Console.WriteLine("exact below/on/above=PASS");
+        var start = new State { Hp = 100, Shield = 15, DamageAtStart = 40 };
+        State preview = Apply(start, 0);
+        Check(start.Hp == 100 && start.Shield == 15 && start.Revision == 0);
+        State first = Apply(start, 0);
+        Check(first.Hp == 75 && first.Shield == 0 && first.Equals(preview));
+        State loaded = RoundTrip(first);
+        Check(loaded.Equals(first) && Apply(loaded, 0).Equals(first));
+        State second = Apply(loaded, 1);
+        Check(second.Hp == 35 && second.Revision == 2 && second.Equals(Apply(first, 1)));
+        var updated = start;
+        updated.DamageAtStart = 50;
+        Check(Apply(updated, 0).Hp == 65);
+        Console.WriteLine("preview/duplicate/restore/new-balance=PASS hp=75,35,65");
+    }
+}

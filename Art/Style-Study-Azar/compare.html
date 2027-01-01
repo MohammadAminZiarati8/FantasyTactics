@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آذر | سه طرح برای یک قهرمان</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--amber:#f5c57d;--faint:#a5bab9;--size:100%}
+body{margin:0;min-height:100vh;color:#fbf6ed;background:radial-gradient(ellipse at 50% 30%,#18383b,#0d1c20 72%);font:15px/1.8 Tahoma,Arial,sans-serif}
+main{width:min(94vw,1500px);margin:auto;padding:clamp(16px,3vw,46px) 0}
+header,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,p,figure,h2{margin:0}
+h1{font-size:clamp(22px,2.4vw,36px);line-height:1.55}
+p,footer{color:var(--faint);font-size:14px}
+mark{background:none;color:var(--amber)}
+.tools{gap:4px;padding:4px;border:1px solid #536a686e;border-radius:12px;background:#0a1a1c80}
+button{color:#e2ece9;background:none;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px}
+button[aria-pressed=true]{background:var(--amber);color:#182a2c}
+a{color:var(--amber);text-underline-offset:5px}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.3vw,24px);margin:24px 0}
+figure{background:#0b1b1f93;border:1px solid #f4d2a72c;border-radius:15px;overflow:hidden}
+.art{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;background:#0b191d;text-decoration:none}
+img{display:block;width:min(var(--size),100%);height:auto;max-height:100%;object-fit:contain}
+figcaption{padding:14px 16px}
+h2{font-size:clamp(15px,1.5vw,22px);font-weight:600;display:flex;gap:10px;align-items:baseline}
+bdi{font-family:Arial,sans-serif}
+footer{border-top:1px solid #f4d2a72c;padding-top:14px;font-size:13px}
+@media(max-width:780px){
+section{grid-template-columns:1fr}section.small{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.small .art{aspect-ratio:auto;height:220px}.small p{display:none}.small h2{flex-direction:column;align-items:center;gap:2px;font-size:12px;line-height:1.25;text-align:center}.small figcaption{padding:6px 2px 12px}.small figure{border-radius:8px}button{padding:7px 10px}
+}
+</style>
+<main>
+<header>
+<div><h1><mark>آذر</mark>، نگهبان دروازهٔ خورشید</h1>
+<p>مقایسهٔ سه طرح برای یک قهرمان فانتزی</p></div>
+<div class="tools" role="group" aria-label="اندازهٔ نمایش تصویر">
+<button type="button" aria-pressed="true" data-size="100%">بزرگ</button>
+<button type="button" aria-pressed="false" data-size="144px">متوسط</button>
+<button type="button" aria-pressed="false" data-size="76.8px">کوچک</button>
+</div>
+</header>
+<section aria-label="طرح‌های آذر">
+<figure>
+<a class="art" href="01-low-poly-fantasy.png" target="_blank" rel="noopener"><img src="01-low-poly-fantasy.png" alt="آذر با زره زاویه‌دار و سپر هشت‌ضلعی"></a>
+<figcaption><h2><mark>۰۱</mark><bdi>Low Poly Fantasy</bdi></h2><p>سطح‌های تخت و لبه‌های مشخص</p></figcaption>
+</figure>
+<figure>
+<a class="art" href="02-stylized-fantasy.png" target="_blank" rel="noopener"><img src="02-stylized-fantasy.png" alt="آذر با زره شاهین و نقش خورشید روی دامن زره"></a>
+<figcaption><h2><mark>۰۲</mark><bdi>Stylized Fantasy</bdi></h2><p>اندام کشیده و جزئیات بیشتر روی زره و پارچه</p></figcaption>
+</figure>
+<figure>
+<a class="art" href="03-rebellion-inspired.png" target="_blank" rel="noopener"><img src="03-rebellion-inspired.png" alt="آذر با بدن جمع‌وجور، سر بزرگ و ابروهای کشیده"></a>
+<figcaption><h2><mark>۰۳</mark><bdi>Rebellion Inspired</bdi></h2><p><mark>مرجع منتخب</mark> · چهرهٔ درشت‌تر و اندام جمع‌وجور</p></figcaption>
+</figure>
+</section>
+<footer><span>برای دیدن نسخهٔ اصلی روی هر طرح بزن. حالت کوچک برای سنجش خوانایی همین تصویر است و زاویهٔ دوربین نبرد را شبیه‌سازی نمی‌کند.</span><a href="Prompts-FA.md">جزئیات طراحی و متن درخواست‌ها</a></footer>
+</main>
+<script>
+const buttons=document.querySelectorAll('button')
+for(const button of buttons)button.addEventListener('click',()=>{
+  document.documentElement.style.setProperty('--size',button.dataset.size)
+  document.querySelector('section').classList.toggle('small',button.dataset.size!=='100%')
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
+})
+</script>
+</html>

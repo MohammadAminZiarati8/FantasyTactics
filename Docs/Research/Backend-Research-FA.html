@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هزینهٔ سرور نسخهٔ اول | بازی تاکتیکی فانتزی</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#142e31;font:16px/1.94 Tahoma,Arial,sans-serif}
+main{width:min(1090px,93%);margin:26px auto 60px}header,.panel{padding:clamp(17px,3vw,34px);border-radius:19px;margin-bottom:19px}
+header{background:#12373c;color:#f5fff9;border-top:5px solid #d5ab62}
+header p{max-width:880px;color:#dcf2ea}header a{color:#abeadc}.tag{color:#f5d490;font-size:.89rem}
+h1,h2,h3,p{margin:0 0 .55em}h1{font-size:clamp(1.38rem,3vw,2.1rem);line-height:1.55;margin-top:8px}h2{font-size:1.32rem}h3{font-size:1rem}
+.panel{background:white;border:1px solid #d9e2dd}a{color:#006454;text-underline-offset:4px}small,.muted{color:#486262;font-size:.88rem}
+.calc{display:grid;grid-template-columns:1fr 1.14fr;gap:26px;align-items:start}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:flex;flex-direction:column;justify-content:space-between;font-size:.9rem;min-width:0}
+input,button{font:inherit;border:1px solid #b0c6c0;border-radius:8px;padding:6px 10px;background:#fafcf9;color:inherit}
+input{direction:ltr;width:100%;margin-top:4px;font-weight:bold;font-size:1rem;line-height:1.6}button{cursor:pointer;padding:3px 12px;font-size:.88rem}
+button:hover,button[aria-pressed=true]{background:#166a60;color:#fff;border-color:#166a60}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ba8734}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}summary{cursor:pointer;color:#006454}details{margin-top:12px}details[open] summary{margin-bottom:10px}
+.stats{background:#eff6f2;border-radius:14px;padding:19px;min-width:0}.row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.meter{height:9px;border-radius:10px;background:#d7e4dc;margin:7px 0 2px;overflow:hidden}.meter i{height:100%;background:#16746a;display:block;width:0}.stat{margin-bottom:17px}
+.near .meter i{background:#bd781c}.over .meter i{background:#b23822}.near strong{color:#835108}.over strong{color:#a73520}.status{border-top:1px solid #bcd4cd;padding-top:12px;font-size:.93rem}
+#msg{color:#a73520}ol,ul{margin:0;padding-right:24px}li{margin:5px 0}article{padding:13px 0;border-bottom:1px solid #dce5df}article:last-child{border:0;padding-bottom:0}
+article p{margin:0}article h3{margin:0 0 5px}p:last-child{margin-bottom:0}.hint{background:#fbf5e8;border-right:4px solid #d6aa59;padding:12px 15px;margin-top:14px;border-radius:8px}
+@media(max-width:790px){.calc{grid-template-columns:1fr;gap:15px}main{margin-top:12px}body{font-size:15px}.inputs{gap:9px}.stats{padding:14px}}
+@media(max-width:365px){.inputs{grid-template-columns:1fr}}
+@media print{body{background:white}main{width:100%;margin:0}header,.panel{background:white;color:black;border:0;padding:4px}header p,.tag,header a{color:#12373c}.chips{display:none}.stat,article{break-inside:avoid}.calc{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="tag">بازی تاکتیکی فانتزی · تصمیم ۱۰۹ · بررسی در ۳۰ دسامبر ۲۰۲۶</div>
+<h1>سرور رایگان برای انتشار اول بازی</h1>
+<p>برای نسخهٔ اول <bdi>Supabase Free</bdi> را انتخاب کردیم. می‌توانیم ورود بازیکن، ثبت دارایی‌ها و اجرای منطق پاداش را در یک سرویس انجام بدهیم. نبرد روی گوشی اجرا می‌شود. در مدل زیر، حجم خروجی و اندازهٔ پایگاه داده زودتر از سهمیهٔ اجرای کد به محدودیت می‌رسند.</p>
+<p>هنوز سرویسی راه‌اندازی نشده و مصرف واقعی بازی را اندازه نگرفته‌ایم. <a href="#migration">تغییر سرویس‌دهنده در آینده</a> · <a href="#compare">مقایسهٔ پنج گزینه</a> · <a href="#plan">طرح پیشنهادی برای نسخهٔ اول</a></p>
+</header>
+<section class="panel">
+<h2>مصرف احتمالی روی پلن رایگان Supabase</h2>
+<p class="muted">یک ماه ۳۰ روزه را فرض می‌کنیم. اعداد را تغییر بده تا اثرشان روی سهمیه‌ها را ببینی. محاسبه روی همین دستگاه انجام می‌شود.</p>
+<div class="calc">
+<div>
+<div class="chips" aria-label="نمونه‌های تعداد بازیکن روزانه">
+<button type="button" data-n="100">۱۰۰ نفر</button><button type="button" data-n="500">۵۰۰ نفر</button><button type="button" data-n="1000">۱٬۰۰۰ نفر</button><button type="button" data-n="2000">۲٬۰۰۰ نفر</button><button type="button" id="reset">بازگشت به فرض اولیه</button>
+</div>
+<div class="inputs">
+<label>بازیکن فعال روزانه<input id="dau" type="number" min="1" step="1" value="1000"></label>
+<label>نبرد هر نفر در روز<input id="battles" type="number" min="0" step="any" value="5"></label>
+<label>بازیکن فعال ماهانه<input id="mau" type="number" min="1" value="5000"></label>
+<label>کل حساب‌های ذخیره‌شده<input id="accounts" type="number" min="1" value="10000"></label>
+</div>
+<details id="settings"><summary>تغییر فرض‌های فنی</summary>
+<div class="inputs">
+<label>سایر خروجی‌های روزانهٔ هر نفر (KB)<input id="base" type="number" min="0" step="any" value="50"></label>
+<label>خروجی سرور به‌ازای هر نبرد (KB)<input id="perbattle" type="number" min="0" step="any" value="10"></label>
+<label>فراخوانی Edge به‌ازای هر نبرد<input id="edge" type="number" min="0" step="any" value="1"></label>
+<label>سایر فراخوانی‌های Edge هر نفر در روز<input id="other" type="number" min="0" step="any" value="0"></label>
+<label>حجم هر حساب و دارایی‌هایش (KB)<input id="profile" type="number" min="0" step="any" value="20"></label>
+<label>حجم رسید هر نبرد (KB)<input id="receipt" type="number" min="0" step="any" value="1"></label>
+<label>مدت نگهداری رسیدها (روز)<input id="days" type="number" min="0" value="30"></label>
+<label>حجم سایر داده‌ها (MB)<input id="dbbase" type="number" min="0" step="any" value="40"></label>
+</div>
+</details>
+<div id="msg" role="alert"></div>
+<small>در سناریوهای نمونه فقط تعداد بازیکنان روزانه عوض می‌شود. اگر تعداد حساب‌ها یا بازیکنان ماهانه از آن کمتر باشد، برای سازگاری بالا می‌رود.</small>
+</div>
+<div class="stats" id="stats" aria-live="polite">
+<noscript>برای محاسبهٔ تعاملی، جاوااسکریپت مرورگر را فعال کن.</noscript>
+<div id="meters"></div><div class="status" id="status"></div>
+</div>
+</div>
+<p class="hint">مبنای محاسبهٔ اولیه برای هر بازیکن در روز، ۵۰ کیلوبایت خروجی عمومی و ۵ نبرد با ۱۰ کیلوبایت خروجی برای هر نبرد است. با ۱٬۰۰۰ بازیکن روزانه، ماهانه ۳ گیگابایت خروجی و ۱۵۰ هزار فراخوانی Edge داریم. با ۲٬۰۰۰ نفر، فقط خروجی به ۶ گیگابایت می‌رسد و از سهمیهٔ رایگان عبور می‌کند.</p>
+<details><summary>فرمول‌ها و محدودیت‌های این برآورد</summary>
+<ul>
+<li>واحدها ده‌دهی‌اند. هر گیگابایت یک میلیون کیلوبایت است. خروجی ماهانه از مجموع دادهٔ خروجی روزانه برای هر نفر، ضرب در تعداد بازیکنان روزانه و ۳۰ به دست می‌آید. <a href="https://supabase.com/docs/guides/platform/manage-your-usage/egress">خروجی احراز هویت، پایگاه داده و توابع</a> هم در مصرف دخیل است. سهمیهٔ کش را برای داده‌های شخصی حساب نکرده‌ایم.</li>
+<li>فرض اولیه یک فراخوانی Edge برای بررسی پایان هر نبرد است. ثبت شروع و عملیات اقتصادی از طریق <a href="https://supabase.com/docs/guides/database/functions">توابع PostgreSQL با RPC</a> انجام می‌شوند. اگر همهٔ ۲۰ درخواست فرضی روزانهٔ هر نفر به Edge بروند، با ۱٬۰۰۰ بازیکن روزانه به ۶۰۰ هزار فراخوانی در ماه می‌رسیم.</li>
+<li>حجم پایگاه داده برابر حجم ثابت به‌اضافهٔ حجم کل حساب‌ها و رسیدهای نبرد طی مدت نگهداری است. در نمونهٔ اولیه ۴۰ مگابایت دادهٔ دیگر، ۲۰۰ مگابایت حساب و ۱۵۰ مگابایت رسید داریم. این اعداد باید با احتساب نمایه‌ها و داده‌های سیستمی اندازه‌گیری شوند. ۳۰ روز فقط فرض محاسبه است. پاک کردن رسیدها نباید امکان پرداخت تکراری بدهد یا دادهٔ نبرد ناتمام را حذف کند.</li>
+<li>مصرف احراز هویت با تعداد کاربران یکتای فعال در ماه سنجیده می‌شود. تعداد کل حساب‌های ذخیره‌شده می‌تواند بزرگ‌تر باشد. مصرف پروژه‌های دیگر همان سازمان، تلاش مجدد، نسخهٔ پشتیبان و ترافیک آزمایشی را باید در اندازه‌گیری واقعی لحاظ کنیم.</li>
+<li>این ابزار فشار هم‌زمان در ساعت ریست، زمان پردازش، تأخیر شبکه، محدودیت نرخ و حجم واقعی داده‌ها را پیش‌بینی نمی‌کند. اعداد داخل سهمیه به‌تنهایی ظرفیت سرویس را تضمین نمی‌کنند. آستانهٔ ۸۰٪ صرفاً برای هشدار پیشنهادی است.</li>
+</ul>
+</details>
+</section>
+<section class="panel" id="compare">
+<h2>پنج گزینه برای اجرای منطق سرور</h2>
+<p class="muted">معیار انتخاب، اجرای کد سمت سرور و ذخیرهٔ پایدار دارایی‌ها با بودجهٔ صفر برای انتشار کوچک اندروید است. قیمت و سقف‌ها را پیش از انتشار دوباره بررسی کنیم.</p>
+<article><h3>۱. Supabase Free · انتخاب نسخهٔ اول</h3>
+<p>طبق <a href="https://supabase.com/pricing">قیمت‌گذاری</a> و <a href="https://supabase.com/docs/guides/platform/billing-on-supabase">جدول سهمیه‌ها</a>، هزینهٔ پایه صفر دلار است. ۵۰۰ مگابایت پایگاه داده برای هر پروژه، ۵ گیگابایت خروجی معمولی، ۵۰ هزار کاربر فعال ماهانه و ۵۰۰ هزار فراخوانی ماهانهٔ Edge در اختیار داریم. <a href="https://supabase.com/docs/guides/functions/limits">سقف پردازش Edge</a> برای هر worker دو ثانیه زمان CPU است. بررسی نتیجهٔ طولانی‌ترین نبرد را باید با دادهٔ واقعی آزمایش کنیم.</p>
+<p>طبق <a href="https://supabase.com/docs/guides/deployment/going-into-prod">راهنمای انتشار</a>، فعالیت کم طی هفت روز ممکن است باعث توقف موقت پروژه شود. طبق <a href="https://supabase.com/docs/guides/platform/billing-faq">قواعد مصرف</a> و <a href="https://supabase.com/kb/faqs/platform/exceed-egress-quota">سیاست خروجی</a>، عبور مداوم از سهمیه ممکن است باعث محدودیت سرویس و خطای درخواست‌ها شود. برای پشتیبان‌گیری در پلن رایگان، <a href="https://supabase.com/docs/guides/platform/backups">خروجی منظم از پایگاه داده</a> و آزمون بازیابی را در برنامهٔ انتشار بگذاریم.</p></article>
+<article><h3>۲. Cloudflare Workers و D1 · جایگزین برای پردازش سبک</h3>
+<p><a href="https://developers.cloudflare.com/workers/platform/pricing/">Workers رایگان</a> روزانه ۱۰۰ هزار درخواست و برای هر اجرا ۱۰ میلی‌ثانیه زمان CPU دارد. <a href="https://developers.cloudflare.com/d1/platform/pricing/">سهمیهٔ D1</a> روزانه ۵ میلیون ردیف خوانده‌شده و ۱۰۰ هزار ردیف نوشته‌شده است. نوشتن در نمایه هم می‌تواند جزو مصرف باشد. با پایان سهمیه، درخواست‌های پایگاه داده خطا می‌گیرند. <a href="https://developers.cloudflare.com/d1/platform/limits/">سقف هر پایگاه رایگان</a> ۵۰۰ مگابایت و سقف مجموع حساب ۵ گیگابایت است.</p>
+<p>اگر هر نفر در روز ۲۰ درخواست و ۷۰ ردیف نوشتن داشته باشد، ۱٬۰۰۰ نفر روزانه ۲۰ هزار درخواست و ۷۰ هزار ردیف مصرف می‌کنند. با ۱٬۵۰۰ نفر، نوشتن به ۱۰۵ هزار ردیف می‌رسد. این مثال تخمینی است. برای هویت بازیکن و کنترل زمان پردازش اعتبارسنجی نیز باید طراحی جداگانه داشته باشیم.</p></article>
+<article><h3>۳. Unity Gaming Services · گزینهٔ قابل بررسی در صورت انتخاب Unity</h3>
+<p><a href="https://unity.com/products/gaming-services/pricing">Cloud Code</a> ماهانه یک میلیون فراخوانی و ۲۰ ساعت محاسبهٔ رایگان دارد. برای Cloud Save نیز هرکدام از خواندن و نوشتن یک میلیون سهمیهٔ ماهانه دارند. <a href="https://docs.unity.com/en-us/cloud-code/3.1.0/modules/reference/cost">مصرف هر سرویس جدا حساب می‌شود</a>. با ۶۰۰ هزار فراخوانی و میانگین فرضی ۱۵۰ میلی‌ثانیه محاسبه، ۲۵ ساعت نیاز داریم. طبق <a href="https://docs.unity.com/en-us/services/pricing-and-billing">ضوابط پرداخت</a>، عبور از حد رایگان بدون اطلاعات پرداخت می‌تواند دسترسی به خدمات را مسدود کند.</p></article>
+<article><h3>۴. Firebase · برای توابع سفارشی با شرط هزینهٔ صفر اولویت پایین‌تری دارد</h3>
+<p>طبق <a href="https://firebase.google.com/docs/functions/get-started">راهنمای استقرار Cloud Functions</a>، استقرار به پلن Blaze نیاز دارد. این پلن <a href="https://firebase.google.com/pricing">سهمیهٔ بدون هزینه و پرداخت بر اساس مصرف</a> دارد. خطر هزینهٔ اضافه باعث می‌شود برای اجرای منطق Forge روی این مسیر حساب نکنیم.</p></article>
+<article><h3>۵. PlayFab · بیشتر مناسب ارزیابی اولیه</h3>
+<p>طبق <a href="https://learn.microsoft.com/en-us/xbox/playfab/pricing/development-mode">محدودیت حالت ارزیابی مایکروسافت</a>، سقف ۱٬۰۰۰ حساب یکتا برای کل عمر بازی است. پس از رسیدن به سقف، بازیکن جدید نمی‌تواند حساب بسازد. برای انتشار عمومی با بودجهٔ صفر، حتی با تعداد کم کاربران روزانه ممکن است این محدودیت زود پر شود.</p></article>
+</section>
+<section class="panel" id="plan">
+<h2>طرح پیشنهادی برای نسخهٔ اول</h2>
+<p class="muted">طبق تصمیم‌های ۱۰۹ تا ۱۲۰، نسخهٔ اول از Supabase Free استفاده می‌کند. شروع نبرد تازه و دریافت پاداش به اتصال نیاز دارند و بازیکن می‌تواند نبرد تأییدشده را آفلاین ادامه دهد. جزئیات پیاده‌سازی زیر برای آزمایش پیشنهاد شده‌اند.</p>
+<ol>
+<li><b>ورود و بازیابی.</b> بازیکن با یک حساب مهمان شروع می‌کند و می‌تواند همان حساب را به گوگل متصل کند. طبق تصمیم ۱۱۴، شناسهٔ داخلی و دارایی‌ها حفظ می‌شوند. طبق تصمیم ۱۱۵، پیشنهاد اتصال یک بار پس از دریافت پاداش آموزش نمایش داده می‌شود. ورود به حساب قبلی از صفحهٔ ابتدایی ممکن است. اگر حساب گوگل انتخاب‌شده از قبل به حساب دیگری متصل باشد، بازیکن طبق تصمیم ۱۱۶ خلاصهٔ هر دو حساب را می‌بیند و یکی را انتخاب می‌کند. حساب‌ها ادغام نمی‌شوند.</li>
+<li><b>بازگشت به مهمان.</b> طبق تصمیم ۱۱۷، پس از انتخاب حساب قبلی، بازگشت به مهمان از تنظیمات همان دستگاه ممکن است. هر دستگاه حداکثر یک مهمان و در هر لحظه یک حساب فعال دارد. طبق تصمیم ۱۱۸، تعویض حساب به اتصال به سرور و پایان نبرد جاری نیاز دارد. همهٔ نتایج نبرد و عملیات اقتصادی معوق هم باید پاسخ قطعی گرفته باشند. برای برآورد حجم داده‌ها، حساب‌های مهمان را هم در شمار کل حساب‌ها لحاظ کنیم.</li>
+<li><b>انتقال بین دستگاه‌ها.</b> طبق تصمیم ۱۱۹، یک حساب می‌تواند روی چند دستگاه وارد شده باشد. فقط یک دستگاه برای بازی فعال است. سرور با تأیید بازیکن روی دستگاه جدید، دسترسی فعال را منتقل می‌کند. طبق تصمیم ۱۲۰، اگر نبرد قبلی هنوز در سرور باز باشد، انتقال با هشدار و تأیید لغو همان نبرد انجام می‌شود. دستگاه قبلی هنگام اتصال دوباره از انتقال مطلع می‌شود. نتیجهٔ دیررس نبرد لغوشده پاداشی ندارد و به‌عنوان نتیجهٔ نامعتبر شمرده نمی‌شود.</li>
+<li><b>شروع نبرد.</b> سرور شناسهٔ نبرد، زمان و روز شروع بر مبنای UTC، تیم و لیدر، دسته‌های قهرمان‌ها، مرحله، نسخهٔ تنظیمات و Seed را ثبت می‌کند. تکرار همان درخواست پس از قطع ارتباط باید همان اطلاعات را بازگرداند. داده‌های ثابت مراحل، مدل‌ها، صداها و تصاویر کارت‌ها همراه بازی عرضه شوند تا هر بار از سرور دانلود نشوند.</li>
+<li><b>داخل نبرد.</b> حرکت‌ها، کارت‌ها و وضعیت مولد اعداد تصادفی روی گوشی ذخیره شوند. فقط فهرست فشردهٔ تصمیم‌ها و نتیجهٔ نهایی برای بررسی لازم است. اگر نبرد آفلاین تمام شود، نتیجه روی دستگاه می‌ماند و پس از اتصال خودکار ارسال می‌شود. تا دریافت پاسخ قطعی سرور، مشاهدهٔ کارت‌ها و قهرمان‌ها در منو ممکن است و شروع نبرد تازه و عملیات اقتصادی غیرفعال‌اند.</li>
+<li><b>پایان نبرد.</b> سرور هویت، شناسه و روز شروع نبرد، توالی اقدامات مجاز و شرایط پیروزی را بر اساس نسخهٔ ثبت‌شده بررسی کند. صرف گزارش پیروزی از سمت گوشی برای پرداخت کافی نیست. هزینه و دقت اجرای دوبارهٔ قوانین روی سرور را باید با یک مرحلهٔ نمونه سنجید. نبردهای قدیمی ممکن است به قواعد نسخه‌های قبلی نیاز داشته باشند.</li>
+<li><b>رد قطعی نتیجه.</b> طبق تصمیم ۱۱۳، نبرد بدون جریمه و بدون پرداخت پاداش لغو می‌شود و امکان شروع دوبارهٔ مرحله وجود دارد. برای هر بازیکن، علت رد هر نبرد فقط یک بار در سرور ثبت می‌شود. هنگام قطع ارتباط یا خطای موقت، نتیجه در انتظار ارسال مجدد می‌ماند.</li>
+<li><b>پاداش و Forge.</b> در یک تراکنش، سرور موجودی، هزینه، پاداش و شمارنده‌ها را تغییر دهد. اگر پاسخ قطع شد، تکرار همان درخواست فقط نتیجهٔ قبلی را بازگرداند. با <a href="https://supabase.com/docs/guides/api/securing-your-api">مجوزهای محدود</a> و <a href="https://supabase.com/docs/guides/database/secure-data">کنترل دسترسی به داده</a>، نوشتن مستقیم بازیکن در موجودی و تعیین جایزه مسدود شود. کلید مدیریتی فقط در سرور بماند.</li>
+<li><b>ریست روزانه.</b> به‌جای اجرای جداگانه برای تمام حساب‌ها در نیمه‌شب، تغییر روز و صندوق معوق را هنگام اولین درخواست مرتبط بازیکن طبق ساعت سرور پردازش کنیم. نبرد ناتمام و سابقهٔ موردنیاز روز شروع آن باقی بماند.</li>
+</ol>
+<div class="hint"><b>پیشنهاد برای آزمایش قبل از انتشار</b><br>یک مسیر کامل از ورود تا ۵ نبرد، دریافت صندوق و یک ساخت کارت اجرا شود. مصرف واقعی خروجی، حجم هر حساب و رسید، مدت پردازش و پاسخ هم‌زمان در ساعت ریست اندازه‌گیری شود. قطع شبکه پس از پرداخت و ارسال مجدد همان نتیجه را هم امتحان کنیم. اگر سهمیه تمام شد، نتیجهٔ محلی تا دریافت پاسخ قطعی سرور حفظ شود و موجودی تأییدنشده خرج نشود. بودجهٔ فعلی شامل ارتقای خودکار به پلن پولی نیست.</div>
+</section>
+<section class="panel" id="migration">
+<h2>آمادگی برای تغییر سرویس‌دهنده</h2>
+<p>طبق تصمیم ۱۱۰، بازی باید شناسه‌های بازیکن و عملیات، قالب ذخیره و قرارداد ارتباط با سرور را خودش تعریف کند. اگر روزی سرویس را عوض کنیم، اتصال به سرویس جدید، انتقال داده‌ها و بررسی دوبارهٔ مجوزها همچنان کار فنی می‌خواهند.</p>
+<ol>
+<li>از ابتدا یک آزمون مشترک برای ثبت نتیجهٔ نبرد و ساخت کارت داشته باشیم. همان آزمون باید روی Supabase و نسخهٔ آزمایشی محلی اجرا شود.</li>
+<li>پیش از انتقال واقعی، بازیابی یک حساب نمونه در محیط خالی را امتحان کنیم. دارایی‌ها، شمارنده‌ها، عملیات در انتظار پاسخ و امکان ادامهٔ نبرد روی همان گوشی را بررسی کنیم.</li>
+<li>هنگام جابه‌جایی، فقط یک سرور اجازهٔ ثبت تغییرات داشته باشد. داده‌های نهایی را تطبیق بدهیم و راه بازگشت را با حفظ تغییرات جدید آزمایش کنیم. اگر نشست ورود قبلی قابل انتقال نبود، هویت بازیکن برای اتصال دوباره به حساب قبلی تأیید شود.</li>
+</ol>
+</section>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:3});
+const inputs=[...document.querySelectorAll('input')];
+const presets=[...document.querySelectorAll('[data-n]')];
+function display(){
+  const v=Object.fromEntries(inputs.map(x=>[x.id,x.valueAsNumber]));
+  presets.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===v.dau)));
+  let error='';
+  if(inputs.some(el=>!Number.isFinite(el.valueAsNumber)||!el.validity.valid))error='مقدار ورودی‌ها را بررسی کن. تعداد بازیکن و حساب باید عدد صحیح مثبت باشد.';
+  else if(v.dau>v.mau||v.mau>v.accounts)error='تعداد روزانه باید حداکثر برابر تعداد ماهانه و تعداد ماهانه حداکثر برابر کل حساب‌ها باشد.';
+  const calls=30*v.dau*(v.battles*v.edge+v.other);
+  const traffic=30*v.dau*(v.base+v.battles*v.perbattle)/1e6;
+  const db=v.dbbase+(v.profile*v.accounts+v.receipt*v.days*v.dau*v.battles)/1000;
+  if(![traffic,calls,db].every(Number.isFinite))error='مقدار ورودی خیلی بزرگ است.';
+  byId('msg').textContent=error;
+  byId('stats').hidden=!!error;
+  if(error)return;
+  const values=[
+   ['خروجی ماهانه',traffic,5,'گیگابایت'],
+   ['حجم پایگاه داده',db,500,'مگابایت'],
+   ['اجرای ماهانهٔ Edge',calls,500000,'فراخوانی'],
+   ['کاربران فعال ماهانه',v.mau,50000,'نفر']
+  ];
+  byId('meters').replaceChildren();
+  for(const [name,used,limit,unit] of values){
+    const percent=used*100/limit;
+    const stat=document.createElement('div');
+    stat.className='stat '+(used>limit?'over':percent>=80?'near':'ok');
+    stat.innerHTML='<div class="row"><b>'+name+'</b><strong>'+fmt.format(percent)+'٪</strong></div><div aria-hidden="true" class="meter"><i></i></div><small>'+fmt.format(used)+' از '+fmt.format(limit)+' '+unit+'</small>';
+    stat.querySelector('i').style.width=Math.min(percent,100)+'%';
+    byId('meters').append(stat);
+  }
+  const over=values.filter(x=>x[1]>x[2]).map(x=>x[0]);
+  const near=values.filter(x=>x[1]>=0.8*x[2]&&x[1]<=x[2]).map(x=>x[0]);
+  byId('status').textContent=over.length?'عبور از سهمیه در '+over.join(' و '):near.length?'مصرف دست‌کم ۸۰٪ سهمیه در '+near.join(' و '):'با این فرض‌ها، مصرف هر چهار مورد زیر ۸۰٪ سهمیه است.';
+}
+inputs.forEach(x=>x.addEventListener('input',display));
+presets.forEach(b=>b.addEventListener('click',()=>{
+  const n=+b.dataset.n;
+  byId('dau').value=n;
+  byId('mau').value=Math.max(n,+byId('mau').value);
+  byId('accounts').value=Math.max(+byId('accounts').value,+byId('mau').value);
+  display();
+}));
+byId('reset').addEventListener('click',()=>{inputs.forEach(x=>x.value=x.defaultValue);display()});
+display();
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<div id="ft-damage-28" lang="fa" dir="rtl">
+  <style>
+    #ft-damage-28 {display:grid;gap:15px;container-type:inline-size}
+    #ft-damage-28 .ft-stage {display:grid;justify-items:center;align-items:center;padding:18px 10px 24px;border-radius:16px}
+    #ft-damage-28 .ft-target {
+      --ink:light-dark(#312623,#fcf2d9);
+      --paper:light-dark(#fff9eb,#201f26);
+      --rim:light-dark(#ad8240,#a08651);
+      --metal:light-dark(#706253,#c6bda8);
+      --shadow:light-dark(#3e3836,#575063);
+      --visor:light-dark(#241e22,#19171d);
+      --bronze:light-dark(#8a5e1c,#e9bf6e);
+      --damage:light-dark(#a33026,#ff9a79);
+      --cut:light-dark(#dd7963,#c95948);
+      --cut2:light-dark(#f4ad8e,#973d38);
+      --life:light-dark(#16765e,#70d5a5);
+      box-sizing:border-box; width:min(100%,440px);position:relative;
+      color:var(--ink);background:var(--paper);font:14px/1.65 Tahoma,Arial,sans-serif;
+      font-variant-numeric:tabular-nums;border:1px solid var(--rim);border-radius:11px;
+      padding:14px 18px;box-shadow:0 4px 10px light-dark(#47220016,#0004)
+    }
+    #ft-damage-28 .ft-target::after {content:"";position:absolute;bottom:-6px;right:calc(50% - 6px);width:11px;height:11px;transform:rotate(45deg);border-right:1px solid var(--rim);border-bottom:1px solid var(--rim);background:var(--paper)}
+    #ft-damage-28 .ft-top {display:flex;align-items:center;gap:10px}
+    #ft-damage-28 .ft-helm {width:clamp(41px,13cqi,56px);flex-shrink:0}
+    #ft-damage-28 .ft-title {font-weight:700;font-size:16px}
+    #ft-damage-28 .ft-hit {color:var(--damage);margin-inline-start:auto;text-align:center}
+    #ft-damage-28 .ft-hit b {font-weight:700;display:block;font-size:29px;line-height:1.18}
+    #ft-damage-28 .ft-life {display:flex;background:repeating-linear-gradient(120deg,var(--cut) 0px 6px,var(--cut2) 6px 10px);height:12px;border-radius:3px;overflow:hidden;margin:13px 0 7px}
+    #ft-damage-28 .ft-life span {display:block;background:var(--life)}
+    #ft-damage-28 .ft-vitals {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:3px 8px}
+    #ft-damage-28 .ft-target[data-lethal="true"] .ft-vitals b {color:var(--damage)}
+    #ft-damage-28 .ft-options {display:grid;gap:12px}
+    #ft-damage-28 .ft-line {display:grid;grid-template-columns: minmax(115px,0.42fr) 1fr;align-items:center;gap:12px}
+    #ft-damage-28 .ft-label {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 6px}
+    @container (max-width:530px) {
+      #ft-damage-28 .ft-line {grid-template-columns:1fr;gap:5px}
+      #ft-damage-28 .ft-target {padding:12px}
+      #ft-damage-28 .ft-stage {padding:12px 6px 19px}
+    }
+  </style>
+  <div class="ft-stage viz-dotted-background">
+    <div class="ft-target" role="status" aria-live="polite" aria-atomic="true" aria-label="پیش‌نمایش حمله">
+      <div class="ft-top">
+        <svg class="ft-helm" viewBox="0 0 64 72" aria-hidden="true">
+          <path fill="var(--rim)" d="M32 0 63 18v36L32 72 1 54V18Z"/>
+          <path fill="var(--visor)" d="M32 3 60 20v32L32 69 4 52V20Z"/>
+          <path fill="var(--shadow)" d="m8 22 13 3-4-8 15-8 15 8-4 8 13-3-7 33-17 10-17-10Z"/>
+          <path fill="var(--metal)" d="M12 30 20 17 32 12 44 17 52 30 32 41Z"/>
+          <path fill="var(--shadow)" d="M32 12v29l20-11-8-13Z"/>
+          <path fill="var(--visor)" d="m12 30 20 7 20-7-7 12-13 9-13-9Z"/>
+          <path fill="var(--cut)" d="m18 35 11 4-2 2-7-2Zm28 0-11 4 2 2 7-2Z"/>
+          <path fill="var(--metal)" d="m14 38 13 7 2 15-12-9Zm36 0-13 7-2 15 12-9Z"/>
+          <path fill="var(--rim)" d="m6 18 19 10 7-19 7 19 19-10-6 12-16 5-4 20-4-20-16-5Z"/>
+          <path fill="var(--paper)" d="m32 18 3 10-3 5-3-5Z"/>
+        </svg>
+        <div>
+          <div class="ft-title">نگهبان سنگی</div>
+          <div id="ft-attack">ضربهٔ سنگین</div>
+        </div>
+        <div class="ft-hit"><b id="ft-dmg">۱۳۲</b>آسیب</div>
+      </div>
+      <div class="ft-life" aria-hidden="true"><span id="ft-bar" style="width:12%"></span></div>
+      <div class="ft-vitals">
+        <span>جان فعلی ۱۵۰</span>
+        <b id="ft-after">۱۸ جان می‌ماند</b>
+      </div>
+    </div>
+  </div>
+  <div class="ft-options tabular-nums">
+    <div class="ft-line">
+      <div class="ft-label"><span id="ft-level-label">ضربهٔ سنگین</span><span class="text-small text-muted" id="ft-base"></span></div>
+      <div class="viz-row" role="group" aria-labelledby="ft-level-label">
+        <button type="button" class="btn" data-field="level" data-val="1">سطح ۱</button>
+        <button type="button" class="btn" data-field="level" data-val="2">سطح ۲</button>
+      </div>
+    </div>
+    <div class="ft-line">
+      <div class="ft-label"><span id="ft-hero-label">قدرت حمله</span><span class="text-small text-muted" id="ft-bonus"></span></div>
+      <div class="viz-row" role="group" aria-labelledby="ft-hero-label">
+        <button type="button" class="btn" data-field="hero" data-val="knight">شوالیه · ۱۰۰</button>
+        <button type="button" class="btn" data-field="hero" data-val="assassin">قاتل · ۱۵۰</button>
+      </div>
+    </div>
+    <div class="ft-line">
+      <div class="ft-label"><span id="ft-facing-label">جهت حمله</span><span class="text-small text-muted" id="ft-angle"></span></div>
+      <div class="viz-row" role="group" aria-labelledby="ft-facing-label">
+        <button type="button" class="btn" data-field="facing" data-val="front">روبه‌رو</button>
+        <button type="button" class="btn" data-field="facing" data-val="side">پهلو</button>
+        <button type="button" class="btn" data-field="facing" data-val="back">پشت</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('ft-damage-28');
+  const el = key => root.querySelector('#ft-' + key);
+  const buttons = Array.from(root.querySelectorAll('button[data-field]'));
+  const nf = new Intl.NumberFormat('fa-IR');
+  const num = n => nf.format(n);
+  const initial = {level:'1',hero:'assassin',facing:'front'};
+  const read = saved => {
+    const state = {...initial};
+    for (const {dataset:{field,val}} of buttons) {
+      if (saved?.modelContent?.[field] === val) state[field] = val;
+    }
+    return state;
+  };
+  let state = read(window.openai?.widgetState);
+  function draw() {
+    const base = state.level === '1' ? 120 : 144;
+    const attack = state.hero === 'knight' ? 100 : 150;
+    const bonus = (attack - 100) / 5;
+    const angle = {front:0,side:15,back:30}[state.facing];
+    const damage = Math.round(base * (100 + bonus) * (100 + angle) / 10000);
+    const health = Math.max(0, 150 - damage);
+    el('base').textContent = 'پایه ' + num(base);
+    el('bonus').textContent = bonus ? num(bonus) + '٪ پاداش' : 'بدون پاداش';
+    el('angle').textContent = angle ? num(angle) + '٪ پاداش' : 'بدون پاداش';
+    el('attack').textContent = 'ضربهٔ سنگین · ' + {front:'روبه‌رو',side:'پهلو',back:'پشت'}[state.facing];
+    el('dmg').textContent = num(damage);
+    el('bar').style.width = (100 * health / 150) + '%';
+    el('after').textContent = health ? num(health) + ' جان می‌ماند' : 'ضربهٔ کشنده';
+    root.querySelector('.ft-target').dataset.lethal = String(!health);
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed',String(state[button.dataset.field] === button.dataset.val));
+    }
+  }
+  buttons.forEach(button => button.addEventListener('click', () => {
+    const {field,val} = button.dataset;
+    if (state[field] === val) return;
+    state[field] = val;
+    draw();
+    window.openai?.setWidgetState?.({modelContent:{...state},privateContent:null})?.catch(() => {});
+  }));
+  window.addEventListener('openai:set_globals', event => {
+    const globals = event.detail?.globals;
+    if (globals && 'widgetState' in globals) {
+      state = read(globals.widgetState);
+      draw();
+    }
+  });
+  draw();
+})();
+</script>

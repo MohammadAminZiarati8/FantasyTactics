@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ناقوسِ بی‌زبانه · میدان نارون</title>
+<link rel="stylesheet" href="Forest-Field.css">
+<link rel="stylesheet" href="Village-Field.css">
+<style>
+[hidden]{display:none!important}
+aside{gap:9px;padding:18px}
+.tile[data-kind=tower]{background:#392e31;border:1px solid #b19168}
+#tower{position:absolute;left:42.75%;top:42.75%;width:18.2%;height:18.2%;pointer-events:none;filter:drop-shadow(0 3px 4px #150f12a1)}
+.tile.fresh .unit{outline:2px solid #ffdc91;outline-offset:1px}
+.tile.reach{background:#356e66;box-shadow:inset 0 0 0 1px #91e5cb}
+.tile.reach:after{content:'';height:17%;aspect-ratio:1;border-radius:50%;background:#a1e8d0}
+.tile.choice{font-size:clamp(11px,3cqw,20px)}
+.legend .dash{border-color:#ff9979}
+.legend .green{background:#356e66;border-color:#a1e8d0;border-radius:2px}
+.timebar{display:flex;justify-content:space-between;font-size:14px;color:#ffdc91}
+#time{width:100%;margin:5px 0;direction:ltr;accent-color:#efbf69;cursor:pointer}
+nav button{line-height:1.55;min-height:38px;padding:5px}
+.metrics{padding:0}
+.loss{display:flex;gap:7px;align-items:center;font-size:13px;color:#a6edda;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:#8ae0cb;flex-shrink:0}
+#detail{font-size:14px}
+#description{font-size:14px}
+@media(max-height:840px),(max-width:840px){
+  h1{font-size:23px}h2{font-size:16px;margin-bottom:0}aside{gap:8px;padding:13px}
+  .metrics span{padding:3px}.metrics b{line-height:1.4}#detail{padding:7px}
+}
+@media(max-width:690px){h1{font-size:19px}.legend{gap:5px 12px}.legend span{font-size:11px}}
+@media(min-width:691px) and (max-height:560px) and (orientation:landscape){
+  aside{gap:5px;padding:8px 12px}aside>*{flex-shrink:0}h1{font-size:18px}nav button{min-height:30px}
+  .metrics span{display:flex;align-items:center;justify-content:center;gap:6px}.metrics b{font-size:13px}
+  #description,#detail,.timebar{font-size:13px}#time{margin:0}.legend{gap:6px;font-size:10px}
+}
+</style>
+<body>
+<main>
+  <header><span>پنجمین نام &nbsp; / &nbsp; روستای نارون &nbsp; / &nbsp; اصلی ۴</span><a href="Campaign-Map-FA.html#m4">نقشهٔ کمپین ←</a></header>
+  <article>
+    <aside>
+      <div class="summary"><h1>ناقوسِ بی‌زبانه</h1><div class="facts"><span>مرحلهٔ اصلی ۴</span><span>۱۰ × ۱۰</span><span>بقا · متوسط</span></div></div>
+      <div>
+        <div class="timebar"><label for="time">زمان نبرد</label><b id="clock"></b><span id="remain"></span></div>
+        <input id="time" type="range" min="0" step="1" value="0">
+        <nav id="moments" aria-label="موج‌های نبرد"></nav>
+      </div>
+      <div class="metrics">
+        <span>دشمن حاضر<b id="count"></b></span><span>در انتظار<b id="queue"></b></span><span>خط تیر باز<b id="risk"></b></span>
+      </div>
+      <label id="scenario" class="loss" hidden><input id="loss" type="checkbox" checked>فرض کن دو جنگجوی اول پیش از موج سوم شکست خورده‌اند.</label>
+      <div aria-live="polite">
+        <h2 id="heading"></h2>
+        <p id="description"></p>
+      </div>
+      <nav id="positions" aria-label="مقایسهٔ جای لیرا">
+        <button data-pos="E7">جنوب · E7</button>
+        <button data-pos="G6">شرق · G6</button>
+      </nav>
+      <p id="detail" aria-live="polite"></p>
+      <small>برای مقایسه، دشمنان در محل ورودشان مانده‌اند. برد تیر ۶ خانه فرض شده. خط باز، امکان شلیک از آن موضع را نشان می‌دهد. نیروهای کمکی ۵ واحد پس از ورود نوبت می‌گیرند.</small>
+    </aside>
+    <section class="map" aria-label="میدان برج ناقوس از بالا">
+      <div id="field">
+        <svg id="tower" viewBox="0 0 100 100" aria-hidden="true">
+          <path fill="#69524a" stroke="#291e1a" stroke-width="3" d="M17 36H83V87H89V95H11V87H17Z"/>
+          <path fill="#ad8861" d="M18 45H27V84H18ZM73 45H82V84H73Z"/>
+          <path fill="#211e27" stroke="#c6a579" stroke-width="3" d="M30 84V57A20 20 0 0 1 70 57V84Z"/>
+          <path fill="#ffc15b" stroke="#7d4e26" stroke-width="2" d="M35 72Q40 68 40 56C40 41 60 41 60 56Q60 68 65 72V75H35Z"/>
+          <path fill="#aa422c" stroke="#ffba72" stroke-width="2" d="M8 37 50 8 92 37V42H8Z"/>
+          <path fill="#702724" d="M50 11 88 36H65Z"/>
+          <path d="M14 87H86M50 12V3M37 69H63" stroke="#fdd594" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="legend"><span><i></i>قهرمان</span><span><i class="red"></i>دشمن</span><span><i class="green"></i>مقصد لیرا</span><span><i class="dash"></i>خط تیر</span></div>
+    </section>
+  </article>
+  <footer><span>تا پایان بررسی برج، دست‌کم یک قهرمان را زنده نگه دار.</span><a href="Village-03-FA.html">میدان قبلی · مهر سرخ</a><a href="Campaign-Fields-FA.html#s2">میدان بعدی · آسیابِ نامه‌ها</a></footer>
+</main>
+<script src="Forest-Field.js"></script>
+<script src="Village-Field.js"></script>
+<script>
+const rules={
+  limit:60,cap:5,delay:5,range:6,move:3,
+  waves:[
+    {time:0,name:'شمال',entrants:[['C3','raider'],['F2','archer'],['H3','raider']]},
+    {time:20,name:'غرب',entrants:[['B4','raider'],['B7','archer']]},
+    {time:40,name:'شرق',entrants:[['I5','archer'],['I8','raider']]}
+  ]
+};
+const terrain={
+  A2:'house',B2:'house',D2:'oak',I2:'house',J2:'house',B3:'crate',I3:'crate',
+  C5:'wall',H4:'crate',E5:'tower',F5:'tower',E6:'tower',F6:'tower',
+  C7:'crate',H7:'wall',A9:'house',B9:'house',F9:'crate',I9:'house',J9:'house'
+};
+const team={D8:['knight','آلدریک'],F8:['mage','تورگار']};
+const units={...team};
+const {cells,walk,icon,terrainName,opaque,fa,ray,obstruction}=buildVillage(terrain,units);
+$('field').insertBefore($('tower'),$('lines'));
+const origin='E7';
+let pos=origin;
+function waveState(t,loss){
+  const active=new Map(),waiting=[];
+  for(const wave of rules.waves){
+    if(t<wave.time)break;
+    if(wave.time===40 && loss){
+      active.delete('C3');
+      active.delete('H3');
+    }
+    waiting.push(...wave.entrants);
+    while(active.size<rules.cap && waiting.length){
+      const [spot,kind]=waiting.shift();
+      active.set(spot,{kind,from:wave.name,ready:wave.time===0?0:wave.time+rules.delay});
+    }
+  }
+  if(t===rules.limit)waiting.length=0;
+  return {active,waiting};
+}
+function show(t){
+  const {active,waiting}=waveState(t,$('loss').checked);
+  const finished=t===rules.limit;
+  $('time').value=t;
+  $('time').setAttribute('aria-valuetext',fa(t)+' از '+fa(rules.limit));
+  $('clock').textContent=fa(t)+' از '+fa(rules.limit);
+  $('remain').textContent=fa(rules.limit-t)+' واحد مانده';
+  $('count').textContent=fa(active.size)+' از '+fa(rules.cap);
+  $('queue').textContent=fa(waiting.length);
+  $('scenario').hidden=t<40;
+  const phase=[...$('moments').children].filter(b=>+b.dataset.time<=t).at(-1);
+  for(const b of $('moments').children)b.setAttribute('aria-pressed',b===phase);
+  for(const id of Object.keys(units))if(units[id][2])delete units[id];
+  for(const [id,enemy] of active)units[id]=[enemy.kind,enemy.kind==='archer'?'تیرانداز':'جنگجو',true];
+  const costs=walk(origin,rules.move);
+  const canStand=id=>costs.has(id)&&!units[id];
+  if(!canStand(pos))pos=origin;
+  for(const b of $('positions').children)b.setAttribute('aria-pressed',b.dataset.pos===pos);
+  $('lines').replaceChildren();
+  const threats=[];
+  for(const [id,enemy] of active){
+    if(!finished && enemy.kind==='archer' && ray(id,pos,rules.range,'#ffa481'))threats.push(enemy.from);
+  }
+  $('risk').textContent=finished?'—':fa(threats.length);
+  for(const [id,{b,x,y}] of cells){
+    const kind=terrain[id],unit=id===pos?['archer','لیرا']:units[id];
+    b.className='tile'+((x+y)%2?' alt':'')+((x===3||x===6||y===4||y===7)&&!kind?' road':'');
+    b.dataset.kind=kind||'';
+    b.innerHTML='';
+    let text='سنگ‌فرش میدان';
+    if(kind==='tower')text='پایهٔ برج، مانع حرکت و دید در هر چهار خانه';
+    else if(kind){
+      b.innerHTML=icon(kind);
+      text=terrainName[kind]+(opaque(id)?'، مانع حرکت و دید':'، مانع حرکت با خط دید باز');
+    }else if(unit){
+      b.innerHTML='<span class="unit'+(unit[2]?' enemy':id===pos?' active':'')+'">'+icon(unit[0])+'</span>';
+      text=unit[1];
+      const enemy=active.get(id);
+      if(enemy){
+        text+=' از '+enemy.from;
+        if(enemy.kind==='archer'&&!finished&&obstruction(id,pos)!==null)text+='، مانع بلند جلوی دید او به لیرا را گرفته است';
+        if(enemy.ready>t){
+          b.classList.add('fresh');
+          text+='، قابل هدف‌گیری از حالا و آمادهٔ اولین نوبت در زمان '+fa(enemy.ready);
+        }
+      }
+    }else if(canStand(id)&&!finished){
+      text='مقایسهٔ موقعیت لیرا در فاصلهٔ '+fa(costs.get(id))+' قدمی از نقطهٔ شروع';
+      if(id===origin||id==='G6'){
+        b.classList.add('choice');
+        b.textContent=id;
+      }else b.classList.add('reach');
+    }
+    b.setAttribute('aria-label',id+' · '+text);
+    b.onclick=()=>{
+      if(!finished&&canStand(id)&&id!==pos){pos=id;show(t)}
+      else $('detail').textContent=b.getAttribute('aria-label');
+    };
+  }
+  $('positions').hidden=finished;
+  $('heading').textContent=finished?'ناقوس خاموش است':t<20?'فشار از شمال':t<40?'ورود از کوچهٔ غربی':waiting.length?'موج شرقی در انتظار':'ورود از سمت شرق';
+  $('description').textContent=finished?'با زنده ماندن یک قهرمان، مرحله تمام می‌شود. تورگار از بالای برج خبر می‌دهد «این ناقوس سال‌هاست زبانه ندارد!»':t<20?'برج راه مستقیم را می‌بندد. لیرا در خانهٔ E7 از دید تیرانداز شمالی دور است. خانه‌های رنگی را لمس کن و خط تیر را بسنج.':t<40?'تیرانداز غربی از بالای صندوق کوتاه به E7 دید دارد. لیرا را بین جنوب و شرق برج جابه‌جا کن تا ببینی کدام تیرانداز او را می‌بیند.':waiting.length?'پنج دشمن هنوز در میدان‌اند. دو نیروی شرقی تا آزاد شدن جا در پایان یک نوبت منتظر می‌مانند.':'تیرانداز شرقی و یک جنگجو به میدان رسیده‌اند. سمت شرق برج حالا از دو جهت در تیررس است.';
+  $('detail').textContent=finished?'صدای زنگ دیگری می‌پیچد. این بار سنگ‌فرش زیر پای گروه می‌لرزد.':'لیرا در '+pos+' · '+fa(costs.get(pos))+' قدم از شروع · '+(threats.length?'در تیررس از '+threats.join(' و '):'دور از خط تیر کمانداران');
+}
+$('time').max=rules.limit;
+for(const t of [...rules.waves.map(w=>w.time),rules.limit]){
+  const btn=document.createElement('button');
+  btn.dataset.time=t;
+  btn.textContent=fa(t);
+  btn.setAttribute('aria-label','زمان '+fa(t));
+  btn.onclick=()=>show(t);
+  $('moments').append(btn);
+}
+for(const b of $('positions').children)b.onclick=()=>{pos=b.dataset.pos;show(+$('time').value)};
+$('time').oninput=e=>show(+e.target.value);
+$('loss').onchange=()=>show(+$('time').value);
+show(0);
+</script>
+</body>
+</html>

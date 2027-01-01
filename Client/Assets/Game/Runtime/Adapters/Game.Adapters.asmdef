@@ -1,0 +1,10 @@
+{
+  "name": "Game.Adapters",
+  "rootNamespace": "Game.Adapters",
+  "references": [
+    "Game.App"
+  ],
+  "noEngineReferences": false,
+  "overrideReferences": true,
+  "autoReferenced": false
+}

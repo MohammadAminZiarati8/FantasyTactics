@@ -1,0 +1,13 @@
+{
+  "name": "Game.Bootstrap",
+  "rootNamespace": "Game.Bootstrap",
+  "references": [
+    "Game.View",
+    "Game.Adapters",
+    "Game.App",
+    "Game.Rules"
+  ],
+  "noEngineReferences": false,
+  "overrideReferences": true,
+  "autoReferenced": false
+}

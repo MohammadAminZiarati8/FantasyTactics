@@ -1,0 +1,10 @@
+{
+  "name": "Game.View",
+  "rootNamespace": "Game.View",
+  "references": [
+    "Game.App"
+  ],
+  "noEngineReferences": false,
+  "overrideReferences": true,
+  "autoReferenced": false
+}

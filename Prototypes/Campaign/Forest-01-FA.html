@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>زیر بلوط زرین · طرح میدان اول</title>
+<link rel="stylesheet" href="Forest-Field.css">
+<body>
+<main>
+  <header><span>پنجمین نام &nbsp; / &nbsp; جنگل جادویی &nbsp; / &nbsp; اصلی ۱</span><a href="Campaign-Map-FA.html">نقشهٔ کمپین ←</a></header>
+  <article>
+    <aside>
+      <div><h1>زیر بلوط زرین</h1><div class="facts"><span>چیدمان تأییدشده</span><span>۸ × ۸</span><span>نابودی دشمنان</span></div></div>
+      <nav aria-label="نمایش اولین نوبت">
+        <button data-phase="0">استقرار</button><button data-phase="1">حرکت</button><button data-phase="2">حمله</button>
+      </nav>
+      <div aria-live="polite"><h2 id="heading"></h2><p id="description"></p></div>
+      <p id="detail" aria-live="polite"></p>
+      <small>برای دیدن جزئیات، یک خانه را لمس کن. این نمونه اولین نوبت آلدریک را نشان می‌دهد. در بازی ترتیب تیم، قهرمان آغازگر را مشخص می‌کند.</small>
+    </aside>
+    <section class="map" aria-label="میدان جنگل از بالا">
+      <div id="field"></div>
+      <div class="legend"><span><i></i>قهرمان</span><span><i class="red"></i>راهزن</span><span><i class="gold"></i>مسیر پیشنهادی</span></div>
+    </section>
+  </article>
+  <footer><span>چیدمان میدان اول · تصمیم ۲۵۶</span><a href="../../Docs/Campaign-Story-FA.md">متن داستان و مأموریت‌ها</a></footer>
+</main>
+<script src="Forest-Field.js"></script>
+<script>
+const obstacles={B4:'oak',G5:'tree',B6:'log',F3:'log'};
+const units={C7:['archer','لیرا، تیرانداز'],E7:['mage','تورگار، طوفان‌خوان'],D4:['raider','راهزن نزدیک‌زن',true],B2:['raider','راهزن نزدیک‌زن',true],G2:['archer','راهزن تیرانداز',true]};
+const phases=[
+  ['مرکز باز و دو مسیر کناری','دو درخت بلند در دو سوی میدان دید را می‌بندند. وسط میدان باز است تا بازیکن در شروع، هدف نزدیک را به‌راحتی ببیند.'],
+  ['دو قدم به سمت راهزن','آلدریک از D7 دو خانه جلو می‌رود و در D5 کنار راهزن می‌ایستد. خانه‌های فیروزه‌ای بقیهٔ مقصدهای ممکن با برد سه خانه‌اند.'],
+  ['اولین ضربه از خانهٔ مجاور','پس از تأیید جهت، آلدریک می‌تواند با کارت ضربهٔ نزدیک به راهزن D4 حمله کند. دو راهزن دیگر در دو سوی میدان باقی می‌مانند.']
+];
+const {cells,walk,icon}=buildField(obstacles,units);
+function view(phase){
+  const knight=phase===2?'D5':'D7';
+  const costs=walk(knight,3);
+  $('heading').textContent=phases[phase][0];
+  $('description').textContent=phases[phase][1];
+  for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',+btn.dataset.phase===phase);
+  for(const [id,{b,x,y}] of cells){
+    const kind=obstacles[id],unit=id===knight?['knight','آلدریک، شوالیه']:units[id];
+    b.className='tile'+((x+y)%2?' alt':'')+(x===3||x===4?' lane':'');
+    b.dataset.kind=kind||'';
+    let text='زمین باز';
+    b.innerHTML='';
+    if(kind){
+      b.innerHTML=icon(kind);
+      text=labels[kind]+(kind==='log'?'، مانع حرکت است و تیر از بالای آن می‌گذرد.':'، راه حرکت و خط دید را می‌بندد.');
+    }else if(unit){
+      b.innerHTML='<span class="unit'+(unit[2]?' enemy':id===knight?' active':'')+'">'+icon(unit[0])+'</span>';
+      text=unit[1];
+    }else if(phase===1&&costs.has(id)){
+      b.classList.add('reach');
+      text='قابل دسترس در '+costs.get(id).toLocaleString('fa-IR')+' قدم';
+      if(id==='D6'||id==='D5'){
+        b.classList.add('step',id==='D5'?'goal':'via');
+        b.innerHTML=icon('arrow');
+        text+=id==='D5'?'، مقصد پیشنهادی':'، مسیر پیشنهادی';
+      }
+    }
+    if(phase===2&&id==='D4'){b.classList.add('hit');text+='، هدف ضربهٔ نزدیک'}
+    b.setAttribute('aria-label',id+' · '+text);
+  }
+  $('detail').textContent=cells.get(['D7','D5','D4'][phase]).b.getAttribute('aria-label');
+}
+for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>view(+btn.dataset.phase);
+view(0);
+</script>
+</body>
+</html>

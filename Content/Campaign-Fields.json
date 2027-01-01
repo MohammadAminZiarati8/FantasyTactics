@@ -1,0 +1,705 @@
+{
+  "version": 1,
+  "regions": {
+    "forest": "جنگل جادویی",
+    "village": "روستای نارون",
+    "fort": "دژ ویران",
+    "crypt": "دخمهٔ باستانی"
+  },
+  "units": {
+    "blade": "جنگجو",
+    "bow": "تیرانداز",
+    "guard": "محافظ",
+    "mage": "جادوگر منطقه‌ای",
+    "flank": "مهاجم چابک",
+    "healer": "درمانگر",
+    "raden": "رادِن",
+    "bram": "برام",
+    "officer": "مأمور گردآوری دفترها",
+    "clerk": "دفتردار",
+    "archivist": "بایگان"
+  },
+  "tiles": {
+    "tree": {
+      "name": "درخت",
+      "walkable": false,
+      "transparent": false
+    },
+    "oak": {
+      "name": "بلوط",
+      "walkable": false,
+      "transparent": false
+    },
+    "house": {
+      "name": "خانه",
+      "walkable": false,
+      "transparent": false
+    },
+    "mill": {
+      "name": "آسیاب",
+      "walkable": false,
+      "transparent": false
+    },
+    "tower": {
+      "name": "برج ناقوس",
+      "walkable": false,
+      "transparent": false
+    },
+    "wall": {
+      "name": "دیوار",
+      "walkable": false,
+      "transparent": false
+    },
+    "pillar": {
+      "name": "ستون",
+      "walkable": false,
+      "transparent": false
+    },
+    "furnace": {
+      "name": "کوره",
+      "walkable": false,
+      "transparent": false
+    },
+    "crate": {
+      "name": "صندوق کوتاه",
+      "walkable": false,
+      "transparent": true
+    },
+    "tomb": {
+      "name": "سنگ‌قبر کوتاه",
+      "walkable": false,
+      "transparent": true
+    },
+    "log": {
+      "name": "کندهٔ کوتاه",
+      "walkable": false,
+      "transparent": true
+    },
+    "pit": {
+      "name": "شکاف",
+      "walkable": false,
+      "transparent": true
+    },
+    "water": {
+      "name": "آب",
+      "walkable": false,
+      "transparent": true
+    },
+    "stoneBridge": {
+      "name": "پل سنگی",
+      "walkable": true,
+      "transparent": true
+    },
+    "bridge": {
+      "name": "پل",
+      "walkable": true,
+      "transparent": true
+    },
+    "stairs": {
+      "name": "پله",
+      "walkable": true,
+      "transparent": true
+    },
+    "chain": {
+      "name": "مسیر طناب‌ها",
+      "walkable": true,
+      "transparent": true
+    },
+    "sand": {
+      "name": "ماسه",
+      "walkable": true,
+      "transparent": true
+    },
+    "fire": {
+      "name": "آتش",
+      "walkable": true,
+      "transparent": true
+    },
+    "spring": {
+      "name": "چشمه",
+      "walkable": true,
+      "transparent": true
+    }
+  },
+  "preview": {
+    "teamSize": 3,
+    "move": 3,
+    "range": 6,
+    "delay": 5
+  },
+  "fields": [
+    {
+      "id": "m1",
+      "layout": "narvan_m1",
+      "decision": 256,
+      "region": "forest",
+      "title": "زیر بلوط زرین",
+      "task": "راهزن‌های نقاب‌دار را از پای بلوط دور کن.",
+      "prev": null,
+      "goal": "نابودی دشمنان",
+      "diff": "آسان",
+      "tip": "وسط میدان باز است. از D7 تا D5 دو قدم بردار تا برای ضربه به راهزن D4 یک اقدام باقی بماند.",
+      "columns": 8,
+      "rows": 8,
+      "starts": ["D7","C7","E7"],
+      "tiles": {
+        "oak": ["B4"],
+        "tree": ["G5"],
+        "log": ["B6","F3"]
+      },
+      "initial": [
+        {"id": "m1_enemy_1", "role": "blade", "unit": "blade", "cell": "D4"},
+        {"id": "m1_enemy_2", "role": "blade", "unit": "blade", "cell": "B2"},
+        {"id": "m1_enemy_3", "role": "bow", "unit": "bow", "cell": "G2"}
+      ],
+      "study": "Forest-01-FA.html"
+    },
+    {
+      "id": "m2",
+      "layout": "narvan_m2",
+      "decision": 257,
+      "region": "forest",
+      "title": "ردّ پای پنجم",
+      "task": "راه کاهن اسیر را از میان کمین‌گاه باز کن.",
+      "prev": "m1",
+      "goal": "نابودی دشمنان",
+      "diff": "آسان",
+      "tip": "دور بلوط دو راه سه‌قدمی هست. از C5 درخت جلوی تیر را می‌گیرد. در E5 هر دو تیرانداز از بالای کنده به هم دید دارند.",
+      "columns": 8,
+      "rows": 8,
+      "starts": ["C7","D7","E7"],
+      "tiles": {
+        "tree": ["C4","B7","F7","B3","G3"],
+        "oak": ["D5"],
+        "log": ["E4","H6"]
+      },
+      "initial": [
+        {"id": "m2_enemy_1", "role": "blade", "unit": "blade", "cell": "B5"},
+        {"id": "m2_enemy_2", "role": "blade", "unit": "blade", "cell": "F5"},
+        {"id": "m2_enemy_3", "role": "bow", "unit": "bow", "cell": "D2"}
+      ],
+      "study": "Forest-02-FA.html"
+    },
+    {
+      "id": "s1",
+      "layout": "narvan_s1",
+      "decision": 258,
+      "region": "forest",
+      "title": "فانوس‌های کرانه",
+      "task": "تا عبور آخرین قایق در ساحل دوام بیاور.",
+      "prev": "m2",
+      "goal": "بقا",
+      "diff": "آسان",
+      "tip": "پل‌ها را جداگانه نگه دار یا نزدیک قایق‌ها جمع شو. تیرانداز موج دوم از بالای آب به ساحل دید دارد. قایق‌ها فقط گذر زمان را نشان می‌دهند.",
+      "columns": 10,
+      "rows": 10,
+      "starts": ["D7","E7","G7"],
+      "tiles": {
+        "oak": ["A2","G2"],
+        "tree": ["B4","D2","I4","J2","D6","I7"],
+        "log": ["B7","G6"],
+        "bridge": ["C5","H5"],
+        "water": ["A5","B5","D5","E5","F5","G5","I5","J5","A6","J6","A7","J7","A8","J8","A9","B9","I9","J9","A10","B10","C10","D10","E10","F10","G10","H10","I10","J10"],
+        "sand": ["B8","C8","D8","E8","F8","G8","H8","I8","C9","D9","E9","F9","G9","H9"]
+      },
+      "initial": [
+        {"id": "s1_enemy_1", "role": "blade", "unit": "blade", "cell": "C3"},
+        {"id": "s1_enemy_2", "role": "blade", "unit": "blade", "cell": "H3"}
+      ],
+      "survival": {
+        "until": 45,
+        "cap": 4,
+        "waves": [
+          {
+            "time": 15,
+            "enemies": [
+              {"id": "s1_enemy_3", "role": "bow", "unit": "bow", "cell": "E4"}
+            ]
+          },
+          {
+            "time": 30,
+            "enemies": [
+              {"id": "s1_enemy_4", "role": "blade", "unit": "blade", "cell": "C1"},
+              {"id": "s1_enemy_5", "role": "blade", "unit": "blade", "cell": "H1"}
+            ]
+          }
+        ]
+      },
+      "study": "Forest-Side-01-FA.html"
+    },
+    {
+      "id": "m3",
+      "layout": "narvan_m3",
+      "decision": 259,
+      "region": "village",
+      "title": "مهر سرخ",
+      "task": "مأمور گردآوری دفترها را از پا درآور.",
+      "prev": "m2",
+      "goal": "حذف هدف مشخص",
+      "diff": "آسان",
+      "tip": "بازار به شلیک سریع از E5 می‌رسد. از کوچهٔ C4 هم مأمور دیده می‌شود و دیوار D4 جلوی تیر دشمن را می‌گیرد. هدف با مهر سرخ مشخص است.",
+      "columns": 10,
+      "rows": 10,
+      "starts": ["D8","E8","F8"],
+      "tiles": {
+        "house": ["A2","B2","A3","B6","A6","B7","G2","H2","J4","G7","H7","I7"],
+        "crate": ["B4","D3","F2","G4","H8"],
+        "wall": ["D4","D5","D6","G3"],
+        "oak": ["J9"],
+        "tree": ["B9"]
+      },
+      "initial": [
+        {"id": "m3_enemy_1", "role": "guard", "unit": "guard", "cell": "E4"},
+        {"id": "m3_enemy_2", "role": "blade", "unit": "officer", "cell": "E2"},
+        {"id": "m3_enemy_3", "role": "bow", "unit": "bow", "cell": "H5"},
+        {"id": "m3_enemy_4", "role": "guard", "unit": "guard", "cell": "D2"}
+      ],
+      "target": "m3_enemy_2",
+      "study": "Village-03-FA.html"
+    },
+    {
+      "id": "m4",
+      "layout": "narvan_m4",
+      "decision": 260,
+      "region": "village",
+      "title": "ناقوسِ بی‌زبانه",
+      "task": "تا پایان بررسی برج، در میدان روستا زنده بمان.",
+      "prev": "m3",
+      "goal": "بقا",
+      "diff": "متوسط",
+      "tip": "برج ۲×۲ خط تیر شمال به E7 را می‌بندد. با رسیدن موج غربی، همان خانه در تیررس است. از حلقهٔ دور برج برای جابه‌جایی استفاده کن.",
+      "columns": 10,
+      "rows": 10,
+      "starts": ["D8","E7","F8"],
+      "tiles": {
+        "house": ["A2","B2","I2","J2","A9","B9","I9","J9"],
+        "oak": ["D2"],
+        "crate": ["B3","I3","H4","C7","F9"],
+        "wall": ["C5","H7"],
+        "tower": ["E5","F5","E6","F6"]
+      },
+      "initial": [
+        {"id": "m4_enemy_1", "role": "blade", "unit": "blade", "cell": "C3"},
+        {"id": "m4_enemy_2", "role": "bow", "unit": "bow", "cell": "F2"},
+        {"id": "m4_enemy_3", "role": "blade", "unit": "blade", "cell": "H3"}
+      ],
+      "survival": {
+        "until": 60,
+        "cap": 5,
+        "waves": [
+          {
+            "time": 20,
+            "enemies": [
+              {"id": "m4_enemy_4", "role": "blade", "unit": "blade", "cell": "B4"},
+              {"id": "m4_enemy_5", "role": "bow", "unit": "bow", "cell": "B7"}
+            ]
+          },
+          {
+            "time": 40,
+            "enemies": [
+              {"id": "m4_enemy_6", "role": "bow", "unit": "bow", "cell": "I5"},
+              {"id": "m4_enemy_7", "role": "blade", "unit": "blade", "cell": "I8"}
+            ]
+          }
+        ]
+      },
+      "study": "Village-04-FA.html"
+    },
+    {
+      "id": "s2",
+      "layout": "narvan_s2",
+      "decision": 261,
+      "region": "village",
+      "title": "آسیابِ نامه‌ها",
+      "task": "مهاجمان آسیاب را شکست بده.",
+      "prev": "m3",
+      "goal": "نابودی دشمنان",
+      "diff": "آسان",
+      "tip": "آسیاب، کوچهٔ باریک کنار آب را از حیاط آرد جدا می‌کند. در کوچه از دید تیرانداز دور می‌مانی. در حیاط، صندوق‌های کوتاه جلوی تیر را نمی‌گیرند.",
+      "columns": 10,
+      "rows": 10,
+      "starts": ["D8","E8","F8"],
+      "tiles": {
+        "mill": ["D4","E4","D5","E5"],
+        "house": ["A1","A2","I1","J1","J2","B8","A9","I9"],
+        "crate": ["C3","F4","F6","H5","H8"],
+        "water": ["A3","A4","A5","A6","A7","A8"],
+        "tree": ["B2","H2","J7"]
+      },
+      "initial": [
+        {"id": "s2_enemy_1", "role": "blade", "unit": "blade", "cell": "C5"},
+        {"id": "s2_enemy_2", "role": "blade", "unit": "blade", "cell": "G5"},
+        {"id": "s2_enemy_3", "role": "bow", "unit": "bow", "cell": "F2"},
+        {"id": "s2_enemy_4", "role": "flank", "unit": "flank", "cell": "I4"}
+      ]
+    },
+    {
+      "id": "m5",
+      "layout": "narvan_m5",
+      "decision": 262,
+      "region": "village",
+      "title": "پلِ سنگ‌شکن",
+      "task": "برام، نگهبان پل، را شکست بده.",
+      "prev": "m4",
+      "goal": "حذف هدف مشخص",
+      "diff": "متوسط",
+      "tip": "پل سنگی سه خانه عرض دارد. گذرگاه چوبی غربی برای دور زدن برام است. پراکنده بمان تا پتک او چند قهرمان را هم‌زمان نزند. سنگ‌های شکسته مسیر را نمی‌بندند.",
+      "columns": 11,
+      "rows": 10,
+      "starts": ["D9","F9","H9"],
+      "tiles": {
+        "water": ["A5","C5","D5","H5","I5","J5","K5","A6","C6","D6","H6","I6","J6","K6","A7","C7","D7","H7","I7","J7","K7"],
+        "bridge": ["B5","B6","B7"],
+        "stoneBridge": ["E5","F5","G5","E6","F6","G6","E7","F7","G7"],
+        "wall": ["A3","E3","G3","J3"],
+        "house": ["A1","K1","A10","K10"],
+        "crate": ["C8","I8"],
+        "stairs": ["E4","G4"]
+      },
+      "initial": [
+        {"id": "m5_enemy_1", "role": "blade", "unit": "bram", "cell": "F4"},
+        {"id": "m5_enemy_2", "role": "guard", "unit": "guard", "cell": "C4"},
+        {"id": "m5_enemy_3", "role": "bow", "unit": "bow", "cell": "H3"},
+        {"id": "m5_enemy_4", "role": "bow", "unit": "bow", "cell": "D3"}
+      ],
+      "target": "m5_enemy_1",
+      "boss": {
+        "phases": 1,
+        "attack": "meleeArea"
+      }
+    },
+    {
+      "id": "s3",
+      "layout": "narvan_s3",
+      "decision": 263,
+      "region": "village",
+      "title": "نام زیر پل",
+      "task": "ساحل زیر پل را از غارتگران پاک کن.",
+      "prev": "m5",
+      "goal": "نابودی دشمنان",
+      "diff": "متوسط",
+      "tip": "دو گذرگاه شمالی و جنوبی زیر طاق‌هاست. یک مهاجم در ساحل خودی کمین کرده. پایه‌های پل برای پناه گرفتن مناسب‌اند و از روی آب می‌توان تیر انداخت.",
+      "columns": 11,
+      "rows": 9,
+      "starts": ["B4","B5","B6"],
+      "tiles": {
+        "water": ["E1","F1","E2","F2","E4","F4","E5","F5","E6","F6","E8","F8","E9","F9"],
+        "bridge": ["E3","F3","E7","F7"],
+        "pillar": ["D4","D6","G4","G5","G6"],
+        "log": ["C7","H5"],
+        "sand": ["A3","A4","A5","A6","A7","B2","B3","B7","B8","C3","C4","C5","C6","G3","G7","H4","H6","I5","J3","J7"],
+        "oak": ["A1","K9"],
+        "tree": ["K1","A9"]
+      },
+      "initial": [
+        {"id": "s3_enemy_1", "role": "flank", "unit": "flank", "cell": "C2"},
+        {"id": "s3_enemy_2", "role": "guard", "unit": "guard", "cell": "H3"},
+        {"id": "s3_enemy_3", "role": "bow", "unit": "bow", "cell": "J5"},
+        {"id": "s3_enemy_4", "role": "blade", "unit": "blade", "cell": "H7"},
+        {"id": "s3_enemy_5", "role": "bow", "unit": "bow", "cell": "I2"}
+      ]
+    },
+    {
+      "id": "m6",
+      "layout": "narvan_m6",
+      "decision": 264,
+      "region": "fort",
+      "title": "کارگاه خاموش",
+      "task": "نگهبانان کارگاه تیرسازی را شکست بده.",
+      "prev": "m5",
+      "goal": "نابودی دشمنان",
+      "diff": "متوسط",
+      "tip": "دو کوره مسیر کارگاه را باریک می‌کنند. با یک حرکت از روی زغال‌ها عبور کن یا از لبهٔ بیرونی برو. فقط تمام کردن حرکت روی آتش آسیب دارد.",
+      "columns": 10,
+      "rows": 10,
+      "starts": ["D9","E9","F9"],
+      "tiles": {
+        "furnace": ["C5","C6","H3","H4"],
+        "wall": ["B2","I2","B8","I8"],
+        "crate": ["B4","E4","E5","F7","I6","G8"],
+        "pillar": ["F3","D7"],
+        "fire": ["D6","G5"]
+      },
+      "initial": [
+        {"id": "m6_enemy_1", "role": "guard", "unit": "guard", "cell": "D5"},
+        {"id": "m6_enemy_2", "role": "bow", "unit": "bow", "cell": "G3"},
+        {"id": "m6_enemy_3", "role": "blade", "unit": "blade", "cell": "H5"},
+        {"id": "m6_enemy_4", "role": "bow", "unit": "bow", "cell": "C3"},
+        {"id": "m6_enemy_5", "role": "flank", "unit": "flank", "cell": "E2"}
+      ],
+      "effects": {
+        "D6": {"mode":"fixed","amount":10,"bypassShield":false},
+        "G5": {"mode":"fixed","amount":10,"bypassShield":false}
+      }
+    },
+    {
+      "id": "m7",
+      "layout": "narvan_m7",
+      "decision": 265,
+      "region": "fort",
+      "title": "دفتر تیرها",
+      "task": "دفتردار دژ را از پا درآور.",
+      "prev": "m6",
+      "goal": "حذف هدف مشخص",
+      "diff": "متوسط",
+      "tip": "دفتردار پشت دیوار حیاط است. از شکاف غربی سریع به محافظ می‌رسی. راه شرقی از کنار چشمه می‌گذرد و در تیررس دشمن است. اولین مجروحی که روی چشمه درمان شود، فرصت استفاده را برای هر دو تیم مصرف می‌کند.",
+      "columns": 10,
+      "rows": 10,
+      "starts": ["C9","E9","G9"],
+      "tiles": {
+        "wall": ["B3","C3","G3","H3","C6","D6","E6","F6"],
+        "pillar": ["D4","G4"],
+        "crate": ["B7","G7","I5","E3"],
+        "spring": ["H6"],
+        "stairs": ["D2","F2"],
+        "tree": ["A9","J9"]
+      },
+      "initial": [
+        {"id": "m7_enemy_1", "role": "guard", "unit": "guard", "cell": "D3"},
+        {"id": "m7_enemy_2", "role": "bow", "unit": "clerk", "cell": "E2"},
+        {"id": "m7_enemy_3", "role": "bow", "unit": "bow", "cell": "H4"},
+        {"id": "m7_enemy_4", "role": "flank", "unit": "flank", "cell": "B5"},
+        {"id": "m7_enemy_5", "role": "guard", "unit": "guard", "cell": "F3"}
+      ],
+      "target": "m7_enemy_2",
+      "effects": {
+        "H6": {"mode":"fixed","amount":20,"uses":1}
+      }
+    },
+    {
+      "id": "m8",
+      "layout": "narvan_m8",
+      "decision": 266,
+      "region": "fort",
+      "title": "دروازهٔ پنجم",
+      "task": "تا باز شدن گذرگاه زیر دژ دوام بیاور.",
+      "prev": "m7",
+      "goal": "بقا",
+      "diff": "سخت",
+      "tip": "دروازهٔ پشت تیم فقط نشانهٔ داستان است. دیوارهای موازی برای مهار حملهٔ شمالی مفیدند، ولی ورود نیروهای کناری و سپس جنوبی، راه عقب‌نشینی را عوض می‌کند.",
+      "columns": 12,
+      "rows": 12,
+      "starts": ["E8","F8","H8"],
+      "tiles": {
+        "wall": ["A2","B2","C2","J2","K2","L2","A10","B10","K10","L10","E5","H5","E6","H6"],
+        "pillar": ["C7","J7","D10","I10"],
+        "crate": ["F4","G4","D7","I7","F10"],
+        "stairs": ["E11","F11","G11","H11"],
+        "fire": ["D5","I5"],
+        "spring": ["B8"]
+      },
+      "initial": [
+        {"id": "m8_enemy_1", "role": "blade", "unit": "blade", "cell": "D3"},
+        {"id": "m8_enemy_2", "role": "bow", "unit": "bow", "cell": "F2"},
+        {"id": "m8_enemy_3", "role": "guard", "unit": "guard", "cell": "I3"}
+      ],
+      "survival": {
+        "until": 75,
+        "cap": 6,
+        "waves": [
+          {
+            "time": 20,
+            "enemies": [
+              {"id": "m8_enemy_4", "role": "flank", "unit": "flank", "cell": "A5"},
+              {"id": "m8_enemy_5", "role": "bow", "unit": "bow", "cell": "A7"}
+            ]
+          },
+          {
+            "time": 40,
+            "enemies": [
+              {"id": "m8_enemy_6", "role": "mage", "unit": "mage", "cell": "L7"},
+              {"id": "m8_enemy_7", "role": "blade", "unit": "blade", "cell": "L4"}
+            ]
+          },
+          {
+            "time": 60,
+            "enemies": [
+              {"id": "m8_enemy_8", "role": "flank", "unit": "flank", "cell": "G12"},
+              {"id": "m8_enemy_9", "role": "guard", "unit": "guard", "cell": "H12"}
+            ]
+          }
+        ]
+      },
+      "effects": {
+        "D5": {"mode":"fixed","amount":15,"bypassShield":false},
+        "I5": {"mode":"fixed","amount":15,"bypassShield":false},
+        "B8": {"mode":"fixed","amount":20,"uses":1}
+      }
+    },
+    {
+      "id": "s4",
+      "layout": "narvan_s4",
+      "decision": 267,
+      "region": "fort",
+      "title": "بایگان خاکستر",
+      "task": "بایگان دژ را در برج سوخته شکست بده.",
+      "prev": "m8",
+      "goal": "حذف هدف مشخص",
+      "diff": "سخت",
+      "tip": "بایگان در حیاط برج سوخته است. از دو شکستگی کنار دیوار جنوبی راه کوتاه‌تری داری، ولی توقف روی خاکستر سرخ خطر دارد. مسیر بلند شمالی به پشت بایگان می‌رسد.",
+      "columns": 11,
+      "rows": 11,
+      "starts": ["E10","F10","G10"],
+      "tiles": {
+        "wall": ["C3","D3","E3","G3","H3","I3","C4","C5","C6","I4","I5","I6","E7","F7","G7"],
+        "pillar": ["E5","G5","B9","J9"],
+        "crate": ["F5","D8","H8"],
+        "fire": ["D6","H6","F8"],
+        "stairs": ["D4","E4","G4"]
+      },
+      "initial": [
+        {"id": "s4_enemy_1", "role": "guard", "unit": "guard", "cell": "D7"},
+        {"id": "s4_enemy_2", "role": "mage", "unit": "archivist", "cell": "F4"},
+        {"id": "s4_enemy_3", "role": "healer", "unit": "healer", "cell": "H4"},
+        {"id": "s4_enemy_4", "role": "bow", "unit": "bow", "cell": "B6"},
+        {"id": "s4_enemy_5", "role": "flank", "unit": "flank", "cell": "I7"}
+      ],
+      "target": "s4_enemy_2",
+      "effects": {
+        "D6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "H6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "F8": {"mode":"fixed","amount":15,"bypassShield":false}
+      }
+    },
+    {
+      "id": "m9",
+      "layout": "narvan_m9",
+      "decision": 268,
+      "region": "crypt",
+      "title": "طناب‌های مسی",
+      "task": "محافظان تالار طناب‌ها را شکست بده.",
+      "prev": "m8",
+      "goal": "نابودی دشمنان",
+      "diff": "سخت",
+      "tip": "راه باریک طناب‌ها دو سوی تالار را از هم جدا می‌کند. چشمهٔ وسط در معرض تیر از دو جناح است. مسیرهای کناری برای رسیدن به درمانگر پشت ستون‌ها بازند.",
+      "columns": 12,
+      "rows": 10,
+      "starts": ["E9","F9","H9"],
+      "tiles": {
+        "pillar": ["C3","F3","G3","J3","D7","I7"],
+        "pit": ["E4","E5","E6","H4","H5","H6"],
+        "chain": ["F4","G4","F5","F6","G6"],
+        "tomb": ["B6","K6","E8","H8"],
+        "spring": ["G5"],
+        "stairs": ["E3","H3"],
+        "fire": ["C6","J6"]
+      },
+      "initial": [
+        {"id": "m9_enemy_1", "role": "guard", "unit": "guard", "cell": "C5"},
+        {"id": "m9_enemy_2", "role": "guard", "unit": "guard", "cell": "J5"},
+        {"id": "m9_enemy_3", "role": "bow", "unit": "bow", "cell": "B3"},
+        {"id": "m9_enemy_4", "role": "mage", "unit": "mage", "cell": "K3"},
+        {"id": "m9_enemy_5", "role": "healer", "unit": "healer", "cell": "E2"},
+        {"id": "m9_enemy_6", "role": "flank", "unit": "flank", "cell": "H3"}
+      ],
+      "effects": {
+        "C6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "J6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "G5": {"mode":"fixed","amount":20,"uses":1}
+      }
+    },
+    {
+      "id": "s5",
+      "layout": "narvan_s5",
+      "decision": 269,
+      "region": "crypt",
+      "title": "شبِ شمع‌ها",
+      "task": "تا پایان خواندن نام‌ها کنار آرامگاه بمان.",
+      "prev": "m9",
+      "goal": "بقا",
+      "diff": "سخت",
+      "tip": "حلقهٔ سنگ‌قبرها راه مستقیم را می‌بندد و راه تیر را باز می‌گذارد. ستون‌ها پناه می‌دهند. استفاده از چشمهٔ مشترک را پیش از رسیدن مهاجمان بسنج. برای پیروزی حضور در مرکز لازم نیست.",
+      "columns": 12,
+      "rows": 10,
+      "starts": ["E6","F7","H6"],
+      "tiles": {
+        "tomb": ["B4","C4","F4","G4","J4","K4","C7","J7","E8","H8"],
+        "pillar": ["D5","I5","D8","I8"],
+        "spring": ["F6"],
+        "fire": ["C6","J6"],
+        "stairs": ["F9","G9"],
+        "pit": ["A1","A2","L1","L2","A9","A10","L9","L10"]
+      },
+      "initial": [
+        {"id": "s5_enemy_1", "role": "bow", "unit": "bow", "cell": "C2"},
+        {"id": "s5_enemy_2", "role": "blade", "unit": "blade", "cell": "F2"},
+        {"id": "s5_enemy_3", "role": "flank", "unit": "flank", "cell": "J3"}
+      ],
+      "survival": {
+        "until": 80,
+        "cap": 6,
+        "waves": [
+          {
+            "time": 20,
+            "enemies": [
+              {"id": "s5_enemy_4", "role": "flank", "unit": "flank", "cell": "B8"},
+              {"id": "s5_enemy_5", "role": "bow", "unit": "bow", "cell": "K8"}
+            ]
+          },
+          {
+            "time": 40,
+            "enemies": [
+              {"id": "s5_enemy_6", "role": "mage", "unit": "mage", "cell": "A5"},
+              {"id": "s5_enemy_7", "role": "guard", "unit": "guard", "cell": "L5"}
+            ]
+          },
+          {
+            "time": 60,
+            "enemies": [
+              {"id": "s5_enemy_8", "role": "blade", "unit": "blade", "cell": "F10"},
+              {"id": "s5_enemy_9", "role": "flank", "unit": "flank", "cell": "G10"},
+              {"id": "s5_enemy_10", "role": "bow", "unit": "bow", "cell": "H10"}
+            ]
+          }
+        ]
+      },
+      "effects": {
+        "C6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "J6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "F6": {"mode":"fixed","amount":20,"uses":1}
+      }
+    },
+    {
+      "id": "m10",
+      "layout": "narvan_m10",
+      "decision": 270,
+      "region": "crypt",
+      "title": "آخرین پژواک",
+      "task": "رادِن، کماندار ناقوس، را شکست بده.",
+      "prev": "m9",
+      "goal": "حذف هدف مشخص",
+      "diff": "سخت",
+      "tip": "شکاف مرکزی، گروه را به دو راه می‌فرستد. پشت ستون‌ها خط تیر رادِن را قطع کن. پله‌ها فقط اختلاف ارتفاع را نشان می‌دهند. از نیمهٔ جان به بعد رادِن تهاجمی‌تر می‌شود.",
+      "columns": 12,
+      "rows": 12,
+      "starts": ["E11","F11","H11"],
+      "tiles": {
+        "pillar": ["D3","I3","E6","H6","C9","J9"],
+        "pit": ["A4","A5","A6","L4","L5","L6","F7","G7","F8","G8"],
+        "stairs": ["D5","E5","F5","G5","H5","I5","E3","F3","G3","H3"],
+        "tomb": ["B7","K7","D10","I10"],
+        "fire": ["D6","I6"],
+        "spring": ["K9"]
+      },
+      "initial": [
+        {"id": "m10_enemy_1", "role": "bow", "unit": "raden", "cell": "F2"},
+        {"id": "m10_enemy_2", "role": "guard", "unit": "guard", "cell": "D4"},
+        {"id": "m10_enemy_3", "role": "guard", "unit": "guard", "cell": "I4"},
+        {"id": "m10_enemy_4", "role": "bow", "unit": "bow", "cell": "C6"},
+        {"id": "m10_enemy_5", "role": "mage", "unit": "mage", "cell": "J6"},
+        {"id": "m10_enemy_6", "role": "healer", "unit": "healer", "cell": "H3"}
+      ],
+      "target": "m10_enemy_1",
+      "boss": {
+        "phases": 2,
+        "attack": "ranged",
+        "aggressiveAtPercent": 50
+      },
+      "effects": {
+        "D6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "I6": {"mode":"fixed","amount":15,"bypassShield":false},
+        "K9": {"mode":"fixed","amount":20,"uses":1}
+      }
+    }
+  ]
+}

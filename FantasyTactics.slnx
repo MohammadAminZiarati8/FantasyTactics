@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DotNet/Rules/Game.Rules.csproj" />
+  <Project Path="DotNet/Rules.Tests/Game.Rules.Tests.csproj" />
+</Solution>

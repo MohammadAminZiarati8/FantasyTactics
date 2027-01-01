@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فانوس‌های کرانه · اولین مأموریت فرعی</title>
+<link rel="stylesheet" href="Forest-Field.css">
+<style>
+body{background:radial-gradient(ellipse at 30% 70%,#1a3944,transparent 58%),#0a141e}
+aside{background:linear-gradient(165deg,#213943,#0e1d29);gap:12px}
+[hidden]{display:none!important}
+.tile{background:linear-gradient(130deg,#35564b,#24453e)}
+.tile.alt{background:linear-gradient(145deg,#30564b,#274f42)}
+.tile.sand{background:linear-gradient(145deg,#897443,#635634);border-color:#e1c98142}
+.tile[data-kind=water]{margin:1px 0;border-radius:0;border:0;background:linear-gradient(170deg,#1d6576,#143d5b);color:#72dcea}
+.tile[data-kind=water].alt{background:linear-gradient(160deg,#165a74,#183f59)}
+.tile[data-kind=water] svg{filter:none;opacity:.65}
+.tile[data-kind=water] svg.lit{opacity:1;filter:drop-shadow(0 0 7px #58edff)}
+.tile[data-kind=bridge]{background:repeating-linear-gradient(#7a4028 0 4%,#e0ad68 4% 14%,#ba8043 14% 20%);border-inline:4px solid #633823;box-shadow:inset 0 0 0 2px #f4cd8a99}
+.tile[data-kind=bridge]:after{content:'';position:absolute;inset:0 6%;border-inline:2px solid #674120}
+.tile.route{box-shadow:inset 0 0 0 2px #ffe1a5}
+.tile[data-kind=water].route{background:#2089a0}
+.tile.fresh .unit{outline:2px solid #ffdb85;outline-offset:2px}
+.tile .unit{width:80%}
+.readout{display:flex;justify-content:space-between;align-items:center;color:#ffdf9a;font-size:14px;gap:6px}
+.readout strong{font-size:20px;line-height:1.55}
+#time{width:100%;margin:4px 0;accent-color:#e8c278;cursor:pointer;direction:ltr}
+nav{direction:ltr}
+nav button{line-height:1.6;min-height:40px;padding:4px;font-size:14px}
+.stats{display:flex;justify-content:space-around;gap:6px;font-size:13px;color:#c1d7d9;text-align:center}
+.stats div{flex:1;background:#0a1e2b9c;padding:5px;border-radius:6px}
+.stats b{display:block;color:#a8f4ec;font-size:17px}
+#exercise{border:1px solid #77caba7a;padding:7px 10px;border-radius:7px;color:#93e5d6;font-size:14px}
+#exercise[aria-pressed=true]{background:#205054;color:#effbe6}
+#description{font-size:14px;line-height:1.9}
+#detail{margin-top:auto;padding:7px 10px;min-height:0}
+.legend .new{border:2px solid #f8d075;background:#923b2c}
+.legend .river{border-radius:1px;background:#215b74;border-color:#76cfde}
+.legend .span{border-radius:1px;background:#cca569;border-color:#ad763f}
+@media(max-height:760px),(max-width:840px){aside{gap:7px;padding:12px 15px}#description,#detail,#exercise{font-size:13px}h1{font-size:22px}h2{font-size:16px;margin:0}.stats div{padding:3px}.stats b{line-height:1.4}}
+@media(max-width:690px){h1{font-size:19px}.summary{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}.readout strong{font-size:16px}.legend{gap:6px 12px}.legend span{font-size:11px}}
+@media(min-width:691px) and (max-height:560px) and (orientation:landscape){
+  aside{gap:5px;padding:8px 12px}nav button{min-height:30px}h1{font-size:18px}.readout strong{font-size:16px}
+  aside>*{flex-shrink:0}
+  .stats div{display:flex;align-items:center;justify-content:center;gap:8px}.stats b{font-size:14px}
+  #time{margin:0}.legend{gap:6px;font-size:10px}
+}
+</style>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="water" viewBox="0 0 48 48"><path d="M1 17Q7 11 14 17T27 17M21 31Q27 25 34 31T47 31" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="lantern" viewBox="0 0 48 48"><path d="M17 14Q24 -2 31 14" stroke="#ffe8b0" stroke-width="2.5" fill="none"/><path d="M13 16H35L32 35H16Z" fill="#6ffbff" stroke="#d3fff2" stroke-width="2"/><path d="M10 15 24 7 38 15ZM12 34H36V38H12Z" fill="#f3c781" stroke="#573c20" stroke-width="1.5"/><path d="M17 43H31" stroke="#99fcf6" stroke-width="2"/></symbol>
+    <symbol id="boat" viewBox="0 0 48 48"><path d="M3 30 41 29 47 24 38 40H10Z" fill="#bf8149" stroke="#543527" stroke-width="2"/><path d="M23 3V31" stroke="#fddc97" stroke-width="3"/><path d="M20 6 6 26H20ZM26 7 41 25 26 26Z" fill="#fff1bc"/><path d="M9 43H38" stroke="#90fbff" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+<main>
+  <header><span>پنجمین نام &nbsp; / &nbsp; جنگل جادویی &nbsp; / &nbsp; فرعی ۱</span><a href="Campaign-Map-FA.html#s1">نقشهٔ کمپین ←</a></header>
+  <article>
+    <aside>
+      <div class="summary"><h1>فانوس‌های کرانه</h1><div class="facts"><span>چیدمان تأییدشده</span><span>۱۰ × ۱۰</span><span>بقا · آسان</span></div></div>
+      <div>
+        <div class="readout"><label for="time">زمان نبرد</label><strong id="clock"></strong><span id="remaining"></span></div>
+        <input id="time" type="range" min="0" step="1" value="0">
+        <nav id="moments" aria-label="زمان ورود موج‌ها و پایان"></nav>
+      </div>
+      <div class="stats">
+        <div>دشمن حاضر<b id="count"></b></div>
+        <div>در انتظار<b id="queue"></b></div>
+        <div>قایق عبوری<b id="boats"></b></div>
+      </div>
+      <div aria-live="polite"><h2 id="heading"></h2><p id="description"></p></div>
+      <button id="exercise" hidden aria-pressed="false"></button>
+      <p id="detail" aria-live="polite"></p>
+      <small>این نمونه محل ورود دشمنان و زمان موج‌ها را نشان می‌دهد. حرکت و مبارزه شبیه‌سازی نمی‌شوند. قایق‌ها فقط گذر زمان را نشان می‌دهند.</small>
+    </aside>
+    <section class="map" aria-label="میدان کرانه از بالا">
+      <div id="field"></div>
+      <div class="legend"><span><i></i>قهرمان</span><span><i class="red"></i>راهزن</span><span><i class="new"></i>تازه‌وارد</span><span><i class="span"></i>پل</span><span><i class="river"></i>آب</span></div>
+    </section>
+  </article>
+  <footer><span>پس از نجات اورل · تا عبور آخرین قایق، یک قهرمان را زنده نگه دار.</span><a href="Forest-02-FA.html">ردّ پای پنجم</a></footer>
+</main>
+<script src="Forest-Field.js"></script>
+<script>
+const mission={
+  size:{columns:10,rows:10}, limit:45,cap:4,delay:5,
+  waves:[
+    {time:0,entrants:[['C3','raider'],['H3','raider']]},
+    {time:15,entrants:[['E4','archer']]},
+    {time:30,entrants:[['C1','raider'],['H1','raider']]}
+  ],
+  boats:[['C10',15],['F10',30],['I10',45]]
+};
+const example={time:32,defeated:'C3'};
+const bridges=['C5','H5'];
+const lanterns=['B9','I9','D10','G10'];
+const terrain={A2:'oak',B4:'tree',D2:'tree',G2:'oak',I4:'tree',J2:'tree',B7:'log',D6:'tree',G6:'log',I7:'tree',B9:'water',I9:'water'};
+for(const column of 'ABCDEFGHIJ'){
+  if(!bridges.includes(column+'5'))terrain[column+'5']='water';
+  terrain[column+'10']='water';
+}
+for(const row of [6,7,8,9]){
+  terrain['A'+row]='water';
+  terrain['J'+row]='water';
+}
+const party={D7:['knight','آلدریک'],E7:['archer','لیرا'],G7:['mage','تورگار']};
+const {cells,walk,icon}=buildField(terrain,party,mission.size);
+const fa=n=>n.toLocaleString('fa-IR');
+const exampleButton=$('exercise');
+let freeSlot=false;
+// Rebuild the timeline from the beginning so scrubbing never duplicates a wave.
+function snapshot(t,remove){
+  const active=new Map(),waiting=[];
+  function admit(at){
+    while(waiting.length && active.size<mission.cap){
+      const [id,kind]=waiting.shift();
+      active.set(id,{kind,ready:at===0?0:at+mission.delay});
+    }
+  }
+  for(const wave of mission.waves){
+    if(wave.time>t)break;
+    waiting.push(...wave.entrants);
+    admit(wave.time);
+  }
+  if(remove && t>=example.time){
+    active.delete(example.defeated);
+    admit(example.time);
+  }
+  if(t>=mission.limit)waiting.length=0;
+  return {active,waiting};
+}
+function drawCell(id,cell,foe,t){
+  const {b,x,y}=cell,kind=terrain[id]||(bridges.includes(id)?'bridge':'');
+  const boat=mission.boats.some(([spot,at])=>id===spot&&t<at);
+  b.className='tile'+((x+y)%2?' alt':'')+(y>=8?' sand':'');
+  b.dataset.kind=kind;
+  b.innerHTML='';
+  let info='زمین باز';
+  if(foe||party[id]){
+    const unit=foe?[foe.kind,foe.kind==='archer'?'تیرانداز':'راهزن نزدیک‌زن']:party[id];
+    b.innerHTML='<span class="unit'+(foe?' enemy':'')+'">'+icon(unit[0])+'</span>';
+    info=unit[1];
+    if(foe && foe.ready>t){
+      b.classList.add('fresh');
+      info+='، قابل هدف‌گیری از لحظهٔ ورود. اولین نوبت در زمان '+fa(foe.ready)+'.';
+    }
+  }else if(kind==='water'){
+    const art=boat?'boat':lanterns.includes(id)?'lantern':'water';
+    b.innerHTML=icon(art);
+    if(art!=='water')b.firstChild.classList.add('lit');
+    info=boat?'قایق پناهندگان، خارج از نبرد':art==='lantern'?'فانوس آبی مسافران':'آب، غیرقابل عبور با خط دید باز';
+  }else if(kind==='bridge'){
+    info='پل چوبی، گذرگاه یک‌خانه‌ای برای هر دو تیم';
+  }else if(kind){
+    b.innerHTML=icon(kind);
+    info=labels[kind]+(kind==='log'?'، مانع حرکت با خط دید باز':'، مانع حرکت و دید');
+  }
+  b.setAttribute('aria-label',id+' · '+info);
+  b.onclick=()=>{
+    document.querySelectorAll('.route').forEach(e=>e.classList.remove('route'));
+    const route={C5:['C4','C5','C6'],H5:['H4','H5','H6'],E4:['E4','E5','E6','E7']}[id];
+    if(route && (kind==='bridge'||foe))for(const point of route)cells.get(point).b.classList.add('route');
+    $('detail').textContent=b.getAttribute('aria-label')+(id==='E4'&&foe?' خط دید تا لیرا در E7 باز است.':'');
+  };
+}
+function show(t){
+  if(t<example.time)freeSlot=false;
+  const {active,waiting}=snapshot(t,freeSlot);
+  const finished=t===mission.limit, last=mission.waves.at(-1).time;
+  $('time').value=t;
+  $('clock').textContent=fa(t)+' از '+fa(mission.limit);
+  $('time').setAttribute('aria-valuetext',$('clock').textContent);
+  $('remaining').textContent=fa(mission.limit-t)+' واحد مانده';
+  $('count').textContent=fa(active.size)+' از '+fa(mission.cap);
+  $('queue').textContent=fa(waiting.length);
+  $('boats').textContent=fa(mission.boats.filter(([,at])=>t>=at).length)+' از '+fa(mission.boats.length);
+  const phase=[...$('moments').children].filter(b=>+b.dataset.time<=t).at(-1);
+  for(const b of $('moments').children)b.setAttribute('aria-pressed',b===phase);
+  for(const [id,cell] of cells)drawCell(id,cell,active.get(id),t);
+  exampleButton.hidden=t<last||finished;
+  exampleButton.setAttribute('aria-pressed',freeSlot);
+  exampleButton.textContent=freeSlot?'بازگشت به حالت بدون تلفات':'در زمان ۳۲ یک راهزن را از میدان خارج کن';
+  let heading='دو پل، دو مسیر حمله';
+  let description='دو راهزن از شمال نزدیک می‌شوند. می‌توانی تیم را بین دو پل تقسیم کنی یا قهرمان‌ها را کنار ساحل نگه داری. تا زمان ۴۵ دست‌کم یک قهرمان باید زنده بماند.';
+  let tip='یکی از پل‌ها را لمس کن تا مسیر گذر از رود مشخص شود.';
+  if(finished){
+    heading='آخرین قایق گذشت';
+    description='در این مثال هر سه قهرمان زنده‌اند و نبرد با پیروزی تمام می‌شود. حتی یک بازمانده هم کافی بود. نیروهای منتظر دیگر وارد میدان نمی‌شوند.';
+    tip='قایقران‌ها دو فانوس آبی را کنار هم به آب می‌سپارند.';
+  }else if(t>=last){
+    heading='دو راهزن و یک جای خالی';
+    description='از دو راهزن تازه، یکی در C1 وارد می‌شود و دیگری منتظر می‌ماند. سقف میدان چهار دشمن است.';
+    tip='با دکمهٔ بالا می‌توانی اثر خالی شدن یک جایگاه را ببینی.';
+    if(freeSlot&&t>=example.time){
+      heading='نوبت نیروی منتظر';
+      description='در پایان نوبت زمان ۳۲، راهزن C3 از پا افتاده و نیروی منتظر در H1 وارد شده است. اولین نوبتش در زمان ۳۷ است.';
+      tip='پنج واحد تأخیر از لحظهٔ ورود به میدان حساب می‌شود.';
+    }
+  }else if(t>=mission.waves[1].time){
+    heading='تیرانداز آن سوی آب';
+    description='تیرانداز در E4 مستقر شده است. آب راه حرکت را می‌بندد، اما جلوی تیر را نمی‌گیرد. اولین نوبت او در زمان ۲۰ است.';
+    tip='تیرانداز را لمس کن تا خط دید او تا لیرا مشخص شود.';
+  }
+  $('heading').textContent=heading;
+  $('description').textContent=description;
+  $('detail').textContent=tip;
+}
+$('time').max=mission.limit;
+for(const at of [...mission.waves.map(w=>w.time),mission.limit]){
+  const button=document.createElement('button');
+  button.dataset.time=at;
+  button.textContent=fa(at);
+  button.setAttribute('aria-label','زمان '+fa(at));
+  button.onclick=()=>show(at);
+  $('moments').append(button);
+}
+$('time').oninput=e=>show(+e.target.value);
+exampleButton.onclick=()=>{
+  freeSlot=!freeSlot;
+  show(freeSlot?Math.max(+$('time').value,example.time):mission.waves.at(-1).time);
+};
+show(0);
+</script>
+</body>
+</html>

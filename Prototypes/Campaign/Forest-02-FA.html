@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ردّ پای پنجم · کمین در جنگل</title>
+<link rel="stylesheet" href="Forest-Field.css">
+<style>
+[hidden]{display:none!important}
+aside{gap:12px}
+nav{direction:ltr}
+nav button{direction:rtl}
+#field{position:relative}
+.trail{background:#746334;border-color:#deb76b;color:#ffe4a0}
+.trail svg{width:53%;transform:rotate(var(--turn))}
+.choice{color:#ffe7ac;background:#706135;border:2px solid #ffdb82;box-shadow:inset 0 0 15px #f4c97555;font:700 clamp(13px,3.8cqw,26px)/1 Arial}
+.tile[data-blocked=true]{outline:2px solid #ffac77;outline-offset:-3px}
+.active::after{content:'';position:absolute;inset:-20%;background:#ffde86;clip-path:polygon(50% 0,61% 14%,39% 14%);transform:rotate(var(--face));filter:drop-shadow(0 1px 1px #111)}
+#sight{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 2px #111)}
+#sight line{stroke:#ffb997;stroke-width:.058;stroke-linecap:round;stroke-dasharray:.115 .13}
+#sight path{stroke:#ffab79;stroke-width:.07;fill:none;stroke-linecap:round}
+#compare{padding:10px 12px;border-radius:8px;background:#0b1c21;border:1px solid #719b8e63}
+#turns{direction:ltr;display:flex;gap:6px;margin:6px 0}
+#turns button{border:1px solid #7d9f9e77;border-radius:6px;flex:1;background:#16323a;color:#c5f5ee;font-size:21px;line-height:1.75}
+#turns button[aria-pressed=true]{color:#10232b;background:#89ded0}
+#effect{color:#fdd495;display:block;font-size:14px}
+#detail{min-height:0;padding:8px 11px}
+.legend .dash{border:0;border-bottom:2px dashed #ffb997;border-radius:0;height:1px;width:23px;background:none}
+@media(max-width:840px),(max-height:700px){aside{gap:7px}#compare{padding:7px}#effect,#detail{font-size:13px}}
+@media(max-width:690px){#detail{order:6}#compare{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:4px}#effect{grid-column:span 2}#turns{margin:0}}
+@media(min-width:691px) and (max-height:560px) and (orientation:landscape){
+  #compare{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:4px}#effect{grid-column:span 2}#turns{margin:0}
+}
+</style>
+<body>
+<main>
+  <header><span>پنجمین نام &nbsp; / &nbsp; جنگل جادویی &nbsp; / &nbsp; اصلی ۲</span><a href="Campaign-Map-FA.html#m2">نقشهٔ کمپین ←</a></header>
+  <article>
+    <aside>
+      <div><h1>ردّ پای پنجم</h1><div class="facts"><span>چیدمان تأییدشده</span><span>۸ × ۸</span><span>نابودی دشمنان</span></div></div>
+      <nav aria-label="مقایسهٔ مسیرها">
+        <button data-route="C5">چپ · C5</button>
+        <button data-route="D7">شروع</button>
+        <button data-route="E5">راست · E5</button>
+      </nav>
+      <div aria-live="polite"><h2 id="heading"></h2><p id="description"></p></div>
+      <section id="compare" hidden>
+        <b>جهت ایستادن لیرا</b>
+        <div id="turns" role="group" aria-label="جهت ایستادن">
+          <button data-face="3" aria-label="غرب">←</button>
+          <button data-face="0" aria-label="شمال">↑</button>
+          <button data-face="2" aria-label="جنوب">↓</button>
+          <button data-face="1" aria-label="شرق">→</button>
+        </div>
+        <output id="effect" aria-live="polite"></output>
+      </section>
+      <p id="detail" aria-live="polite"></p>
+      <small id="hint"></small>
+    </aside>
+    <section class="map" aria-label="دو راه جنگلی از بالا">
+      <div id="field"></div>
+      <div class="legend"><span><i></i>قهرمان</span><span><i class="red"></i>راهزن</span><span><i class="gold"></i>مسیر</span><span><i class="dash"></i>خط تیر</span></div>
+    </section>
+  </article>
+  <footer><span>نجات اورل با شکست سه راهزن</span><a href="Forest-01-FA.html">میدان اول · زیر بلوط زرین</a></footer>
+</main>
+<script src="Forest-Field.js"></script>
+<script>
+const obstacles={C4:'tree',D5:'oak',E4:'log',B7:'tree',F7:'tree',B3:'tree',G3:'tree',H6:'log'};
+const units={C7:['knight','آلدریک'],E7:['mage','تورگار'],B5:['raider','راهزن نزدیک‌زن',true],F5:['raider','راهزن نزدیک‌زن',true],D2:['archer','تیرانداز دشمن',true]};
+const {cells,walk,icon}=buildField(obstacles,units);
+const paths={C5:['D7','D6','C6','C5'],E5:['D7','D6','E6','E5']};
+const directions=['شمال','شرق','جنوب','غرب'];
+const cost=walk('D7',3);
+let current;
+// In both three-step approaches, the ray from D2 crosses D3, then C4 or E4.
+// The corner between them has an open side, so only a tall obstacle on the ray blocks sight.
+const rays={C5:['D3','C4'],E5:['D3','E4']};
+$('field').insertAdjacentHTML('beforeend','<svg id="sight" viewBox="0 0 8.48 8.48" aria-hidden="true"></svg>');
+function sight(target){
+  const blocker=rays[target].find(id=>['tree','oak'].includes(obstacles[id]));
+  const end=cells.get(blocker||target),source=cells.get('D2');
+  const dx=cells.get(target).x-source.x,dy=cells.get(target).y-source.y;
+  const x=source.x+.98,y=source.y-.02;
+  const limit=blocker? (end.y-source.y)/dy : .84;
+  const tx=x+limit*dx,ty=y+limit*dy;
+  $('sight').innerHTML='<line x1="'+(x+dx*.16)+'" y1="'+(y+dy*.16)+'" x2="'+tx+'" y2="'+ty+'"/>'+
+    (blocker?'<path transform="translate('+tx+' '+ty+')" d="M-.11 -.11L.11 .11M-.11 .11L.11 -.11"/>':'');
+  if(blocker)end.b.dataset.blocked='true';
+  return blocker;
+}
+function face(index){
+  const opponent=current==='C5'?3:1;
+  const back=(index+2)%4===opponent;
+  const side=back?'از پشت':index===opponent?'از روبه‌رو':'از پهلو';
+  cells.get(current).b.style.setProperty('--face',index*90+'deg');
+  for(const btn of document.querySelectorAll('[data-face]'))btn.setAttribute('aria-pressed',+btn.dataset.face===index);
+  $('effect').textContent='رو به '+directions[index]+' · ضربهٔ خنجر '+side+' · '+(back?'۶۰':'۳۰')+' آسیب';
+}
+function show(target){
+  current=target;
+  const path=paths[target],start=!path;
+  $('sight').replaceChildren();
+  $('compare').hidden=start;
+  for(const btn of document.querySelectorAll('[data-route]'))btn.setAttribute('aria-pressed',btn.dataset.route===target);
+  for(const [id,{x,y,b}] of cells){
+    const kind=obstacles[id],unit=id===target?['archer','لیرا']:units[id];
+    b.className='tile'+((x+y)%2?' alt':'');
+    b.dataset.kind=kind||'';
+    b.style.removeProperty('--face');
+    delete b.dataset.blocked;
+    b.innerHTML='';
+    let text='زمین باز';
+    if(kind){
+      b.innerHTML=icon(kind);
+      text=labels[kind]+(kind==='log'?'، مانع حرکت با خط دید باز':'، مانع حرکت و دید');
+    }else if(unit){
+      b.innerHTML='<span class="unit'+(unit[2]?' enemy':id===target?' active':'')+'">'+icon(unit[0])+'</span>';
+      text=unit[1];
+    }else if(paths[id]){
+      b.textContent=id;
+      b.classList.add('choice');
+      text='انتخاب این مسیر، '+cost.get(id).toLocaleString('fa-IR')+' قدم';
+    }else if(path?.includes(id)){
+      const next=cells.get(path[path.indexOf(id)+1]);
+      b.classList.add('trail');
+      b.style.setProperty('--turn',((next.x-x)*90)+'deg');
+      b.innerHTML=icon('arrow');
+      text='مسیر حرکت لیرا';
+    }
+    b.setAttribute('aria-label',id+' · '+text);
+    b.onclick=()=>{if(paths[id]&&id!==target) show(id);else $('detail').textContent=b.getAttribute('aria-label')};
+  }
+  if(start){
+    $('heading').textContent='کدام راه را برای لیرا انتخاب می‌کنی؟';
+    $('description').textContent='بلوط وسط راه است. لیرا با سه قدم از D7 به یکی از دو سوی آن می‌رسد. کنار هر مقصد یک راهزن کمین کرده و تیرانداز از D2 مسیر را زیر نظر دارد.';
+    $('detail').textContent='برای مقایسه، یکی از دو خانهٔ طلایی C5 و E5 را لمس کن.';
+    $('hint').textContent='دو مسیر برای بررسی چیدمان انتخاب شده‌اند. در بازی، بازیکن می‌تواند هر اقدام مجاز دیگری را هم انتخاب کند.';
+    return;
+  }
+  const blocked=sight(target);
+  $('heading').textContent=blocked?'سمت چپ · پناه درخت':'سمت راست · تبادل تیر';
+  $('description').textContent=blocked?'درخت C4 خط تیر بین لیرا و تیرانداز را می‌بندد. راهزن B5 از غرب به لیرا دسترسی دارد.':'از بالای کندهٔ E4، لیرا و تیرانداز همدیگر را می‌بینند. راهزن F5 در شرق لیراست و مانع تیراندازی او نمی‌شود.';
+  $('detail').textContent='جهت لیرا را عوض کن تا اثر ضربهٔ راهزن کناری را قبل از اقدام بعدی مقایسه کنی.';
+  $('hint').textContent='در این مثال، برد تیر ۴ خانه است. خنجر آزمایشی ۳۰ آسیب می‌زند و فقط از پشت ۶۰ آسیب دارد. اعداد پیش از شیلدند و حملهٔ دشمن فرضی است.';
+  face(target==='C5'?3:1);
+}
+for(const btn of document.querySelectorAll('[data-route]'))btn.onclick=()=>show(btn.dataset.route);
+for(const btn of document.querySelectorAll('[data-face]'))btn.onclick=()=>face(+btn.dataset.face);
+show('D7');
+</script>
+</body>
+</html>

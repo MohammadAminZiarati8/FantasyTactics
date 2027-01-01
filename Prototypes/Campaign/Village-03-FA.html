@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مهر سرخ · روستای نارون</title>
+<link rel="stylesheet" href="Forest-Field.css">
+<link rel="stylesheet" href="Village-Field.css">
+<style>
+.tile.trail{background:#815f23;color:#ffe9aa;border-color:#ffc462}
+.tile.trail svg{width:53%;transform:rotate(var(--turn))}
+.tile.target{background:#682122;box-shadow:inset 0 0 0 2px #ffd892,0 0 12px #fb754f9c}
+.target .unit{border-radius:50%;background:#a8192c;border-color:#ffe28c;color:#ffe8b5}
+.tile.block{outline:2px solid #ffbd87;outline-offset:-2px}
+.legend .threat{border-color:#ff9870}
+.legend .seal{background:#a8192c;border-color:#ffe28c}
+#goal{padding:9px 12px;border-radius:6px;background:#5d2627;border:1px solid #b65b4c;color:#ffe8af;font-size:14px}
+@media(max-height:840px),(max-width:840px){aside{gap:7px;padding:12px 15px}#description,#detail,#goal{font-size:14px}h1{font-size:22px}h2{font-size:16px;margin:0}.metrics{padding:4px 0}.metrics span{padding:2px}.metrics b{line-height:1.45}}
+@media(max-width:690px){h1{font-size:19px}.legend{gap:6px 12px}.legend span{font-size:11px}}
+@media(min-width:691px) and (max-height:560px) and (orientation:landscape){
+  aside{gap:6px;padding:8px 12px}aside>*{flex-shrink:0}nav button{min-height:32px}
+  #description,#detail,#goal{font-size:13px}
+  .metrics span{display:flex;align-items:center;justify-content:center;gap:6px}.metrics b{font-size:13px}
+  #goal,#detail{padding:5px 9px}.legend{gap:6px;font-size:10px}
+}
+</style>
+<body>
+<main>
+  <header><span>پنجمین نام &nbsp; / &nbsp; روستای نارون &nbsp; / &nbsp; اصلی ۳</span><a href="Campaign-Map-FA.html#m3">نقشهٔ کمپین ←</a></header>
+  <article>
+    <aside>
+      <div class="summary"><h1>مهر سرخ</h1><div class="facts"><span>چیدمان تأییدشده</span><span>۱۰ × ۱۰</span><span>آسان</span></div></div>
+      <p id="goal">مأمور گردآوری دفترها را با نشان مهر سرخ پیدا کن. با شکست او، حتی اگر هر سه همراهش زنده باشند، پیروز می‌شوی.</p>
+      <nav aria-label="مقایسهٔ موقعیت لیرا">
+        <button data-pos="C4">کوچه · C4</button>
+        <button data-pos="E8">شروع</button>
+        <button data-pos="E5">بازار · E5</button>
+      </nav>
+      <section aria-live="polite">
+        <h2 id="heading"></h2>
+        <p id="description"></p>
+        <div class="metrics">
+          <span>تعداد قدم<b id="steps"></b></span>
+          <span>اقدام باقی<b id="budget"></b></span>
+          <span>تیر دشمن<b id="risk"></b></span>
+        </div>
+      </section>
+      <p id="detail" aria-live="polite"></p>
+      <small>برای مقایسه، جای دشمنان را ثابت گرفتیم. برد تیر لیرا ۳ خانه و برد تیرانداز دشمن ۶ خانه فرض شده. هر حرکت عادی حداکثر ۳ قدم است.</small>
+    </aside>
+    <section class="map" aria-label="بازار و کوچهٔ روستا از بالا">
+      <div id="field"></div>
+      <div class="legend"><span><i class="seal"></i>مأمور</span><span><i></i>قهرمان</span><span><i class="dash"></i>خط تیر لیرا</span><span><i class="dash threat"></i>خط تیر دشمن</span></div>
+    </section>
+  </article>
+  <footer><span>هدف مرحله · حذف هدف مشخص</span><a href="../../Docs/Campaign-Story-FA.md">داستان مهر سرخ</a></footer>
+</main>
+<script src="Forest-Field.js"></script>
+<script src="Village-Field.js"></script>
+<script>
+const terrain={
+  A2:'house',B2:'house',A3:'house',B4:'crate',B6:'house',A6:'house',B7:'house',
+  D3:'crate',D4:'wall',D5:'wall',D6:'wall',
+  F2:'crate',G2:'house',H2:'house',G3:'wall',G4:'crate',J4:'house',
+  G7:'house',H7:'house',I7:'house',H8:'crate',J9:'oak',B9:'tree'
+};
+const units={
+  E2:['seal','مأمور گردآوری دفترها، هدف مرحله',true],
+  D2:['knight','محافظ مأمور',true],E4:['knight','محافظ بازار',true],H5:['archer','تیرانداز دژ',true],
+  D8:['knight','آلدریک'],F8:['mage','تورگار']
+};
+const {cells,walk,icon,terrainName,opaque,fa,ray,obstruction}=buildVillage(terrain,units);
+const routes={
+  E8:['E8'],
+  E5:['E8','E7','E6','E5'],
+  C4:['E8','E7','D7','C7','C6','C5','C4']
+};
+const costs=walk('E8',6);
+function show(pos){
+  const path=routes[pos],steps=costs.get(pos),left=2-Math.ceil(steps/3);
+  $('lines').replaceChildren();
+  for(const btn of document.querySelectorAll('[data-pos]'))btn.setAttribute('aria-pressed',btn.dataset.pos===pos);
+  for(const [id,{x,y,b}] of cells){
+    const kind=terrain[id],unit=id===pos?['archer','لیرا']:units[id];
+    b.className='tile'+((x+y)%2?' alt':'')+((x===2||x===4||y===5||y===7)&&!kind?' road':'');
+    b.dataset.kind=kind||'';
+    b.innerHTML='';
+    let text='سنگ‌فرش روستا';
+    if(kind){
+      b.innerHTML=icon(kind);
+      text=terrainName[kind]+(opaque(id)?'، مانع حرکت و دید':'، مانع حرکت با خط دید باز');
+    }else if(unit){
+      b.innerHTML='<span class="unit'+(unit[2]?' enemy':id===pos?' active':'')+'">'+icon(unit[0])+'</span>';
+      text=unit[1];
+      if(id==='E2')b.classList.add('target');
+    }else if(path.includes(id)){
+      const next=cells.get(path[path.indexOf(id)+1]);
+      b.classList.add('trail');
+      b.style.setProperty('--turn',((next.x-x)*90)+'deg');
+      b.innerHTML=icon('arrow');
+      text='مسیر لیرا';
+    }else if(routes[id]){
+      b.textContent=id;
+      b.classList.add('choice');
+      text=id==='E5'?'انتخاب مسیر بازار':'انتخاب مسیر کوچه';
+    }
+    b.setAttribute('aria-label',id+' · '+text);
+    b.onclick=()=>{if(b.classList.contains('choice'))show(id);else $('detail').textContent=b.getAttribute('aria-label')};
+  }
+  const sight=ray(pos,'E2',3,'#90f4ee');
+  const risk=ray('H5',pos,6,'#ff9870');
+  $('steps').textContent=fa(steps);
+  $('budget').textContent=fa(left);
+  $('risk').textContent=risk?'در تیررس':'پشت مانع';
+  $('heading').textContent={E8:'راه رسیدن به مأمور',E5:'بازار · فرصت شلیک فوری',C4:'کوچه · پناه دیوار'}[pos];
+  $('description').textContent={
+    E8:'لیرا از پایین بازار شروع می‌کند. مسیر مستقیم کوتاه‌تر است. در کوچهٔ غربی، دیوار سنگی جلوی تیر دشمن را می‌گیرد.',
+    E5:'لیرا با یک حرکت به میدان بازار می‌رسد. محافظ E4 جلوی عبور را می‌گیرد، اما جلوی تیر را نمی‌گیرد. تیرانداز H5 هم لیرا را می‌بیند.',
+    C4:'لیرا با دو حرکت از کوچه می‌گذرد. از بالای صندوق D3 به مأمور دید دارد و دیوار D4 جلوی تیر دشمن را می‌گیرد. تا نوبت بعد ممکن است دشمنان جابه‌جا شوند.'
+  }[pos];
+  $('detail').textContent=!sight?'یکی از دو خانهٔ طلایی را انتخاب کن. با لمس مهر سرخ، هدف مرحله را می‌بینی.':left?'اگر کارت تیر در دست لیرا باشد، می‌تواند همین نوبت به مأمور شلیک کند.':'هر دو اقدام صرف حرکت شدند. در نوبت بعد برد و خط دید دوباره بررسی می‌شوند.';
+}
+for(const btn of document.querySelectorAll('[data-pos]'))btn.onclick=()=>show(btn.dataset.pos);
+show('E8');
+</script>
+</body>
+</html>
