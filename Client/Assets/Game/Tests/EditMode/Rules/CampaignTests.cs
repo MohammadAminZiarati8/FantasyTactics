@@ -34,28 +34,100 @@ namespace Game.Rules.Tests
             return new Battlefield((int)map["columns"], (int)map["rows"], blocked, opaque);
         }
 
-        [Category("Movement")]
+        private static JToken TutorialMap(JObject data) =>
+            data["fields"].Single(m => (string)m["id"] == "m1");
+
+        private static BattleSetup TutorialBattle(JObject data)
+        {
+            // The field supplies enemy IDs and all positions. Hero IDs, facing and HP are test data.
+            var map = TutorialMap(data);
+            var heroIds = new[] { "aldric", "lyra", "thorgar" };
+            var heroes = map["starts"].Values<string>().Select((label, i) =>
+                new Combatant(heroIds[i], Team.Player, At(label), Facing.North, Vitals.Full(10)));
+            var enemies = map["initial"].Select(e =>
+                new Combatant((string)e["id"], Team.Enemy, At((string)e["cell"]), Facing.South, Vitals.Full(5)));
+            return new BattleSetup(Board(data, map), heroes.Concat(enemies).ToArray());
+        }
+
+        [Category("Combat")]
+        [Test]
+        public void TutorialBattlePreservesRosterOrderAndTeamPerspective()
+        {
+            var data = Campaign();
+            var battle = TutorialBattle(data);
+            Assert.That(battle.Field.Columns, Is.EqualTo(8));
+            Assert.That(battle.Field.Rows, Is.EqualTo(8));
+            Assert.That(TutorialMap(data)["initial"].Select(e => (string)e["role"]),
+                Is.EqualTo(new[] { "blade", "blade", "bow" }));
+            Assert.That(battle.Combatants.Select(c => c.Id), Is.EqualTo(new[]
+                { "aldric", "lyra", "thorgar", "m1_enemy_1", "m1_enemy_2", "m1_enemy_3" }));
+            Assert.That(battle.Combatants.Select(c => c.Position), Is.EqualTo(new[]
+                { At("D7"), At("C7"), At("E7"), At("D4"), At("B2"), At("G2") }));
+
+            for (int i = 0; i < battle.Combatants.Count; i++)
+            {
+                var unit = battle.Combatants[i];
+                TestContext.WriteLine($"{unit.Id} {unit.Team} {unit.Position}");
+                var team = i < 3 ? Team.Player : Team.Enemy;
+                var opponent = i < 3 ? Team.Enemy : Team.Player;
+                Assert.That(unit.Team, Is.EqualTo(team));
+                Assert.That(battle.OccupantAt(unit.Position, team), Is.EqualTo(Occupant.Ally));
+                Assert.That(battle.OccupantAt(unit.Position, opponent), Is.EqualTo(Occupant.Enemy));
+            }
+            Assert.That(battle.OccupantAt(At("D6"), Team.Player), Is.EqualTo(Occupant.Empty));
+            Assert.That(battle.OccupantAt(At("D6"), Team.Enemy), Is.EqualTo(Occupant.Empty));
+        }
+
+        [TestCase("oak", "B4", false)]
+        [TestCase("tree", "G5", false)]
+        [TestCase("log", "B6", true)]
+        [TestCase("log", "F3", true)]
+        public void TutorialObstaclesBlockMovementButOnlyTreesBlockSight(string tile, string label, bool transparent)
+        {
+            var data = Campaign();
+            var map = TutorialMap(data);
+            var board = Board(data, map);
+            var cell = At(label);
+            Assert.That(map["tiles"][tile].Values<string>(), Does.Contain(label));
+            Assert.That(board.Walkable(cell), Is.False);
+            Assert.That(board.HasLineOfSight(new Cell(cell.X - 1, cell.Y), new Cell(cell.X + 1, cell.Y)),
+                Is.EqualTo(transparent));
+        }
+
+        [Category("Movement"), Category("Combat")]
         [Test]
         public void TutorialMoveAndMeleeUseTheCampaignLayout()
         {
-            var data = Campaign();
-            var map = data["fields"].Single(m => (string)m["id"] == "m1");
-            var board = Board(data, map);
-            var heroes = map["starts"].Values<string>().Select(At).ToArray();
-            var enemies = map["initial"].Select(e => At((string)e["cell"])).ToArray();
-            Occupant Occupancy(Cell cell) => heroes.Contains(cell) ? Occupant.Ally :
-                enemies.Contains(cell) ? Occupant.Enemy : Occupant.Empty;
-            var moves = new Movement(board, heroes[0], 3, Occupancy);
+            var battle = TutorialBattle(Campaign());
+            var board = battle.Field;
+            var moves = battle.MovementFor("aldric", 3);
 
-            Assert.That(heroes[0], Is.EqualTo(At("D7")));
-            Assert.That(Occupancy(At("D4")), Is.EqualTo(Occupant.Enemy));
             Assert.That(moves.PathTo(At("D5")), Is.EqualTo(new[] { At("D6"), At("D5") }));
-            foreach (string target in new[] { "D7", "C7", "D4", "B6", "B4", "G5" })
+            foreach (string target in new[] { "D7", "C7", "E7", "D4", "B6", "B4", "G5" })
                 Assert.That(moves.CanStop(At(target)), Is.False, target);
             Assert.That(board.InMeleeReach(At("D7"), At("D4")), Is.False);
             Assert.That(board.InMeleeReach(At("D5"), At("D4")), Is.True);
             Assert.That(board.HasLineOfSight(At("A4"), At("D4")), Is.False);
             Assert.That(board.HasLineOfSight(At("A6"), At("D6")), Is.True);
+        }
+
+        [Category("Movement"), Category("Combat")]
+        [Test]
+        public void ChangingEnemyStartInDataChangesLegalDestinations()
+        {
+            var data = Campaign();
+            var original = TutorialBattle(data);
+            TutorialMap(data)["initial"][0]["cell"] = "C6";
+            var changed = TutorialBattle(data);
+
+            var before = original.MovementFor("aldric", 3);
+            var after = changed.MovementFor("aldric", 3);
+            Assert.That(before.CanStop(At("C6")), Is.True);
+            Assert.That(before.CanStop(At("D4")), Is.False);
+            Assert.That(changed.OccupantAt(At("C6"), Team.Player), Is.EqualTo(Occupant.Enemy));
+            Assert.That(changed.OccupantAt(At("D4"), Team.Player), Is.EqualTo(Occupant.Empty));
+            Assert.That(after.CanStop(At("C6")), Is.False);
+            Assert.That(after.PathTo(At("D4")), Is.EqualTo(new[] { At("D6"), At("D5"), At("D4") }));
         }
 
         [Test]
@@ -74,7 +146,7 @@ namespace Game.Rules.Tests
         public void SightIsSymmetricForEveryPairOfWalkableTutorialCells()
         {
             var data = Campaign();
-            var board = Board(data, data["fields"].Single(m => (string)m["id"] == "m1"));
+            var board = Board(data, TutorialMap(data));
             var cells = (from x in Enumerable.Range(0, board.Columns)
                          from y in Enumerable.Range(0, board.Rows)
                          select new Cell(x, y)).Where(board.Walkable).ToArray();

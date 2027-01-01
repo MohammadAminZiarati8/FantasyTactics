@@ -19,6 +19,7 @@ ALL = {"*", "fields", "progression", "selector"}
 IMPACT = {
     RULES + "Board/Movement.cs": {"Movement"},
     TESTS + "BoardTests.cs": {"Board"},
+    TESTS + "BattleSetupTests.cs": {"Board"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CombatTests.cs": {"Combat"},
     "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"},

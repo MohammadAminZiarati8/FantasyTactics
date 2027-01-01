@@ -14,7 +14,10 @@ class SelectionTests(unittest.TestCase):
         for path, expected in {
             runner.RULES + "Board/Movement.cs": {"Movement"},
             runner.RULES + "Board/Battlefield.cs": {"Board"},
+            runner.RULES + "Board/BattleSetup.cs": {"Board"},
             runner.RULES + "Combat/Vitals.cs": {"Combat"},
+            runner.TESTS + "BattleSetupTests.cs": {"Board"},
+            runner.TESTS + "BattleSetupTests.cs.meta": {"Board"},
             runner.TESTS + "CampaignTests.cs": {"Campaign"},
             "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"},
             "Content/Account-Progression.json": {"progression"},
@@ -33,6 +36,9 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("RunConfiguration.TreatNoTestsAsError=true", cmd)
         self.assertEqual({"Board", "fields", "progression"}, runner.select([
             runner.RULES + "Board/Battlefield.cs", "Content/Campaign-Fields.json"]))
+        self.assertEqual({"Board", "Combat"}, runner.select([
+            runner.TESTS + "BattleSetupTests.cs", runner.RULES + "Board/Movement.cs",
+            runner.RULES + "Combat/Vitals.cs", runner.TESTS + "CampaignTests.cs"]))
 
     def test_failure_preview_and_partial_run_do_not_hide_changes(self):
         with tempfile.TemporaryDirectory() as temp:
