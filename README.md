@@ -40,6 +40,14 @@
 
 `TryExchange(instanceId)` یک بار در هر نوبت فقط همان جای دست را عوض می‌کند و نسخهٔ قبلی را به `Graveyard` می‌فرستد. اگر جایگزینی در دستهٔ کشیدنی یا مصرف‌شده‌ها نباشد، تعویض رد می‌شود. با هر بار کشیدن کارت آخر، مصرف‌شده‌های همان قهرمان بلافاصله بُر می‌خورند. `EndTurn()` فقط جاهای خالی دست را تا حد امکان پر می‌کند و تعویض را برای نوبت بعد آزاد می‌کند.
 
+### ساعت نبرد و صف نوبت‌ها
+
+برای ساخت [TurnQueue](Client/Assets/Game/Runtime/Rules/Turns/TurnQueue.cs)، `BattleSetup` و دو فهرست مرتب `TurnParticipant` بده. ترتیب قهرمان‌ها از تیم و ترتیب دشمن‌ها از `initial` مأموریت می‌آید. برای هر نیرو شناسهٔ حضور در نبرد و `UnitDefinition.Speed` را بده. سرعت پیش‌فرض ۱۰۰ است. [آزمون m1](Client/Assets/Game/Tests/EditMode/Rules/CampaignTests.cs) دو راهزن را با شناسه‌های مستقل ثبت می‌کند. در زمان صفر نوبت‌ها از قهرمان اول شروع می‌شوند و تا پایان یکی از فهرست‌ها متناوب‌اند. پس از آن زمان آمادگی کمتر و در تساوی شمارهٔ ثبت کوچک‌تر اولویت دارد.
+
+فقط `TryStartNext()` ساعت `Now` را به زمان آمادگی نفر اول می‌برد. اگر نوبتی باز یا صف خالی باشد، `false` برمی‌گرداند. برای ثبت زمان اقدام، سطح فعلی را به `RecordAction(card.AtLevel(level))` بده. [BattleTime](Client/Assets/Game/Runtime/Rules/Turns/BattleTime.cs) هزینهٔ `TimeCost × 100 / Speed` را با کسر ساده‌شده و `BigInteger` نگه می‌دارد. `RecordExchange()` یک بار در نوبت، هزینهٔ ثابت تعویض را بدون مصرف اقدام اضافه می‌کند. `EndTurn()` تنها در صورت صفر بودن تعداد اقدام‌ها هزینهٔ انتظار را هم می‌افزاید. پیش‌فرض هر دو هزینه ۳ است. آخرین اقدام مجاز (پیش‌فرض دومین اقدام) نوبت را خودکار می‌بندد. `Remove(id)` نوبت فعال یا ثبت‌شدهٔ همان نیرو را حذف می‌کند.
+
+`Order` یک نسخهٔ فقط‌خواندنی از نوبت‌ها با `ReadyAt`، `RegistrationOrder` و `Remaining` می‌دهد. `PreviewAction`، `PreviewExchange` و `PreviewEnd` با فرض پایان نوبت، کنار نوبت فعال (`IsActive`) یک نوبت پیشنهادی (`IsPreview`) با همان محاسبه و ترتیب ثبت واقعی نشان می‌دهند. برای لغو، نتیجهٔ پیش‌نمایش را کنار بگذار و `Order` را بخوان. زمان‌بندی کارتی مصرف نمی‌کند و به مولد تصادفی دسترسی ندارد.
+
 ### بارگذاری میدان‌های کمپین
 
 [Campaign-Fields.json](Content/Campaign-Fields.json) تنها مرجع چیدمان‌هاست. در Editor، [CampaignFiles](Client/Assets/Game/Runtime/Adapters/CampaignFiles.cs) مسیر آن را از `Application.dataPath` پیدا می‌کند. فایل را زیر `Assets` کپی نکن. [آماده‌ساز ساخت](Client/Assets/Game/Editor/CampaignBuildProcessor.cs) قبل از ساخت Player داده را بررسی می‌کند و با [AddAdditionalPathToStreamingAssets](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html) فقط همان فایل را بدون بازنویسی در `StreamingAssets/Content/Campaign-Fields.json` می‌گذارد. نبود فایل یا خرابی چیدمان، ساخت را با پیام خطا متوقف می‌کند.
@@ -91,12 +99,13 @@ python Tools/run_tests.py --plan
 
 | تغییر | بررسی خودکار |
 | --- | --- |
-| سلامت و شیلد در `Rules/Combat` | `Combat` و `App` |
-| `Rules/Cards`، `CardsTests.cs`، `CardCyclingTests.cs`، `CatalogFixture.cs` یا [کاتالوگ نبرد](Content/Battle-Catalog.json) | `Cards` شامل اعتبارسنجی کاتالوگ، تطبیق با شروع `m1` و گردش کارت |
-| کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` شامل آزمون‌های مشترک گردش کارت و بازپخش بُر |
+| `Rules/Turns` یا [TurnsTests.cs](Client/Assets/Game/Tests/EditMode/Rules/TurnsTests.cs) | `Turns` شامل ساعت، صف، پیش‌نمایش، بازپخش و شروع واقعی `m1` |
+| سلامت و شیلد در `Rules/Combat` | `Combat` شامل آزمون‌های نوبت وابسته به نیروهای زنده و `App` |
+| `Rules/Cards`، `CardsTests.cs`، `CardCyclingTests.cs`، `CatalogFixture.cs` یا [کاتالوگ نبرد](Content/Battle-Catalog.json) | `Cards` شامل اعتبارسنجی کاتالوگ، تطبیق با شروع `m1`، گردش کارت و زمان‌بندی نوبت‌ها |
+| کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` شامل آزمون‌های مشترک گردش کارت، بازپخش بُر و عدم مصرف در پیش‌نمایش نوبت |
 | `Movement.cs` | `Movement` شامل حرکت مرحلهٔ آموزشی، `App` و `BattleInput` در Unity |
 | `Runtime/App/MovementQuery.cs` | `App` و `BattleInput` در Unity |
-| `Battlefield.cs` و `BattleSetup.cs` | `Board` شامل حرکت، دید و کمپین، به‌علاوهٔ `App` |
+| `Battlefield.cs` و `BattleSetup.cs` | `Board` شامل حرکت، دید، کمپین و آزمون‌های صف وابسته به چیدمان، به‌علاوهٔ `App` |
 | کد `Runtime/App` یا تست‌های `EditMode/App` | `App` |
 | فایل پروژه یا تعریف اسمبلی App و تست‌هایش | `App` و بررسی وابستگی‌ها در آزمون ابزار انتخاب |
 | [میدان‌های کمپین](Content/Campaign-Fields.json) | `Campaign`، چیدمان و پیشرفت حساب، به‌علاوهٔ `ContentLoad`، `GridView` و `BattleInput` در Unity |

@@ -14,6 +14,7 @@ STATE = ROOT / "Artifacts/Tests/last-passed.json"
 RULES = "Client/Assets/Game/Runtime/Rules/"
 CARDS = RULES + "Cards/"
 RANDOMNESS = RULES + "Randomness/"
+TURNS = RULES + "Turns/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
 APP = "Client/Assets/Game/Runtime/App/"
 APP_TESTS = "Client/Assets/Game/Tests/EditMode/App/"
@@ -53,6 +54,7 @@ IMPACT = {
     TESTS + "CatalogFixture.cs": {"Cards"},
     TESTS + "CombatTests.cs": {"Combat"},
     TESTS + "RandomnessTests.cs": {"Randomness"},
+    TESTS + "TurnsTests.cs": {"Turns"},  # Dependent tests also carry Board, Combat, Cards or Randomness.
     APP + "Game.App.asmdef": {"App", "selector"} | UNITY,
     APP + "BattlefieldDefinition.cs": {"App"} | UNITY,
     APP + "BattlefieldReader.cs": {"App"} | UNITY,
@@ -88,6 +90,8 @@ def affected(path):
             return {"Randomness"}
         if path + "/" == CARDS:
             return {"Cards"}
+        if path + "/" == TURNS:
+            return {"Turns"}
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
         if path + "/" in INPUT_MODULES:
@@ -124,6 +128,8 @@ def affected(path):
             return {"Randomness"}
         if path.startswith(CARDS):
             return {"Cards"}
+        if path.startswith(TURNS):
+            return {"Turns"}
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -143,7 +149,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, CARDS, RANDOMNESS, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
+    for module in (RULES, CARDS, RANDOMNESS, TURNS, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES
     for folder, suffixes in (

@@ -60,6 +60,7 @@ class SelectionTests(unittest.TestCase):
         randomness = runner.RULES + "Randomness/BattleRandom.cs"
         cards = runner.RULES + "Cards/CardDefinition.cs"
         cycling = runner.TESTS + "CardCyclingTests.cs"
+        turns = runner.RULES + "Turns/TurnQueue.cs"
         app_run = (runner.APP_PROJECT, "TestCategory=App")
         for paths, expected in [
             ([app], [app_run]),
@@ -70,6 +71,10 @@ class SelectionTests(unittest.TestCase):
             ([cards, "Content/Battle-Catalog.json"], [(runner.PROJECT, "TestCategory=Cards")]),
             ([cycling, cards, randomness, cycling + ".meta"],
              [(runner.PROJECT, "TestCategory=Cards|TestCategory=Randomness")]),
+            ([turns, runner.TESTS + "TurnsTests.cs"], [(runner.PROJECT, "TestCategory=Turns")]),
+            ([turns, cards, randomness, board, vitals, runner.TESTS + "CampaignTests.cs", turns + ".meta"],
+             [(runner.PROJECT, "TestCategory=Board|TestCategory=Cards|TestCategory=Combat|TestCategory=Randomness|TestCategory=Turns"),
+              app_run]),
             ([cards, board, movement, vitals, "Content/Battle-Catalog.json"],
              [(runner.PROJECT, "TestCategory=Board|TestCategory=Cards|TestCategory=Combat"), app_run]),
             ([randomness, board, movement, runner.TESTS + "RandomnessTests.cs"],
@@ -144,6 +149,39 @@ class SelectionTests(unittest.TestCase):
                 with patch("sys.argv", ["run_tests.py"]):
                     self.assertEqual(1, runner.main())
                 run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Cards"]), cwd=runner.ROOT)
+                self.assertEqual(before, state.read_bytes())
+
+    def test_turns_sources_deletions_and_failed_discovery_keep_baseline(self):
+        folder = runner.RULES + "Turns"
+        sources = [folder + "/BattleTime.cs", folder + "/TurnQueue.cs", runner.TESTS + "TurnsTests.cs"]
+        paths = [folder + ".meta", *sources, *(name + ".meta" for name in sources)]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual({"Turns"}, runner.select([path]))
+        self.assertEqual(runner.ALL, runner.select([*paths, folder + "/Unknown.asmref"]))
+        self.assertEqual({"Campaign", "Cards", "Turns", "fields", "progression"} | runner.UNITY,
+                         runner.select([*paths, "Content/Campaign-Fields.json", "Content/Battle-Catalog.json"]))
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            for name in paths:
+                path = runner.ROOT / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            (runner.ROOT / sources[0]).unlink()
+            (runner.ROOT / paths[0]).unlink()
+            with patch.object(runner, "STATE", state), patch.object(runner.subprocess, "run") as run, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with patch("sys.argv", ["run_tests.py", "--plan"]):
+                    self.assertEqual(0, runner.main())
+                    run.assert_not_called()
+                    self.assertEqual(before, state.read_bytes())
+                run.return_value.returncode = 1
+                with patch("sys.argv", ["run_tests.py"]):
+                    self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Turns"]), cwd=runner.ROOT)
                 self.assertEqual(before, state.read_bytes())
 
     def test_movement_preview_consumers_and_deleted_metadata(self):

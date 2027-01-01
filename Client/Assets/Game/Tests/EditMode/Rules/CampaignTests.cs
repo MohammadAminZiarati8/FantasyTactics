@@ -111,12 +111,9 @@ namespace Game.Rules.Tests
             Assert.That(board.HasLineOfSight(At("A6"), At("D6")), Is.True);
         }
 
-        [Test, Category("Cards"), Category("Movement"), Category("Combat")]
-        public void TutorialStartsHaveTwoDistinctCopiesForMovementAndMelee()
+        private static BattleSetup CatalogBattle(JObject data, BattleCatalog catalog, StarterTeam team)
         {
-            var data = Campaign();
             var map = TutorialMap(data);
-            var (catalog, team) = CatalogFixture.Read(CatalogFixture.Json());
             Combatant Spawn(string id, string type, string cell)
             {
                 var unit = catalog.Units[type];
@@ -125,7 +122,49 @@ namespace Game.Rules.Tests
 
             var heroes = team.Decks.Select((d, i) => Spawn(d.HeroId, d.HeroId, (string)map["starts"][i]));
             var enemies = map["initial"].Select(e => Spawn((string)e["id"], (string)e["unit"], (string)e["cell"]));
-            var battle = new BattleSetup(Board(data, map), heroes.Concat(enemies).ToArray());
+            return new BattleSetup(Board(data, map), heroes.Concat(enemies).ToArray());
+        }
+
+        [Test, Category("Turns"), Category("Cards"), Category("Combat")]
+        public void M1InterleavesStarterDecksAndMissionSpawnsAtZero()
+        {
+            var data = Campaign();
+            var (catalog, team) = CatalogFixture.Read(CatalogFixture.Json());
+            var battle = CatalogBattle(data, catalog, team);
+            var heroes = team.Decks.Select(d => new TurnParticipant(d.HeroId, catalog.Units[d.HeroId].Speed));
+            var spawns = TutorialMap(data)["initial"];
+            var enemies = spawns.Select(e =>
+                new TurnParticipant((string)e["id"], catalog.Units[(string)e["unit"]].Speed));
+            var turns = new TurnQueue(battle, heroes.ToArray(), enemies.ToArray());
+            var initial = turns.Order;
+            var ids = new[] { "aldric", "m1_enemy_1", "lyra", "m1_enemy_2", "thorgar", "m1_enemy_3" };
+            var cells = new[] { "D7", "D4", "C7", "B2", "E7", "G2" };
+            Assert.That(initial.Select(t => t.CombatantId), Is.EqualTo(ids));
+            for (int i = 0; i < initial.Count; i++)
+            {
+                var turn = initial[i];
+                var unit = battle.Combatants.Single(c => c.Id == turn.CombatantId);
+                Assert.That(unit.Position, Is.EqualTo(At(cells[i])));
+                Assert.That(turn.ReadyAt, Is.EqualTo(BattleTime.Zero));
+                Assert.That(turn.Remaining, Is.EqualTo(BattleTime.Zero));
+                Assert.That(turn.RegistrationOrder, Is.EqualTo(i + 1));
+                TestContext.WriteLine($"{unit.Id} {cells[i]} readyAt={turn.ReadyAt} registration={turn.RegistrationOrder}");
+                Assert.That(turns.TryStartNext(), Is.True);
+                Assert.That(turns.ActiveId, Is.EqualTo(unit.Id));
+                Assert.That(turns.Now, Is.EqualTo(BattleTime.Zero));
+                string cardId = unit.Team == Team.Player ? team.SharedUniversalId :
+                    catalog.Units[(string)spawns[i / 2]["unit"]].BasicMoveId;
+                turns.RecordAction(catalog.Cards[cardId].AtLevel(1));
+                turns.EndTurn();
+            }
+        }
+
+        [Test, Category("Cards"), Category("Movement"), Category("Combat")]
+        public void TutorialStartsHaveTwoDistinctCopiesForMovementAndMelee()
+        {
+            var data = Campaign();
+            var (catalog, team) = CatalogFixture.Read(CatalogFixture.Json());
+            var battle = CatalogBattle(data, catalog, team);
             var deck = team.Decks[0];
             var move = deck.Cards.Single(c => c.BaseId == team.SharedUniversalId);
             var hit = deck.Cards.First(c => catalog.Cards[c.BaseId].Effect == CardEffect.Melee);
