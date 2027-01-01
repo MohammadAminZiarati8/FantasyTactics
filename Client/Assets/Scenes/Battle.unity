@@ -422,6 +422,18 @@ MonoBehaviour:
   log: {fileID: 4300000, guid: d1d954772d1dfb74698995eb2bef64ea, type: 2}
   tall: {fileID: 4300000, guid: d8f052224b25f2448be3b101699d3e04, type: 2}
   low: {fileID: 4300000, guid: 222b81945a44b2544a569dc42a63c988, type: 2}
+  combatants:
+    body: {fileID: 2100000, guid: 95a50b483d29e594a936c169b2da90d1, type: 2}
+    obstacleMask: {fileID: 2100000, guid: bdbeeb572789c354cb3f21b83f074ecf, type: 2}
+    silhouette: {fileID: 2100000, guid: 5fdc865a64f6bb6438cd277b0d37af33, type: 2}
+    ring: {fileID: 2100000, guid: 5ef35124ee14cb4468e0a75098328218, type: 2}
+    ally: {r: 0.18, g: 1, b: 0.52, a: 1}
+    enemy: {r: 1, g: 0.19, b: 0.15, a: 1}
+    active: {r: 1, g: 0.86, b: 0.08, a: 1}
+    radius: 0.385
+    thickness: 0.037
+    opacity: 0.68
+    silhouetteOpacity: 0.87
 --- !u!4 &1731254510
 Transform:
   m_ObjectHideFlags: 0
@@ -469,6 +481,12 @@ MonoBehaviour:
   battlefieldId: m1
   battlefield: {fileID: 1731254509}
   battleCamera: {fileID: 932843133}
+  preview:
+    aldric: {fileID: 4300000, guid: c083525f00b5d3b4081bf1d75e928e24, type: 2}
+    lyra: {fileID: 4300000, guid: 547bd427a8359e64f8ff9341f9c5a497, type: 2}
+    thorgar: {fileID: 4300000, guid: 5d7662237294d1047bff5773ef80bdb6, type: 2}
+    bandit: {fileID: 4300000, guid: 69b95b7c506898948a2fd98cedae1435, type: 2}
+    archer: {fileID: 4300000, guid: fbac6e6cd5110064fa2ba1166cff8714, type: 2}
 --- !u!4 &1967393766
 Transform:
   m_ObjectHideFlags: 0

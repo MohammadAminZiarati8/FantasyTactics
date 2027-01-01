@@ -99,13 +99,18 @@ class SelectionTests(unittest.TestCase):
 
     def test_grid_assets_sources_and_metadata_select_only_view_and_dependency_checks(self):
         paths = [runner.VIEW + "BattlefieldGrid.cs", runner.VIEW + "BattlefieldPresenter.cs",
+                 runner.VIEW + "CombatantPresentation.cs", runner.GRID_TESTS + "CombatantTests.cs",
+                 runner.COMBATANTS + "Aldric.asset", runner.COMBATANTS + "Models/Archer.prefab",
+                 runner.COMBATANTS + "Markers/Ring.mat", runner.COMBATANTS + "Silhouette.shader",
+                 runner.COMBATANTS + "ObstacleMask.shader", runner.COMBATANTS + "Common.hlsl",
                  runner.VIEW + "Game.View.asmdef", runner.GRID_TESTS + "Game.GridView.Tests.asmdef",
                  runner.GRID_TESTS + "BattleSceneTests.cs", runner.BATTLE_SCENE,
                  runner.BATTLE_ASSETS + "Woodland.mat", runner.BATTLE_ASSETS + "oak.asset",
                  runner.BATTLE_ASSETS + "Models/Oak.prefab", "Client/Assets/Settings/Mobile_RPAsset.asset",
                  "Client/Assets/Settings/Build Profiles/WindowsDev.asset"]
         paths += [p + ".meta" for p in paths]
-        paths += [m.rstrip("/") + ".meta" for m in runner.GRID_MODULES] + [runner.BUILD_SCENES]
+        paths += [m.rstrip("/") + ".meta" for m in runner.GRID_MODULES] + [
+            runner.BUILD_SCENES, runner.COMBATANTS + "Markers.meta", "Client/Assets/Settings/PC_Renderer.asset.meta"]
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             for name in paths + ["Art/Reference.png", "Client/Assets/Art/Large.fbx", "Client/Assets/Art/Unused.mat"]:
                 path = runner.ROOT / name
@@ -121,7 +126,9 @@ class SelectionTests(unittest.TestCase):
     def test_deleted_material_and_scene_still_require_play_mode_and_do_not_advance_preview(self):
         with tempfile.TemporaryDirectory() as temp:
             state = Path(temp) / "baseline.json"
-            state.write_text(json.dumps({runner.BATTLE_SCENE: "old", runner.BATTLE_ASSETS + "Old.mat.meta": "old"}))
+            state.write_text(json.dumps({runner.BATTLE_SCENE: "old", runner.BATTLE_ASSETS + "Old.mat.meta": "old",
+                                         runner.COMBATANTS + "Old.shader.meta": "old",
+                                         runner.COMBATANTS + "Old.prefab": "old"}))
             before = state.read_bytes()
             output = io.StringIO()
             with patch.object(runner, "ROOT", Path(temp)), patch.object(runner, "STATE", state), \
@@ -137,7 +144,8 @@ class SelectionTests(unittest.TestCase):
     def test_mixed_content_app_rules_plan_separates_unity_and_deduplicates(self):
         paths = [runner.EDITOR + "CampaignBuildProcessor.cs", runner.ADAPTERS + "CampaignSource.cs",
                  runner.APP + "BattlefieldDefinition.cs", runner.RULES + "Board/BattleSetup.cs",
-                 "Content/Campaign-Fields.json", runner.BATTLE_SCENE, runner.VIEW + "BattlefieldGrid.cs"]
+                 "Content/Campaign-Fields.json", runner.BATTLE_SCENE, runner.VIEW + "BattlefieldGrid.cs",
+                 runner.COMBATANTS + "Silhouette.shader", runner.BOOTSTRAP + "BattleScene.cs"]
         output = io.StringIO()
         with patch("sys.argv", ["run_tests.py", "--plan", "--changed", *paths]), \
                 patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(output):

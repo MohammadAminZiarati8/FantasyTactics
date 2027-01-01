@@ -23,9 +23,10 @@ CONTENT_MODULES = (ADAPTERS, BOOTSTRAP, EDITOR, CONTENT_TESTS)
 VIEW = "Client/Assets/Game/Runtime/View/"
 GRID_TESTS = "Client/Assets/Game/Tests/EditMode/GridView/"
 BATTLE_ASSETS = "Client/Assets/Game/Battlefield/"
+COMBATANTS = "Client/Assets/Game/Combatants/"
 BATTLE_SCENE = "Client/Assets/Scenes/Battle.unity"
 BUILD_SCENES = "Client/ProjectSettings/EditorBuildSettings.asset"
-GRID_MODULES = (VIEW, GRID_TESTS, BATTLE_ASSETS)
+GRID_MODULES = (VIEW, GRID_TESTS, BATTLE_ASSETS, COMBATANTS)
 GRID_SETTINGS = (
     "Client/Assets/Settings/Build Profiles/", "Client/Assets/Settings/PC_",
     "Client/Assets/Settings/Mobile_", "Client/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset",
@@ -70,7 +71,7 @@ def affected(path):
         path = path[:-5]
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
-        if path + "/" in GRID_MODULES:
+        if path + "/" in GRID_MODULES or (path.startswith(COMBATANTS) and not Path(path).suffix):
             return {"GridView", "selector"}
         if path + "/" in (ADAPTERS, BOOTSTRAP):
             return {"selector"} | UNITY

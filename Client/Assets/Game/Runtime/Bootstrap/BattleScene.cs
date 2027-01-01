@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Game.Adapters;
 using Game.App;
@@ -12,6 +13,7 @@ namespace Game.Bootstrap
         [SerializeField] private string battlefieldId;
         [SerializeField] private BattlefieldPresenter battlefield;
         [SerializeField] private Camera battleCamera;
+        [SerializeField] private PreviewRoster preview = new();
         private int request;
 
         public string BattlefieldId => battlefieldId;
@@ -35,23 +37,42 @@ namespace Game.Bootstrap
             if (!battlefield || !battleCamera)
                 throw new InvalidOperationException("Assign the battlefield presenter and battle camera in BattleScene.");
             battlefield.Clear();
-            var reader = await PreviewRoster.LoadAsync();
+            var (field, models) = await preview.LoadAsync(id);
             if (!this || current != request) return;
             if (!battlefield || !battleCamera)
                 throw new InvalidOperationException("Battlefield presenter or camera was removed while loading.");
-            battlefield.Show(reader.Read(id), battleCamera);
+            battlefield.Show(field, battleCamera, models, PreviewRoster.ActiveId);
         }
     }
 
     // Temporary inputs for CampaignSource. Starts and enemy IDs still come from the campaign.
-    internal static class PreviewRoster
+    [Serializable]
+    internal sealed class PreviewRoster
     {
-        public static Task<BattlefieldReader> LoadAsync()
+        public const string ActiveId = "aldric";
+        [SerializeField] private Mesh aldric, lyra, thorgar;
+        [SerializeField] private Mesh bandit, archer;
+
+        public async Task<(BattlefieldView, Dictionary<string, Mesh>)> LoadAsync(string id)
         {
+            var models = new Dictionary<string, Mesh>(StringComparer.Ordinal);
             var player = new InitialStats(Facing.North, 1, 1, 0, 0);
-            return CampaignBootstrap.LoadAsync(
-                new[] { ("aldric", player), ("lyra", player), ("thorgar", player) },
-                _ => new InitialStats(Facing.South, 1, 1, 0, 0));
+            (string, InitialStats) Player(string instanceId, Mesh model)
+            {
+                models.Add(instanceId, model);
+                return (instanceId, player);
+            }
+
+            var reader = await CampaignBootstrap.LoadAsync(
+                new[] { Player("aldric", aldric), Player("lyra", lyra), Player("thorgar", thorgar) },
+                enemy =>
+                {
+                    // The preview reuses the melee placeholder for other non-bow roles.
+                    if (!models.TryAdd(enemy.Id, enemy.Role == "bow" ? archer : bandit))
+                        throw new InvalidOperationException($"Duplicate preview ID '{enemy.Id}' in '{id}'.");
+                    return new InitialStats(Facing.South, 1, 1, 0, 0);
+                });
+            return (reader.Read(id), models);
         }
     }
 }
