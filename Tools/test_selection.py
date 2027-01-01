@@ -283,6 +283,38 @@ class SelectionTests(unittest.TestCase):
                 self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
                 self.assertEqual(before, state.read_bytes())
 
+    def test_enemy_actions_select_rules_and_session_while_test_changes_stay_local(self):
+        source = runner.BATTLE + "BattleState.EnemyActions.cs"
+        tests = [runner.TESTS + name + ".cs" for name in
+                 ("EnemyActionTests", "EnemyCooldownTests", "EnemyFixture")]
+        for path in [source, *tests]:
+            expected = {"AI", "Session", "ContentLoad"} if path == source else {"AI"}
+            with self.subTest(path=path):
+                self.assertEqual(expected, runner.select([path]))
+                self.assertEqual(expected, runner.select([path + ".meta"]))
+        self.assertEqual([runner.dotnet(runner.PROJECT, ["AI"])], list(runner.commands(runner.select(tests))))
+        mixed = runner.select([source, source + ".meta", *tests, runner.TURNS + "TurnQueue.cs",
+                               runner.SESSION + "BattleSession.cs", "Content/Battle-Catalog.json"])
+        self.assertEqual([runner.dotnet(runner.PROJECT, ["AI", "Cards", "Turns"]),
+                          runner.dotnet(runner.APP_PROJECT, ["Session"])], list(runner.commands(mixed)))
+        self.assertEqual(runner.ALL, runner.select([source, runner.RULES + "Unknown.cs"]))
+
+    def test_deleted_enemy_actions_and_failed_discovery_keep_baseline(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            path = runner.ROOT / runner.BATTLE / "BattleState.EnemyActions.cs.meta"
+            path.parent.mkdir(parents=True)
+            path.touch()
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            path.unlink()
+            with patch.object(runner, "STATE", state), patch("sys.argv", ["run_tests.py"]), \
+                    patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+                run.return_value.returncode = 1
+                self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["AI"]), cwd=runner.ROOT)
+                self.assertEqual(before, state.read_bytes())
+
     def test_battle_commands_metadata_and_removals_require_nonempty_discovery(self):
         sources = [runner.BATTLE + name + ".cs" for name in
                    ("Battle", "BattleState", "BattleCommand", "MovementRules", "Removed", "BattleOutcome")]

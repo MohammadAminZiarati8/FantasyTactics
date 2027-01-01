@@ -63,6 +63,31 @@ namespace Game.App.Tests
         }
 
         [Test]
+        [Category("AI")]
+        public void EnemyCooldownIsPublishedOnlyAfterSuccessfulWriteAndSurvivesResume()
+        {
+            Start();
+            Apply(Key.Wait());
+            var before = Current;
+            var guard = Session.LegalEnemyActions().Single(p => p.Request.FixedCardId == "bandit_guard");
+            Assert.That(Session.Selection, Is.Null);
+            Assert.That(guard.Cards.Single().Cooldown, Is.EqualTo(8));
+            Reject(Session.Execute(Key.ForcedWait()), Rejection.ActionsAvailable);
+            var changes = FailAndRetry(guard.Request, true);
+            Session = Resume();
+            CardView Guard(BattleSnapshot snapshot, string id) =>
+                snapshot.EnemyCards[id].Single(c => c.BaseId == "bandit_guard");
+            Assert.That(Guard(before, Enemy).ReadyAt.ToString(), Is.EqualTo("0"));
+            Assert.That(Guard(Current, Enemy).ReadyAt.ToString(), Is.EqualTo("8"));
+            Assert.That(Guard(Current, "m1_enemy_2").ReadyAt.ToString(), Is.EqualTo("0"));
+            Assert.That(changes.After, Is.SameAs(Current));
+            Assert.That(Session.LegalEnemyActions().Any(p => p.Request.FixedCardId == "bandit_guard"), Is.False);
+            Reject(Session.Execute(Key.EnemyCard("bandit_guard", Enemy)), Rejection.CardOnCooldown);
+            Reject(Session.Execute(guard.Request), Rejection.StaleRevision);
+            Assert.That(Current.Revision, Is.EqualTo(before.Revision + 1));
+        }
+
+        [Test]
         public void RecoveryTraceDuringExchangeImmediateShuffleAndWait()
         {
             Start(With(new BattleSettings(handSize: 10, maxCardsPerExchange: 2)));

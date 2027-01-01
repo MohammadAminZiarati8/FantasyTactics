@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Game.App
 {
-    public enum BattleAction { Move, BasicMove, ConfirmFacing, Exchange, Wait, EndTurn, PlayCard, EnemyCard }
+    public enum BattleAction { Move, BasicMove, ConfirmFacing, Exchange, Wait, EndTurn, PlayCard, EnemyCard, ForcedWait }
     public enum Rejection
     {
         None, InvalidCommand, WrongBattle, StaleRevision, WrongActor, WrongTeam, CounterExhausted,
@@ -10,7 +10,7 @@ namespace Game.App
         InvalidCardCount, InvalidCard, DuplicateCard, CardNotInHand, WrongOwner, NotBasicMove,
         Origin, OutsideField, Occupied, Impassable, OutOfRange, Unreachable,
         ExchangeLimit, NoReplacement, WaitRequired, AlreadyActed, ConfirmationRequired, InactivePreview,
-        TargetingFailed, BattleCompleted
+        TargetingFailed, BattleCompleted, CardOnCooldown, ActionsAvailable
     }
 
     public enum TargetRejection
@@ -42,6 +42,7 @@ namespace Game.App
             new(Rules.BattleCommand.ConfirmFacing(Identity, (Rules.Facing?)direction));
         public BattleRequest Exchange(params int[] instances) => new(Rules.BattleCommand.Exchange(Identity, instances));
         public BattleRequest Wait() => new(Rules.BattleCommand.Wait(Identity));
+        public BattleRequest ForcedWait() => new(Rules.BattleCommand.ForcedWait(Identity));
         public BattleRequest EndTurn() => new(Rules.BattleCommand.EndTurn(Identity));
     }
 

@@ -59,6 +59,10 @@ IMPACT = {
     TESTS + "BattleTurnTests.cs": {"Battle"},
     TESTS + "BattleCardTests.cs": {"Battle"},
     TESTS + "BattleOutcomeTests.cs": {"Battle"},
+    BATTLE + "BattleState.EnemyActions.cs": {"AI"},
+    TESTS + "EnemyFixture.cs": {"AI"},
+    TESTS + "EnemyActionTests.cs": {"AI"},
+    TESTS + "EnemyCooldownTests.cs": {"AI"},
     TESTS + "CampaignTests.cs": {"Campaign"},
     TESTS + "CardsTests.cs": {"Cards"},
     TESTS + "CardCyclingTests.cs": {"Cards"},  # Also tagged Randomness for changes to the shuffle stream.

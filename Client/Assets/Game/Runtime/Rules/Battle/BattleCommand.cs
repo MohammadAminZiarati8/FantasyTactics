@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Rules
 {
     public enum BattlePhase { AwaitingCommand, AwaitingFacing, Completed }
-    public enum CommandKind { Move, BasicMove, ConfirmFacing, Exchange, Wait, EndTurn, PlayCard, EnemyCard }
+    public enum CommandKind { Move, BasicMove, ConfirmFacing, Exchange, Wait, EndTurn, PlayCard, EnemyCard, ForcedWait }
     public enum CommandRejection
     {
         None, InvalidCommand, WrongBattle, StaleRevision, WrongActor, WrongTeam, CounterExhausted,
@@ -12,7 +12,7 @@ namespace Game.Rules
         InvalidCardCount, InvalidCard, DuplicateCard, CardNotInHand, WrongOwner, NotBasicMove,
         Origin, OutsideField, Occupied, Impassable, OutOfRange, Unreachable,
         ExchangeLimit, NoReplacement, WaitRequired, AlreadyActed, ConfirmationRequired, InactivePreview,
-        TargetingFailed, BattleCompleted
+        TargetingFailed, BattleCompleted, CardOnCooldown, ActionsAvailable
     }
 
     // One command may commit at a given revision, even when the next turn belongs to the same actor.
@@ -72,6 +72,7 @@ namespace Game.Rules
             new(identity, CommandKind.Exchange, instanceIds);
 
         public static BattleCommand Wait(CommandIdentity identity) => new(identity, CommandKind.Wait);
+        public static BattleCommand ForcedWait(CommandIdentity identity) => new(identity, CommandKind.ForcedWait);
         public static BattleCommand EndTurn(CommandIdentity identity) => new(identity, CommandKind.EndTurn);
     }
 

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.App
 {
@@ -66,6 +68,12 @@ namespace Game.App
         {
             var state = committed.State;
             return new ActionPreview(state, state.Preview(request?.Command));
+        }
+
+        public IReadOnlyList<ActionPreview> LegalEnemyActions()
+        {
+            var state = committed.State;
+            return Array.AsReadOnly(state.LegalEnemyActions().Select(p => new ActionPreview(state, p)).ToArray());
         }
 
         public ActionPreview Select(BattleRequest request)

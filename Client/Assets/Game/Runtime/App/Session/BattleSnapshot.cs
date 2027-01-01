@@ -69,6 +69,7 @@ namespace Game.App
         public int MovementRange { get; }
         public bool FacesTarget { get; }
         public int Cooldown { get; }
+        public ExactTime ReadyAt { get; }
         public int BaseCost { get; }
         public ExactTime EffectiveCost { get; }
         public bool SupportsAbility => Effect != CardEffect.Move;
@@ -101,6 +102,7 @@ namespace Game.App
             MovementRange = unit.MovementRange;
             FacesTarget = card.FacingAfterUse == Rules.FacingBehavior.FaceTarget;
             Cooldown = card.Cooldown;
+            ReadyAt = new(state.CardReadyAt(owner, card.Id));
             BaseCost = level.TimeCost;
             EffectiveCost = new(Rules.BattleTime.EffectiveCost(BaseCost, unit.Speed));
         }

@@ -78,10 +78,13 @@ namespace Game.Rules.Tests
             var units = state.Setup.Participants.Select(c => $"{c.Id}/{c.DefinitionId}/{c.Team}/{c.Position}/" +
                 $"{c.Facing}/{c.Vitals.Hp}/{c.Vitals.Shield}/{state.Setup.OccupantAt(c.Position, Team.Player)}");
             var turns = state.Order.Select(t => $"{t.CombatantId}@{t.ReadyAt}#{t.RegistrationOrder}");
+            var cooldowns = state.Setup.Participants.SelectMany(c => state.Catalog.Units[c.DefinitionId].FixedCards
+                .Select(id => $"{c.Id}/{id}@{state.CardReadyAt(c.Id, id)}"));
             return $"{state.Id} {state.LeaderId} {state.Revision} {state.Active?.Id} {state.Phase} {state.PendingFacing} {state.ActionsRemaining} " +
                 $"{state.ExchangesUsed} {state.Now} {state.TurnCost} {state.Random.Serialize()} {state.Outcome} " +
                 $"{state.Performance.PlayerCardPlays} {state.Performance.DefeatedEnemies} {string.Join(" ", units)} " +
-                $"{string.Join(" ", turns)} {string.Join(" ", state.Heroes.Values.Select(Piles))}";
+                $"{string.Join(" ", turns)} {string.Join(" ", state.Heroes.Values.Select(Piles))} " +
+                string.Join(" ", cooldowns);
         }
 
         internal static void Conserved(BattleState state)

@@ -6,9 +6,10 @@ using System.Linq;
 namespace Game.Rules
 {
     // One immutable, already-dealt revision. Only a successful command creates a successor.
-    public sealed class BattleState
+    public sealed partial class BattleState
     {
         private readonly TurnQueue turns;
+        private readonly Dictionary<(string Actor, string Card), BattleTime> readyAt;
 
         public string Id { get; }
         public long Revision { get; }
@@ -34,6 +35,12 @@ namespace Game.Rules
         public BattlePhase Phase => Outcome != BattleOutcome.Ongoing ? BattlePhase.Completed :
             PendingFacing.HasValue ? BattlePhase.AwaitingFacing : BattlePhase.AwaitingCommand;
 
+        // Absolute battle time, keyed by deployment rather than the shared unit definition.
+        public BattleTime CardReadyAt(string actorId, string cardId) =>
+            readyAt.TryGetValue((actorId, cardId), out var time) ? time : BattleTime.Zero;
+
+        private bool OnCooldown(Combatant actor, string cardId) => CardReadyAt(actor.Id, cardId).CompareTo(Now) > 0;
+
         public BattleState(string id, BattleSetup setup, BattleCatalog catalog, IReadOnlyList<HeroDeck> decks,
             IEnumerable<CardCopy> inventory, BattleRandomState random, TurnRules rules = null,
             MovementRules movement = null, int handSize = 4, TargetingRules targeting = null, string leaderId = null,
@@ -47,6 +54,7 @@ namespace Game.Rules
                 throw new ArgumentException("Leader must be a deployed hero.", nameof(leaderId));
             LeaderId = leaderId;
             Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            readyAt = new();
             MovementRules = movement ?? new MovementRules();
             TargetingRules = targeting ?? new TargetingRules();
             var team = decks?.ToArray() ?? throw new ArgumentNullException(nameof(decks));
@@ -78,7 +86,9 @@ namespace Game.Rules
         internal BattlePreview Reject(BattleCommand command, CommandRejection reason) =>
             new(command, Active?.Position ?? default, ActionsRemaining, reason, outcome: Outcome);
 
-        public BattlePreview Preview(BattleCommand command)
+        public BattlePreview Preview(BattleCommand command) => Preview(command, null);
+
+        private BattlePreview Preview(BattleCommand command, Movement basicMoves)
         {
             if (Phase == BattlePhase.Completed) return Reject(command, CommandRejection.BattleCompleted);
             if (command == null) return Reject(null, CommandRejection.InvalidCommand);
@@ -112,29 +122,34 @@ namespace Game.Rules
                     return new BattlePreview(command, actor.Position, ActionsRemaining, cost: Rules.WaitingCost,
                         completesTurn: true, order: turns.PreviewEnd());
 
-                case CommandKind.Move:
+                case CommandKind.ForcedWait:
+                    return PreviewForcedWait(command, actor);
+
                 case CommandKind.BasicMove:
+                    if (actor.Team != Team.Enemy) return Reject(command, CommandRejection.WrongTeam);
+                    var unit = Catalog.Units[actor.DefinitionId];
+                    if (command.BasicMoveId != unit.BasicMoveId) return Reject(command, CommandRejection.NotBasicMove);
+                    return PreviewMove(command, actor, Catalog.Cards[unit.BasicMoveId].NormalMoveFor(unit, 1),
+                        null, basicMoves);
+
+                case CommandKind.EnemyCard:
+                    if (actor.Team != Team.Enemy) return Reject(command, CommandRejection.WrongTeam);
+                    if (OnCooldown(actor, command.FixedCardId))
+                        return Reject(command, CommandRejection.CardOnCooldown);
+                    return PreviewAbility(command, actor, null);
+
+                case CommandKind.Move:
                 case CommandKind.Exchange:
                 case CommandKind.PlayCard:
-                case CommandKind.EnemyCard:
-                    return PreviewCards(command, actor);
+                    return PreviewPlayerCards(command, actor);
 
                 default:
                     return Reject(command, CommandRejection.InvalidCommand);
             }
         }
 
-        private BattlePreview PreviewCards(BattleCommand command, Combatant actor)
+        private BattlePreview PreviewPlayerCards(BattleCommand command, Combatant actor)
         {
-            var unit = Catalog.Units[actor.DefinitionId];
-            if (command.Kind == CommandKind.BasicMove || command.Kind == CommandKind.EnemyCard)
-            {
-                if (actor.Team != Team.Enemy) return Reject(command, CommandRejection.WrongTeam);
-                if (command.Kind == CommandKind.EnemyCard) return PreviewAbility(command, actor, null);
-                if (command.BasicMoveId != unit.BasicMoveId) return Reject(command, CommandRejection.NotBasicMove);
-                return PreviewMove(command, actor, Catalog.Cards[unit.BasicMoveId].NormalMoveFor(unit, 1), null);
-            }
-
             if (actor.Team != Team.Player) return Reject(command, CommandRejection.WrongTeam);
             var zones = Heroes[actor.Id];
             var ids = command.InstanceIds;
@@ -160,6 +175,7 @@ namespace Game.Rules
             if (command.Kind == CommandKind.Move)
             {
                 var card = selected[0];
+                var unit = Catalog.Units[actor.DefinitionId];
                 return PreviewMove(command, actor, card.Definition.NormalMoveFor(unit, card.Copy.Level), selected.AsReadOnly());
             }
 
@@ -204,13 +220,13 @@ namespace Game.Rules
         }
 
         private BattlePreview PreviewMove(BattleCommand command, Combatant actor,
-            (int TimeCost, int MovementRange) move, IReadOnlyList<BattleCard> cards)
+            (int TimeCost, int MovementRange) move, IReadOnlyList<BattleCard> cards, Movement search = null)
         {
             if (ActionsRemaining == 0) return Reject(command, CommandRejection.InsufficientActions);
             // A move must also leave room for its mandatory confirmation.
             if (Revision == long.MaxValue - 1) return Reject(command, CommandRejection.CounterExhausted);
             var destination = command.Destination.Value;
-            var search = MovementRules.Search(Setup, actor, move.MovementRange);
+            search ??= MovementRules.Search(Setup, actor, move.MovementRange);
             var reason = MovementRules.CheckDestination(Setup, actor, move.MovementRange, search, destination);
             if (reason != CommandRejection.None)
                 return new BattlePreview(command, actor.Position, ActionsRemaining, reason, cards, search.Destinations);
@@ -232,6 +248,7 @@ namespace Game.Rules
             LeaderId = source.LeaderId;
             Opening = source.Opening;
             turns = new TurnQueue(source.turns);
+            readyAt = source.readyAt;
         }
 
         private static IReadOnlyDictionary<string, CardZones> WithCards(BattleState source, HeroCards cards)
@@ -292,14 +309,22 @@ namespace Game.Rules
                     break;
             }
 
+            // Share unchanged revisions. Record successful fixed-card uses before the queue can advance.
+            if (plan.Command.FixedCardId is string cardId)
+                readyAt = new(source.readyAt)
+                {
+                    [(actor.Id, cardId)] = source.Now + new BattleTime(Catalog.Cards[cardId].Cooldown)
+                };
+
             Performance = new BattlePerformance(source.Performance.PlayerCardPlays + (playerPlay ? 1 : 0),
                 Setup, plan.Outcome);
             if (terminal) turns.FinishBattle();
             else if (plan.CompletesTurn)
             {
                 if (refill) cards?.EndTurn();
+                if (kind == CommandKind.ForcedWait) turns.EndForcedTurn(CooldownEnds(actor));
                 // A last-action exchange already registered the next turn after replacing its cards.
-                if (turns.ActiveId != null) turns.EndTurn();
+                else if (turns.ActiveId != null) turns.EndTurn();
                 turns.TryStartNext();
             }
 
