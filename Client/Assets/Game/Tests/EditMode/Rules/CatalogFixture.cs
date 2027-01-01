@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Game.Rules.Tests
+{
+    // Test boundary only, like CampaignTests. Rules receives typed data and never reads JSON or files.
+    internal static class CatalogFixture
+    {
+        public static JObject Json()
+        {
+#if UNITY_EDITOR
+            string path = Path.Combine(UnityEngine.Application.dataPath, "..", "..", "Content", "Battle-Catalog.json");
+#else
+            string path = Path.Combine(AppContext.BaseDirectory, "Battle-Catalog.json");
+#endif
+            return JObject.Parse(File.ReadAllText(path), new JsonLoadSettings
+            {
+                DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
+            });
+        }
+
+        public static (BattleCatalog Catalog, StarterTeam Team) Read(JObject root)
+        {
+            OnlyFields(root, "version", "provisional", "deckSize", "copyLimit", "sharedUniversalId",
+                "heroes", "enemies", "cards", "inventory");
+            if (Number(root, "version") != 1 || !Flag(root, "provisional"))
+                throw new ArgumentException("Expected provisional battle catalog version 1.");
+
+            var heroes = Items(root, "heroes");
+            var units = heroes.Select(h => Unit(h, Team.Player))
+                .Concat(Items(root, "enemies").Select(e => Unit(e, Team.Enemy)));
+            var catalog = new BattleCatalog(Items(root, "cards").Select(Card), units,
+                Number(root, "deckSize"), Number(root, "copyLimit"));
+
+            var inventory = ((JObject)Required(root, "inventory", JTokenType.Object)).Properties()
+                .ToDictionary(p => p.Name, p =>
+                {
+                    OnlyFields(p.Value, "baseId", "level");
+                    return new CardCopy(p.Name, Text(p.Value, "baseId"), Number(p.Value, "level"));
+                });
+            CardCopy Resolve(string id) => inventory.TryGetValue(id, out var copy)
+                ? copy : throw new ArgumentException($"Missing inventory copy '{id}'.");
+            var decks = heroes.Select(h => new HeroDeck(Text(h, "id"), Ids(h, "starterDeck").Select(Resolve)));
+            return (catalog, new StarterTeam(catalog, Text(root, "sharedUniversalId"), decks, inventory.Values));
+        }
+
+        private static UnitDefinition Unit(JToken unit, Team team)
+        {
+            OnlyFields(unit, "id", "hp", "facing", "speed", "movementRange", "shieldPercent",
+                team == Team.Player ? "tags" : "fixedCards", team == Team.Player ? "starterDeck" : "basicMoveId");
+            return new UnitDefinition(Text(unit, "id"), team, Name<Facing>(unit, "facing"),
+                Number(unit, "hp"), Number(unit, "speed"), Number(unit, "movementRange"), Number(unit, "shieldPercent"),
+                team == Team.Player ? Ids(unit, "tags") : null,
+                team == Team.Enemy ? Ids(unit, "fixedCards") : null,
+                team == Team.Enemy ? Text(unit, "basicMoveId") : null);
+        }
+
+        private static CardDefinition Card(JToken card)
+        {
+            OnlyFields(card, "id", "access", "requirement", "rarity", "effect", "minRange", "maxRange",
+                "requiresLineOfSight", "levels", "cooldown", "copyLimit");
+            var access = Name<CardAccess>(card, "access");
+            return new CardDefinition(Text(card, "id"), access,
+                card["requirement"] == null ? null : Text(card, "requirement"),
+                card["rarity"] == null ? (CardRarity?)null : Name<CardRarity>(card, "rarity"),
+                Name<CardEffect>(card, "effect"), Number(card, "minRange"), Number(card, "maxRange"),
+                Flag(card, "requiresLineOfSight"),
+                Items(card, "levels").Select(Level),
+                access == CardAccess.Enemy || card["cooldown"] != null ? Number(card, "cooldown") : 0,
+                card["copyLimit"] == null ? (int?)null : Number(card, "copyLimit"));
+        }
+
+        private static CardLevel Level(JToken level)
+        {
+            // Version 1 upgrades can only tune the shared effect, never introduce another one.
+            OnlyFields(level, "timeCost", "amount");
+            return new CardLevel(Number(level, "timeCost"), Number(level, "amount"));
+        }
+
+        private static void OnlyFields(JToken token, params string[] names)
+        {
+            if (!(token is JObject obj)) throw new ArgumentException($"Expected an object at '{token.Path}'.");
+            foreach (var field in obj.Properties())
+                if (!names.Contains(field.Name)) throw new ArgumentException($"Unknown field '{field.Path}'.");
+        }
+
+        private static JToken Required(JToken parent, string key, JTokenType type) =>
+            parent is JObject obj && obj[key]?.Type == type ? obj[key]
+                : throw new ArgumentException($"Missing or invalid {type} at '{parent.Path}.{key}'.");
+
+        private static string Text(JToken parent, string key) => (string)Required(parent, key, JTokenType.String);
+        private static int Number(JToken parent, string key) => (int)Required(parent, key, JTokenType.Integer);
+        private static bool Flag(JToken parent, string key) => (bool)Required(parent, key, JTokenType.Boolean);
+
+        private static T Name<T>(JToken parent, string key) where T : struct, Enum
+        {
+            string text = Text(parent, key);
+            return Enum.TryParse<T>(text, out var value) && Enum.GetName(typeof(T), value) == text
+                ? value : throw new ArgumentException($"Unknown {key} '{text}' at '{parent.Path}'.");
+        }
+
+        private static JArray Items(JToken parent, string key)
+        {
+            var items = (JArray)Required(parent, key, JTokenType.Array);
+            return items.Count > 0 ? items : throw new ArgumentException($"Empty '{items.Path}'.");
+        }
+
+        private static IEnumerable<string> Ids(JToken parent, string key) => Items(parent, key).Select(t =>
+            t.Type == JTokenType.String ? (string)t : throw new ArgumentException($"Invalid ID at '{t.Path}'."));
+    }
+}

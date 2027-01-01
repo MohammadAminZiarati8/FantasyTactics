@@ -111,6 +111,32 @@ namespace Game.Rules.Tests
             Assert.That(board.HasLineOfSight(At("A6"), At("D6")), Is.True);
         }
 
+        [Test, Category("Cards"), Category("Movement"), Category("Combat")]
+        public void TutorialStartsHaveTwoDistinctCopiesForMovementAndMelee()
+        {
+            var data = Campaign();
+            var map = TutorialMap(data);
+            var (catalog, team) = CatalogFixture.Read(CatalogFixture.Json());
+            Combatant Spawn(string id, string type, string cell)
+            {
+                var unit = catalog.Units[type];
+                return new Combatant(id, unit.Team, At(cell), unit.Facing, unit.Vitals);
+            }
+
+            var heroes = team.Decks.Select((d, i) => Spawn(d.HeroId, d.HeroId, (string)map["starts"][i]));
+            var enemies = map["initial"].Select(e => Spawn((string)e["id"], (string)e["unit"], (string)e["cell"]));
+            var battle = new BattleSetup(Board(data, map), heroes.Concat(enemies).ToArray());
+            var deck = team.Decks[0];
+            var move = deck.Cards.Single(c => c.BaseId == team.SharedUniversalId);
+            var hit = deck.Cards.First(c => catalog.Cards[c.BaseId].Effect == CardEffect.Melee);
+            Assert.That(hit.CopyId, Is.Not.EqualTo(move.CopyId));
+            var use = catalog.Cards[move.BaseId].NormalMoveFor(catalog.Units[deck.HeroId], move.Level);
+            var path = battle.MovementFor(deck.HeroId, use.MovementRange).PathTo(At("D5"));
+            Assert.That(path, Is.EqualTo(new[] { At("D6"), At("D5") }));
+            Assert.That(battle.Field.InMeleeReach(path.Last(), At("D4")), Is.True);
+            Assert.That(battle.OccupantAt(At("D4"), Team.Player), Is.EqualTo(Occupant.Enemy));
+        }
+
         [Category("Movement"), Category("Combat")]
         [Test]
         public void ChangingEnemyStartInDataChangesLegalDestinations()

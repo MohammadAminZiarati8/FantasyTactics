@@ -26,6 +26,12 @@
 
 در `App`، سازندهٔ `BattlefieldReader` یک `IBattlefieldSource` می‌گیرد. فراخوانی `Read(id)` تعریف نسخه‌دار میدان را به `Battlefield` و `BattleSetup` در قواعد تبدیل می‌کند و `BattlefieldView` فقط‌خواندنی می‌دهد. مختصات `CellAt` صفرمبناست و شمارهٔ ردیف به سمت جنوب زیاد می‌شود. `Walkable` و `Transparent` ویژگی زمین‌اند. `TerrainId` برای زمین عادی و `Occupant` برای خانهٔ خالی برابر `null` است. [نمونهٔ حافظه‌ای](Client/Assets/Game/Tests/EditMode/App/BattlefieldReaderTests.cs) به فایل یا JSON وابسته نیست.
 
+### کاتالوگ آزمایشی نبرد
+
+[Battle-Catalog.json](Content/Battle-Catalog.json) نسخهٔ ۱ مشخصات موقت قهرمان‌ها و دو نوع دشمن `m1` را به شناسه‌های موجود وصل می‌کند. محل شروع نیروها همچنان از فایل میدان‌ها می‌آید. در [Rules/Cards](Client/Assets/Game/Runtime/Rules/Cards/) مقدار حمله یا شیلد و هزینه از سطح کارت خوانده می‌شوند. اولین عضو `levels` سطح ۱ است. `NormalMoveFor` برای حرکت عادی هزینهٔ همان سطح و برد شخصیت را می‌دهد. دشمن فقط با `basicMoveId` از فهرست ثابت خودش حرکت عادی دارد.
+
+هر جایگاه `starterDeck` به یک شناسهٔ مستقل در `inventory` اشاره می‌کند. `BattleCatalog.ValidateActiveTeam` دسترسی، اندازه، سقف تکرار و مالکیت را فقط برای دسته‌های انتخاب‌شده می‌سنجد. `StarterTeam` علاوه بر آن ترکیب و کمیابی آغازین را کنترل می‌کند. برای بررسی داده از ریشه `python Tools/run_tests.py --changed Content/Battle-Catalog.json` را اجرا کن. فعلاً [خواندن JSON](Client/Assets/Game/Tests/EditMode/Rules/CatalogFixture.cs) در آزمون‌های مشترک انجام می‌شود و صحنه همچنان از `PreviewRoster` استفاده می‌کند.
+
 ### بارگذاری میدان‌های کمپین
 
 [Campaign-Fields.json](Content/Campaign-Fields.json) تنها مرجع چیدمان‌هاست. در Editor، [CampaignFiles](Client/Assets/Game/Runtime/Adapters/CampaignFiles.cs) مسیر آن را از `Application.dataPath` پیدا می‌کند. فایل را زیر `Assets` کپی نکن. [آماده‌ساز ساخت](Client/Assets/Game/Editor/CampaignBuildProcessor.cs) قبل از ساخت Player داده را بررسی می‌کند و با [AddAdditionalPathToStreamingAssets](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html) فقط همان فایل را بدون بازنویسی در `StreamingAssets/Content/Campaign-Fields.json` می‌گذارد. نبود فایل یا خرابی چیدمان، ساخت را با پیام خطا متوقف می‌کند.
@@ -78,6 +84,7 @@ python Tools/run_tests.py --plan
 | تغییر | بررسی خودکار |
 | --- | --- |
 | سلامت و شیلد در `Rules/Combat` | `Combat` و `App` |
+| `Rules/Cards`، `CardsTests.cs`، `CatalogFixture.cs` یا [کاتالوگ نبرد](Content/Battle-Catalog.json) | `Cards` شامل اعتبارسنجی کاتالوگ و تطبیق با شروع `m1` |
 | کد `Rules/Randomness` یا `RandomnessTests.cs` | `Randomness` در پروژهٔ دات‌نت Rules |
 | `Movement.cs` | `Movement` شامل حرکت مرحلهٔ آموزشی، `App` و `BattleInput` در Unity |
 | `Runtime/App/MovementQuery.cs` | `App` و `BattleInput` در Unity |

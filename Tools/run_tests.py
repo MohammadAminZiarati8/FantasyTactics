@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "Artifacts/Tests/last-passed.json"
 RULES = "Client/Assets/Game/Runtime/Rules/"
+CARDS = RULES + "Cards/"
 RANDOMNESS = RULES + "Randomness/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
 APP = "Client/Assets/Game/Runtime/App/"
@@ -47,6 +48,8 @@ IMPACT = {
     TESTS + "BoardTests.cs": {"Board"},
     TESTS + "BattleSetupTests.cs": {"Board"},
     TESTS + "CampaignTests.cs": {"Campaign"},
+    TESTS + "CardsTests.cs": {"Cards"},
+    TESTS + "CatalogFixture.cs": {"Cards"},
     TESTS + "CombatTests.cs": {"Combat"},
     TESTS + "RandomnessTests.cs": {"Randomness"},
     APP + "Game.App.asmdef": {"App", "selector"} | UNITY,
@@ -69,6 +72,7 @@ IMPACT = {
     "DotNet/App/Game.App.csproj": {"App", "selector"},
     APP_PROJECT: {"App", "selector"},
     "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"} | UNITY,
+    "Content/Battle-Catalog.json": {"Cards"},  # Validate the canonical data through the same Rules API.
     "Content/Account-Progression.json": {"progression"},
     "Tools/check_fields.py": {"fields"},
     "Tools/check_progression.py": {"progression"},
@@ -81,6 +85,8 @@ def affected(path):
         path = path[:-5]
         if path + "/" == RANDOMNESS:
             return {"Randomness"}
+        if path + "/" == CARDS:
+            return {"Cards"}
         if path + "/" in (APP, APP_TESTS):
             return {"App"}
         if path + "/" in INPUT_MODULES:
@@ -115,6 +121,8 @@ def affected(path):
             return {"Combat", "App"} | UNITY
         if path.startswith(RANDOMNESS):
             return {"Randomness"}
+        if path.startswith(CARDS):
+            return {"Cards"}
     if path.startswith("Prototypes/Campaign/"):
         return {"fields"}
     if path.startswith(("Docs/", "Art/", "Prototypes/", "Artifacts/")) or path.endswith(".md"):
@@ -134,7 +142,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, RANDOMNESS, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
+    for module in (RULES, CARDS, RANDOMNESS, TESTS, APP, APP_TESTS, *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES
     for folder, suffixes in (

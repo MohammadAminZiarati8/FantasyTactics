@@ -58,6 +58,7 @@ class SelectionTests(unittest.TestCase):
         vitals = runner.RULES + "Combat/Vitals.cs"
         board = runner.RULES + "Board/BattleSetup.cs"
         randomness = runner.RULES + "Randomness/BattleRandom.cs"
+        cards = runner.RULES + "Cards/CardDefinition.cs"
         app_run = (runner.APP_PROJECT, "TestCategory=App")
         for paths, expected in [
             ([app], [app_run]),
@@ -65,6 +66,9 @@ class SelectionTests(unittest.TestCase):
             ([movement], [(runner.PROJECT, "TestCategory=Movement"), app_run]),
             ([board], [(runner.PROJECT, "TestCategory=Board"), app_run]),
             ([randomness], [(runner.PROJECT, "TestCategory=Randomness")]),
+            ([cards, "Content/Battle-Catalog.json"], [(runner.PROJECT, "TestCategory=Cards")]),
+            ([cards, board, movement, vitals, "Content/Battle-Catalog.json"],
+             [(runner.PROJECT, "TestCategory=Board|TestCategory=Cards|TestCategory=Combat"), app_run]),
             ([randomness, board, movement, runner.TESTS + "RandomnessTests.cs"],
              [(runner.PROJECT, "TestCategory=Board|TestCategory=Randomness"), app_run]),
             ([app, test, movement, vitals], [(runner.PROJECT, "TestCategory=Combat|TestCategory=Movement"), app_run]),
@@ -101,6 +105,41 @@ class SelectionTests(unittest.TestCase):
                 run.return_value.returncode = 1
                 self.assertEqual(1, runner.main())
                 run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Randomness"]), cwd=runner.ROOT)
+                self.assertEqual(before, state.read_bytes())
+
+    def test_cards_content_sources_and_deleted_catalog_use_the_rules_validator(self):
+        catalog = "Content/Battle-Catalog.json"
+        folder = runner.RULES + "Cards"
+        sources = [folder + "/BattleCatalog.cs", folder + "/Removed.cs",
+                   runner.TESTS + "CardsTests.cs", runner.TESTS + "CatalogFixture.cs"]
+        paths = [catalog, folder + ".meta", *sources, *(name + ".meta" for name in sources)]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual({"Cards"}, runner.select([path]))
+        self.assertEqual(runner.ALL, runner.select([catalog, folder + "/Unknown.asmref"]))
+        self.assertEqual(runner.ALL, runner.select([catalog, "Content/Unknown.json"]))
+        self.assertEqual({"Cards", "Campaign", "fields", "progression"} | runner.UNITY,
+                         runner.select([catalog, "Content/Campaign-Fields.json"]))
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            for name in paths:
+                path = runner.ROOT / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            (runner.ROOT / catalog).unlink()
+            with patch.object(runner, "STATE", state), patch.object(runner.subprocess, "run") as run, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with patch("sys.argv", ["run_tests.py", "--plan"]):
+                    self.assertEqual(0, runner.main())
+                    run.assert_not_called()
+                    self.assertEqual(before, state.read_bytes())
+                run.return_value.returncode = 1
+                with patch("sys.argv", ["run_tests.py"]):
+                    self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.PROJECT, ["Cards"]), cwd=runner.ROOT)
                 self.assertEqual(before, state.read_bytes())
 
     def test_movement_preview_consumers_and_deleted_metadata(self):
