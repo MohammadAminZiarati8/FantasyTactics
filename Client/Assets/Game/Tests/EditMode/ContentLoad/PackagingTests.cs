@@ -34,22 +34,25 @@ namespace Game.ContentLoad.Tests
         [Test]
         public async Task OnlyCanonicalBytesReachTheExpectedLocationAndBothReaders()
         {
+            var paths = new[] { "Content/Campaign-Fields.json", "Content/Battle-Catalog.json", "Content/Tutorial-Opening.json" };
             int registrations = 0;
             CampaignBuildProcessor.Prepare(Application.dataPath, (source, destination) =>
             {
-                ++registrations;
-                Assert.That(source, Is.EqualTo(Canonical));
-                Assert.That(destination, Is.EqualTo("Content/Campaign-Fields.json"));
-                // Materialize the registered build input in an isolated StreamingAssets tree.
-                File.Copy(source, Path.Combine(StreamingAssets, destination));
+                Assert.That(destination, Is.EqualTo(paths[registrations++]));
+                string canonical = Path.Combine(Path.GetDirectoryName(Canonical), Path.GetFileName(destination));
+                Assert.That(source, Is.EqualTo(canonical));
+                string copy = Path.Combine(StreamingAssets, destination);
+                File.Copy(source, copy);
+                Assert.That(File.ReadAllBytes(copy), Is.EqualTo(File.ReadAllBytes(canonical)));
             });
-            Assert.That(registrations, Is.EqualTo(1));
-            Assert.That(File.ReadAllBytes(Destination), Is.EqualTo(File.ReadAllBytes(Canonical)));
-            var disk = await CampaignFiles.LoadPlayerAsync(StreamingAssets, false);
-            // Exercise the UnityWebRequest branch locally, without an APK or network.
-            var request = await CampaignFiles.LoadPlayerAsync(new Uri(StreamingAssets).AbsoluteUri, true);
-            foreach (var campaign in new[] { disk, request })
+            Assert.That(registrations, Is.EqualTo(3));
+            var disk = await CampaignFiles.LoadPlayerBattleAsync(StreamingAssets, false);
+            var request = await CampaignFiles.LoadPlayerBattleAsync(new Uri(StreamingAssets).AbsoluteUri, true);
+            foreach (var bundle in new[] { disk, request })
             {
+                var campaign = bundle.Campaign;
+                Assert.That(bundle.SampleM1("first", 42, true).CatalogVersion, Is.EqualTo(1));
+                Assert.That(bundle.TutorialVersion, Is.EqualTo(1));
                 Assert.That(campaign.Version, Is.EqualTo(1));
                 Assert.That(campaign.Field("m1").LayoutId, Is.EqualTo("narvan_m1"));
                 Assert.That(campaign.Field("m1").Objective, Is.EqualTo(MissionObjective.EliminateEnemies));
@@ -57,7 +60,7 @@ namespace Game.ContentLoad.Tests
         }
 
         [Test]
-        public void EveryPreparationRevalidatesTheSingleFileAndRejectsBadInput()
+        public void EveryPreparationValidatesTheEntireSetBeforeRegisteringAnyFile()
         {
             var assets = Directory.CreateDirectory(Path.Combine(root, "Client", "Assets"));
             var content = Directory.CreateDirectory(Path.Combine(root, "Content"));
@@ -72,6 +75,15 @@ namespace Game.ContentLoad.Tests
 
             Assert.That(Assert.Throws<BuildFailedException>(Prepare).Message, Does.Contain(source));
             File.Copy(Canonical, source);
+            foreach (var file in new[] { "Battle-Catalog.json", "Tutorial-Opening.json" })
+            {
+                Assert.That(Assert.Throws<BuildFailedException>(Prepare).Message, Does.Contain(file));
+                string dest = Path.Combine(content.FullName, file);
+                File.WriteAllText(dest, "{}");
+                Assert.Throws<BuildFailedException>(Prepare);
+                File.Copy(Path.Combine(Path.GetDirectoryName(Canonical), file), dest, true);
+            }
+            Assert.That(registrations, Is.Zero);
             Prepare();
             var before = File.ReadAllBytes(Destination);
             File.AppendAllText(source, "  ");
@@ -82,7 +94,7 @@ namespace Game.ContentLoad.Tests
             Assert.That(Assert.Throws<BuildFailedException>(Prepare).Message, Does.Contain("version 42"));
             File.Delete(source);
             Assert.Throws<BuildFailedException>(Prepare);
-            Assert.That(registrations, Is.EqualTo(2));
+            Assert.That(registrations, Is.EqualTo(6));
         }
 
         [TestCase(true)]
@@ -126,7 +138,9 @@ namespace Game.ContentLoad.Tests
             {
                 var references = assembly.GetReferencedAssemblies().Select(r => r.Name).ToArray();
                 Assert.That(references, Does.Contain("Game.App"));
-                Assert.That(references, Does.Not.Contain("Game.Editor").And.Not.Contain("Game.Rules"));
+                Assert.That(references, Does.Not.Contain("Game.Editor").And.Not.Contain("nunit.framework"));
+                Assert.That(references.Contains("Game.Rules"), Is.EqualTo(assembly == typeof(CampaignFiles).Assembly));
+                Assert.That(references.Any(name => name.EndsWith(".Tests", StringComparison.Ordinal)), Is.False);
                 Assert.That(references.Any(name => name.StartsWith("UnityEditor", StringComparison.Ordinal)), Is.False);
             }
         }

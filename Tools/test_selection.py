@@ -15,7 +15,7 @@ import run_tests as runner
 class SelectionTests(unittest.TestCase):
     def test_routes(self):
         for path, expected in {
-            runner.RULES + "Board/Movement.cs": {"Movement", "App", "BattleInput"},
+            runner.RULES + "Board/Movement.cs": {"Movement", "App", "ContentLoad", "BattleInput"},
             runner.APP + "MovementQuery.cs": {"App", "BattleInput"},
             runner.RULES + "Board/Battlefield.cs": {"Board", "App", "ContentLoad", "GridView", "BattleInput"},
             runner.RULES + "Board/BattleSetup.cs.meta": {"Board", "App", "ContentLoad", "GridView", "BattleInput"},
@@ -24,7 +24,7 @@ class SelectionTests(unittest.TestCase):
             runner.TESTS + "BattleSetupTests.cs": {"Board"},
             runner.TESTS + "BattleSetupTests.cs.meta": {"Board"},
             runner.TESTS + "CampaignTests.cs": {"Campaign"},
-            "Content/Campaign-Fields.json": {"Campaign", "fields", "progression", "ContentLoad", "GridView", "BattleInput"},
+            "Content/Campaign-Fields.json": {"Campaign", "Session", "fields", "progression", "ContentLoad", "GridView", "BattleInput"},
             "Content/Account-Progression.json": {"progression"},
             "Prototypes/Campaign/Campaign-Map-FA.html": {"fields"},
             "Docs/GDD-FA.md": set(),
@@ -51,6 +51,49 @@ class SelectionTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(expected, runner.select([path]))
 
+    def test_session_sources_content_and_mixed_project_filters(self):
+        for folder in (runner.SESSION, runner.SESSION_TESTS):
+            for path in (folder.rstrip("/") + ".meta", folder + "Deleted.cs.meta", folder + "New.cs"):
+                checks = runner.select([path])
+                self.assertEqual({"Session", "ContentLoad"} if folder == runner.SESSION else {"Session"}, checks)
+                self.assertEqual([runner.dotnet(runner.APP_PROJECT, ["Session"])], list(runner.commands(checks)))
+        for source in ("BattleContent", "BattleJson", "ContentJson", "InMemoryBattleStore", "CampaignContent"):
+            checks = runner.select([runner.ADAPTERS + source + ".cs.meta"])
+            self.assertTrue({"Session", "selector", "ContentLoad"} <= checks)
+        paths = ["Content/Battle-Catalog.json", "Content/Tutorial-Opening.json",
+                 runner.SESSION + "BattleSession.cs", runner.ADAPTERS + "BattleJson.cs.meta",
+                 runner.BOOTSTRAP + "CampaignBootstrap.cs", runner.EDITOR + "CampaignBuildProcessor.cs.meta"]
+        checks = runner.select(paths)
+        self.assertTrue(runner.UNITY <= checks)
+        self.assertEqual([runner.dotnet(runner.PROJECT, ["Cards", "Tutorial"]),
+                          runner.dotnet(runner.APP_PROJECT, ["Session"])],
+                         [cmd for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
+        for path, group in [(paths[0], "Cards"), (paths[1], "Tutorial")]:
+            self.assertEqual({group, "Session", "ContentLoad"}, runner.select([path]))
+        self.assertEqual({"App", "ContentLoad"}, runner.select([paths[2], runner.APP_TESTS + "ArchitectureTests.cs"]))
+
+    def test_deleted_session_meta_and_failed_discovery_keep_baseline(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
+            paths = [folder.rstrip("/") + ".meta" for folder in (runner.SESSION, runner.SESSION_TESTS)]
+            paths += [runner.SESSION + "Removed.cs.meta", runner.SESSION_TESTS + "Deleted.cs"]
+            for name in paths:
+                item = runner.ROOT / name
+                item.parent.mkdir(parents=True, exist_ok=True)
+                item.touch()
+            self.assertCountEqual(runner.snapshot(), paths)
+            state = runner.ROOT / "last-passed.json"
+            state.write_text(json.dumps(runner.snapshot()))
+            before = state.read_bytes()
+            for name in paths:
+                (runner.ROOT / name).unlink()
+            with patch.object(runner, "STATE", state), patch("sys.argv", ["run_tests.py"]), \
+                    patch.object(runner.subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+                run.return_value.returncode = 1
+                self.assertEqual(1, runner.main())
+                run.assert_called_once_with(runner.dotnet(runner.APP_PROJECT, ["Session"]), cwd=runner.ROOT)
+                self.assertIn("RunConfiguration.TreatNoTestsAsError=true", run.call_args.args[0])
+                self.assertEqual(before, state.read_bytes())
+
     def test_dotnet_filters_stay_in_their_own_project(self):
         app = runner.APP + "BattlefieldReader.cs"
         test = runner.APP_TESTS + "ArchitectureTests.cs"
@@ -64,11 +107,12 @@ class SelectionTests(unittest.TestCase):
         targeting = runner.TARGETING + "TargetingQuery.cs"
         battle = runner.BATTLE + "BattleState.cs"
         app_run = (runner.APP_PROJECT, "TestCategory=App")
+        session_run = (runner.APP_PROJECT, "TestCategory=Session")
         for paths, expected in [
             ([app], [app_run]),
             ([test], [app_run]),
             ([movement], [(runner.PROJECT, "TestCategory=Movement"), app_run]),
-            ([battle, runner.TESTS + "BattleTurnTests.cs.meta"], [(runner.PROJECT, "TestCategory=Battle")]),
+            ([battle, runner.TESTS + "BattleTurnTests.cs.meta"], [(runner.PROJECT, "TestCategory=Battle"), session_run]),
             ([battle, movement, turns, cards, targeting, randomness, vitals, runner.TESTS + "CampaignTests.cs"],
              [(runner.PROJECT, "TestCategory=Battle|TestCategory=Campaign|TestCategory=Cards|TestCategory=Combat"
                                "|TestCategory=Movement|TestCategory=Randomness|TestCategory=Targeting|TestCategory=Turns"),
@@ -76,14 +120,14 @@ class SelectionTests(unittest.TestCase):
             ([battle, board, movement, runner.TESTS + "CampaignTests.cs", app],
              [(runner.PROJECT, "TestCategory=Battle|TestCategory=Board"), app_run]),
             ([board], [(runner.PROJECT, "TestCategory=Board"), app_run]),
-            ([randomness], [(runner.PROJECT, "TestCategory=Randomness")]),
-            ([cards, "Content/Battle-Catalog.json"], [(runner.PROJECT, "TestCategory=Cards")]),
+            ([randomness], [(runner.PROJECT, "TestCategory=Randomness"), session_run]),
+            ([cards, "Content/Battle-Catalog.json"], [(runner.PROJECT, "TestCategory=Cards"), session_run]),
             ([cycling, cards, randomness, cycling + ".meta"],
-             [(runner.PROJECT, "TestCategory=Cards|TestCategory=Randomness")]),
-            ([turns, runner.TESTS + "TurnsTests.cs"], [(runner.PROJECT, "TestCategory=Turns")]),
-            ([targeting, targeting + ".meta", runner.TESTS + "FacingTests.cs"], [(runner.PROJECT, "TestCategory=Targeting")]),
+             [(runner.PROJECT, "TestCategory=Cards|TestCategory=Randomness"), session_run]),
+            ([turns, runner.TESTS + "TurnsTests.cs"], [(runner.PROJECT, "TestCategory=Turns"), session_run]),
+            ([targeting, targeting + ".meta", runner.TESTS + "FacingTests.cs"], [(runner.PROJECT, "TestCategory=Targeting"), session_run]),
             ([targeting, turns, cards, runner.TESTS + "CampaignTests.cs"],
-             [(runner.PROJECT, "TestCategory=Campaign|TestCategory=Cards|TestCategory=Targeting|TestCategory=Turns")]),
+             [(runner.PROJECT, "TestCategory=Campaign|TestCategory=Cards|TestCategory=Targeting|TestCategory=Turns"), session_run]),
             ([targeting, turns, board, cards, vitals, app, runner.TESTS + "TargetingTests.cs.meta"],
              [(runner.PROJECT, "TestCategory=Board|TestCategory=Cards|TestCategory=Combat|TestCategory=Targeting|TestCategory=Turns"),
               app_run]),
@@ -103,7 +147,7 @@ class SelectionTests(unittest.TestCase):
                 for cmd in commands:
                     self.assertIn("RunConfiguration.TreatNoTestsAsError=true", cmd)
 
-    def test_randomness_sources_tests_and_removals_only_run_rules(self):
+    def test_randomness_sources_tests_and_removals(self):
         folder = runner.RULES + "Randomness"
         paths = [folder + "/BattleRandom.cs", folder + "/BattleRandomState.cs",
                  runner.TESTS + "RandomnessTests.cs"]
@@ -116,7 +160,8 @@ class SelectionTests(unittest.TestCase):
             self.assertCountEqual(runner.snapshot(), paths)
             for path in paths + [folder + "/Deleted.cs.meta"]:
                 with self.subTest(path=path):
-                    self.assertEqual({"Randomness"}, runner.select([path]))
+                    expected = {"Randomness"} if path.startswith(runner.TESTS) else {"Randomness", "Session", "ContentLoad"}
+                    self.assertEqual(expected, runner.select([path]))
             self.assertEqual(runner.ALL, runner.select([folder + "/Unknown.asmref", *paths]))
 
             state = runner.ROOT / "last-passed.json"
@@ -139,10 +184,11 @@ class SelectionTests(unittest.TestCase):
         paths = [catalog, folder + ".meta", *sources, *(name + ".meta" for name in sources)]
         for path in paths:
             with self.subTest(path=path):
-                self.assertEqual({"Cards"}, runner.select([path]))
+                expected = {"Cards"} if path.startswith(runner.TESTS) else {"Cards", "Session", "ContentLoad"}
+                self.assertEqual(expected, runner.select([path]))
         self.assertEqual(runner.ALL, runner.select([catalog, folder + "/Unknown.asmref"]))
         self.assertEqual(runner.ALL, runner.select([catalog, "Content/Unknown.json"]))
-        self.assertEqual({"Cards", "Campaign", "fields", "progression"} | runner.UNITY,
+        self.assertEqual({"Cards", "Campaign", "Session", "fields", "progression"} | runner.UNITY,
                          runner.select([catalog, "Content/Campaign-Fields.json"]))
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             for name in paths:
@@ -173,9 +219,10 @@ class SelectionTests(unittest.TestCase):
         paths = [folder + ".meta", *sources, *(name + ".meta" for name in sources)]
         for path in paths:
             with self.subTest(path=path):
-                self.assertEqual({"Turns"}, runner.select([path]))
+                expected = {"Turns"} if path.startswith(runner.TESTS) else {"Turns", "Session", "ContentLoad"}
+                self.assertEqual(expected, runner.select([path]))
         self.assertEqual(runner.ALL, runner.select([*paths, folder + "/Unknown.asmref"]))
-        self.assertEqual({"Campaign", "Cards", "Turns", "fields", "progression"} | runner.UNITY,
+        self.assertEqual({"Campaign", "Cards", "Turns", "Session", "fields", "progression"} | runner.UNITY,
                          runner.select([*paths, "Content/Campaign-Fields.json", "Content/Battle-Catalog.json"]))
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             for name in paths:
@@ -207,9 +254,10 @@ class SelectionTests(unittest.TestCase):
         paths = [runner.TARGETING.rstrip("/") + ".meta", *sources, *(path + ".meta" for path in sources)]
         for path in paths:
             with self.subTest(path=path):
-                self.assertEqual({"Targeting"}, runner.select([path]))
+                expected = {"Targeting"} if path.startswith(runner.TESTS) else {"Targeting", "Session", "ContentLoad"}
+            self.assertEqual(expected, runner.select([path]))
         self.assertEqual(runner.ALL, runner.select([*paths, runner.TARGETING + "Unknown.asmref"]))
-        self.assertEqual({"Targeting", "Campaign", "Cards", "fields", "progression"} | runner.UNITY,
+        self.assertEqual({"Targeting", "Campaign", "Cards", "Session", "fields", "progression"} | runner.UNITY,
                          runner.select([*paths, "Content/Campaign-Fields.json", "Content/Battle-Catalog.json"]))
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             for name in paths:
@@ -243,7 +291,8 @@ class SelectionTests(unittest.TestCase):
         paths = [runner.BATTLE.rstrip("/") + ".meta", *sources, *(path + ".meta" for path in sources)]
         for path in paths:
             with self.subTest(path=path):
-                self.assertEqual({"Battle"}, runner.select([path]))
+                expected = {"Battle"} if path.startswith(runner.TESTS) else {"Battle", "Session", "ContentLoad"}
+                self.assertEqual(expected, runner.select([path]))
         self.assertEqual(runner.ALL, runner.select([*paths, runner.BATTLE + "Unknown.asmdef.meta"]))
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             for name in paths:
@@ -272,7 +321,8 @@ class SelectionTests(unittest.TestCase):
         paths = [content, runner.TUTORIAL.rstrip("/") + ".meta", *sources, *(p + ".meta" for p in sources)]
         for path in paths:
             with self.subTest(path=path):
-                self.assertEqual({"Tutorial"}, runner.select([path]))
+                expected = {"Tutorial"} if path.startswith(runner.TESTS) else {"Tutorial", "Session", "ContentLoad"}
+                self.assertEqual(expected, runner.select([path]))
         self.assertEqual(runner.ALL, runner.select([*paths, runner.TUTORIAL + "Unknown.asmdef.meta"]))
         with tempfile.TemporaryDirectory() as temp, patch.object(runner, "ROOT", Path(temp)):
             for name in paths:
@@ -318,7 +368,8 @@ class SelectionTests(unittest.TestCase):
         paths = [*sources, *(path + ".meta" for path in sources)]
         for path in paths:
             with self.subTest(path=path):
-                self.assertEqual({"Combat"}, runner.select([path]))
+                expected = {"Combat"} if path.startswith(runner.TESTS) else {"Combat", "Session", "ContentLoad"}
+                self.assertEqual(expected, runner.select([path]))
         for path in (runner.COMBAT.rstrip("/") + ".meta", runner.COMBAT + "Removed.cs.meta"):
             self.assertEqual({"Combat", "App"} | runner.UNITY, runner.select([path]))
         self.assertEqual(runner.ALL, runner.select([*paths, runner.COMBAT + "Unknown.asmdef"]))
@@ -357,7 +408,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual({"App", "BattleInput"}, runner.select([app]))
         paths = [rules, app, runner.VIEW + "Input/MovementOverlay.cs", runner.INPUT_TESTS + "BattleCameraTests.cs"]
         checks = runner.select(paths)
-        self.assertEqual({"Movement", "App", "BattleInput", "selector"}, checks)
+        self.assertEqual({"Movement", "App", "ContentLoad", "BattleInput", "selector"}, checks)
         self.assertEqual([runner.PROJECT, runner.APP_PROJECT],
                          [cmd[2] for cmd in runner.commands(checks) if cmd[0] == "dotnet"])
 
@@ -520,14 +571,14 @@ class SelectionTests(unittest.TestCase):
     def test_project_references_match_selective_dependencies(self):
         # Unused assembly references do not appear in the compiled DLLs.
         for module, dependencies in {
-            "Rules": [], "App": ["Game.Rules"], "Adapters": ["Game.App"],
+            "Rules": [], "App": ["Game.Rules"], "Adapters": ["Game.App", "Game.Rules"],
             "View": ["Game.App", "Unity.InputSystem", "UnityEngine.UI"],
             "Bootstrap": ["Game.View", "Game.Adapters", "Game.App", "Game.Rules"],
             "Editor": ["Game.Adapters"],
             "ContentLoad.Tests": ["Game.App", "Game.Adapters", "Game.Bootstrap", "Game.Editor"],
             "GridView.Tests": ["Game.App", "Game.View", "Game.Bootstrap"],
             "BattleInput.Tests": ["Game.App", "Game.View", "Game.Bootstrap", "Unity.InputSystem"],
-            "Rules.Tests": ["Game.Rules"], "App.Tests": ["Game.App"],
+            "Rules.Tests": ["Game.Rules", "Game.Adapters"], "App.Tests": ["Game.App", "Game.Adapters", "Game.Rules"],
         }.items():
             folder = "Tests/EditMode" if module.endswith(".Tests") else "Runtime"
             if module == "Editor":
@@ -550,7 +601,7 @@ class SelectionTests(unittest.TestCase):
                 self.assertIn("UNITY_INCLUDE_TESTS", assembly["defineConstraints"])
             if module in {"Rules", "App"}:
                 self.assertTrue(assembly["noEngineReferences"])
-            if module in {"Rules", "App", "Rules.Tests", "App.Tests"}:
+            if module in {"Rules", "App", "Adapters", "Rules.Tests", "App.Tests"}:
                 project = runner.ROOT / "DotNet" / module / f"Game.{module}.csproj"
                 refs = ElementTree.parse(project).iter("ProjectReference")
                 self.assertCountEqual(dependencies, [Path(r.get("Include")).stem for r in refs])

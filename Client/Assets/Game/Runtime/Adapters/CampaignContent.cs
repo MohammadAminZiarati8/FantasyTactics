@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using Game.App;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Game.Adapters
@@ -18,28 +16,13 @@ namespace Game.Adapters
         public CampaignField Field(string id) => fields.TryGetValue(id, out var field)
             ? field : throw new KeyNotFoundException($"Unknown battlefield '{id}'.");
 
-        public static CampaignContent Parse(byte[] bytes)
-        {
-            if (bytes == null) throw new InvalidDataException("Missing campaign content.");
-            try
-            {
-                string json = new UTF8Encoding(false, true).GetString(bytes);
-                if (json.StartsWith("\uFEFF", StringComparison.Ordinal)) json = json.Substring(1);
-                if (string.IsNullOrWhiteSpace(json)) throw new InvalidDataException("Campaign content is empty.");
+        public static CampaignContent Parse(byte[] bytes) =>
+            ContentJson.Read(bytes, "Campaign-Fields.json", root => new CampaignContent(root));
 
-                // Read tokens directly, without reflection-based DTO construction or type coercion.
-                using var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None };
-                var root = JObject.Load(reader, new JsonLoadSettings
-                {
-                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
-                });
-                if (reader.Read()) throw new InvalidDataException("Unexpected data after campaign JSON.");
-                return new CampaignContent(root);
-            }
-            catch (Exception error) when (error is JsonException || error is DecoderFallbackException)
-            {
-                throw new InvalidDataException($"Malformed campaign JSON: {error.Message}", error);
-            }
+        private static void Fields(JToken token, params string[] names)
+        {
+            foreach (var field in ((JObject)RequireType(token, JTokenType.Object)).Properties())
+                if (!names.Contains(field.Name)) throw new InvalidDataException($"Unknown field '{field.Path}'.");
         }
 
         private CampaignContent(JObject root)
@@ -48,9 +31,27 @@ namespace Game.Adapters
             if (Version != 1)
                 throw new InvalidDataException($"Unsupported campaign version {Version}. Expected 1.");
 
+            Fields(root, "version", "regions", "units", "tiles", "fields", "preview");
             var regions = Object(root, "regions");
             var units = Object(root, "units");
             var tiles = Object(root, "tiles");
+            foreach (var group in new[] { regions, units })
+                foreach (var item in group.Properties())
+                    if (string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(Text(group, item.Name)))
+                        throw new InvalidDataException($"Missing definition at '{item.Path}'.");
+            foreach (var item in tiles.Properties())
+            {
+                Fields(item.Value, "name", "walkable", "transparent");
+                Text(item.Value, "name");
+                Required(item.Value, "walkable", JTokenType.Boolean);
+                Required(item.Value, "transparent", JTokenType.Boolean);
+            }
+            if (root["preview"] != null)
+            {
+                var preview = Object(root, "preview");
+                Fields(preview, "teamSize", "move", "range", "delay");
+                foreach (var value in preview.Properties()) Integer(preview, value.Name);
+            }
             var layouts = new HashSet<string>(StringComparer.Ordinal);
             foreach (var map in Items(root, "fields"))
             {
@@ -67,10 +68,18 @@ namespace Game.Adapters
                     throw new InvalidDataException($"Battlefield '{id}': {error.Message}", error);
                 }
             }
+            foreach (var map in Items(root, "fields"))
+                if (map["prev"] != null && map["prev"].Type != JTokenType.Null && !fields.ContainsKey(Identifier(map, "prev")))
+                    throw new InvalidDataException($"Unknown preceding mission in '{map.Path}'.");
         }
 
         private static CampaignField ReadField(JToken map, string id, JObject regions, JObject units, JObject tiles)
         {
+            Fields(map, "id", "layout", "decision", "region", "title", "task", "prev", "goal", "diff",
+                "tip", "columns", "rows", "starts", "tiles", "initial", "study", "target", "survival", "effects", "boss");
+            if (map["decision"] != null) Positive(map, "decision");
+            foreach (var name in new[] { "title", "task", "tip", "study" })
+                if (map[name] != null) Text(map, name);
             var layout = Identifier(map, "layout");
             var region = Reference(map, "region", regions);
             int columns = Positive(map, "columns");
@@ -97,6 +106,7 @@ namespace Game.Adapters
             var enemyIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var enemy in Items(map, "initial"))
             {
+                Fields(enemy, "id", "role", "unit", "cell");
                 var enemyId = Identifier(enemy, "id");
                 if (!enemyIds.Add(enemyId))
                     throw new InvalidDataException($"Duplicate enemy ID '{enemyId}' ({enemy.Path}).");
@@ -105,6 +115,7 @@ namespace Game.Adapters
             }
 
             var (objective, target, until) = ReadObjective(map, enemyIds);
+            ValidateExtensions(map, units, enemyIds, columns, rows);
             var difficulty = Text(map, "diff") switch
             {
                 "آسان" => MissionDifficulty.Easy,
@@ -114,6 +125,46 @@ namespace Game.Adapters
             };
             return new CampaignField(id, layout, region, objective, difficulty, target, until,
                 columns, rows, starts, initial, terrain.Values.ToList());
+        }
+
+        // Validate the other version-one fields without assuming their roles are playable in P10.
+        private static void ValidateExtensions(JToken map, JObject units, HashSet<string> ids, int columns, int rows)
+        {
+            if (map["boss"] != null)
+            {
+                var boss = Object(map, "boss");
+                Fields(boss, "phases", "attack", "aggressiveAtPercent");
+                Positive(boss, "phases");
+                Identifier(boss, "attack");
+                if (boss["aggressiveAtPercent"] != null) Positive(boss, "aggressiveAtPercent");
+            }
+            if (map["effects"] != null)
+                foreach (var effect in Object(map, "effects").Properties())
+                {
+                    Position(new JValue(effect.Name), columns, rows);
+                    Fields(effect.Value, "mode", "amount", "uses", "bypassShield");
+                    Identifier(effect.Value, "mode");
+                    Positive(effect.Value, "amount");
+                    if (effect.Value["uses"] != null) Positive(effect.Value, "uses");
+                    if (effect.Value["bypassShield"] != null) Required(effect.Value, "bypassShield", JTokenType.Boolean);
+                }
+            if (map["survival"] == null) return;
+            var survival = Object(map, "survival");
+            Fields(survival, "until", "cap", "waves");
+            Positive(survival, "cap");
+            foreach (var wave in Items(survival, "waves"))
+            {
+                Fields(wave, "time", "enemies");
+                Positive(wave, "time");
+                foreach (var enemy in Items(wave, "enemies"))
+                {
+                    Fields(enemy, "id", "role", "unit", "cell");
+                    if (!ids.Add(Identifier(enemy, "id"))) throw new InvalidDataException($"Duplicate ID at '{enemy.Path}'.");
+                    Reference(enemy, "role", units);
+                    Reference(enemy, "unit", units);
+                    Position(Required(enemy, "cell", JTokenType.String), columns, rows);
+                }
+            }
         }
 
         private static Dictionary<CellPosition, TerrainTile> ReadTerrain(

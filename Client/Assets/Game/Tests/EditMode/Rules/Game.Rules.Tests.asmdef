@@ -2,6 +2,7 @@
   "name": "Game.Rules.Tests",
   "rootNamespace": "Game.Rules.Tests",
   "references": [
+    "Game.Adapters",
     "Game.Rules",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"

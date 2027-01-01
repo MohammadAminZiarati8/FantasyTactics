@@ -40,9 +40,29 @@ namespace Game.Rules
         }
     }
 
+    public enum CardTransferKind { Discard, Exhaust, Replacement, Refill, Reshuffle }
+
+    // The draw order remains private. Report transfers where they happen, including mid-exchange recycling.
+    public readonly struct CardTransfer
+    {
+        public CardTransferKind Kind { get; }
+        public BattleCard Card { get; }
+        public int Slot { get; }
+        public int Count { get; }
+
+        internal CardTransfer(CardTransferKind kind, BattleCard card = null, int slot = -1, int count = 1)
+        {
+            Kind = kind;
+            Card = card;
+            Slot = slot;
+            Count = count;
+        }
+    }
+
     public sealed class HeroCards
     {
         private readonly BattleRandomStream shuffle;
+        private readonly List<CardTransfer> transfers;
         private readonly List<BattleCard> hand = new();
         private readonly List<BattleCard> drawPile = new();
         private readonly List<BattleCard> graveyard = new();
@@ -91,8 +111,10 @@ namespace Game.Rules
             Exhausted = exhausted.AsReadOnly();
         }
 
-        internal HeroCards(CardZones source, BattleRandomStream shuffle) : this(source.HandSize, shuffle)
+        internal HeroCards(CardZones source, BattleRandomStream shuffle, List<CardTransfer> transfers = null)
+            : this(source.HandSize, shuffle)
         {
+            this.transfers = transfers;
             hand.AddRange(source.Hand);
             drawPile.AddRange(source.DrawPile);
             graveyard.AddRange(source.Graveyard);
@@ -123,10 +145,9 @@ namespace Game.Rules
 
             var card = hand[slot];
             hand.RemoveAt(slot);
-            if (use == CardUse.Ability && card.Definition.AfterUse == CardDisposition.Exhaust)
-                exhausted.Add(card);
-            else
-                graveyard.Add(card);
+            bool exhaust = use == CardUse.Ability && card.Definition.AfterUse == CardDisposition.Exhaust;
+            (exhaust ? exhausted : graveyard).Add(card);
+            transfers?.Add(new CardTransfer(exhaust ? CardTransferKind.Exhaust : CardTransferKind.Discard, card, slot));
             return true;
         }
 
@@ -145,12 +166,20 @@ namespace Game.Rules
         internal void Replace(IReadOnlyList<BattleCard> selected)
         {
             EnsureDrawPile();
+            var slots = selected.Select(card => hand.IndexOf(card)).ToArray();
             for (int i = 0; i < selected.Count; i++)
             {
                 // Discard just before the last draw. No selected card can replace another,
                 // and drawing the final card still recycles the whole discard pile immediately.
-                if (i == selected.Count - 1) graveyard.AddRange(selected);
-                hand[hand.IndexOf(selected[i])] = Draw();
+                if (i == selected.Count - 1)
+                {
+                    graveyard.AddRange(selected);
+                    if (transfers != null)
+                        for (int j = 0; j < selected.Count; j++)
+                            transfers.Add(new CardTransfer(CardTransferKind.Discard, selected[j], slots[j]));
+                }
+                int slot = slots[i];
+                hand[slot] = Draw(CardTransferKind.Replacement, slot);
             }
         }
 
@@ -163,14 +192,15 @@ namespace Game.Rules
         private void Refill()
         {
             while (hand.Count < HandSize && EnsureDrawPile())
-                hand.Add(Draw());
+                hand.Add(Draw(CardTransferKind.Refill, hand.Count));
         }
 
-        private BattleCard Draw()
+        private BattleCard Draw(CardTransferKind kind, int slot)
         {
             int top = drawPile.Count - 1;
             var card = drawPile[top];
             drawPile.RemoveAt(top);
+            transfers?.Add(new CardTransfer(kind, card, slot));
             EnsureDrawPile(); // Recycle even when this draw fills the last vacancy.
             return card;
         }
@@ -179,6 +209,7 @@ namespace Game.Rules
         {
             if (drawPile.Count == 0 && graveyard.Count > 0)
             {
+                transfers?.Add(new CardTransfer(CardTransferKind.Reshuffle, count: graveyard.Count));
                 drawPile.AddRange(graveyard);
                 graveyard.Clear();
                 ShuffleDrawPile();

@@ -13,10 +13,10 @@ namespace Game.App
 
         public IReadOnlyList<CellPosition> Destinations { get; }
 
-        internal MovementQuery(Rules.BattleSetup setup, string id, int range)
+        internal MovementQuery(Rules.BattleSetup setup, string id, int range, Rules.MovementRules rules)
         {
             this.setup = setup;
-            movement = setup.MovementFor(id, range);
+            movement = rules == null ? setup.MovementFor(id, range) : rules.Search(setup, id, range);
             actor = setup.Combatants.Single(c => c.Id == id);
             var stops = new List<CellPosition>();
             for (int y = 0; y < setup.Field.Rows; y++)

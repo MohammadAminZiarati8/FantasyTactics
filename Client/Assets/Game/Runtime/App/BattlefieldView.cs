@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.App
 {
@@ -23,41 +24,59 @@ namespace Game.App
 
     public sealed class BattlefieldView
     {
-        private readonly Rules.BattleSetup setup;
+        internal Rules.BattleSetup Setup { get; }
+        private readonly Rules.MovementRules movement;
         private readonly IReadOnlyDictionary<Rules.Cell, TerrainTile> terrain;
         private readonly Dictionary<Rules.Cell, CombatantStart> occupants = new();
 
         public string Id { get; }
         public string LayoutId { get; }
         public int ContentVersion { get; }
-        public int Columns => setup.Field.Columns;
-        public int Rows => setup.Field.Rows;
+        public int Columns => Setup.Field.Columns;
+        public int Rows => Setup.Field.Rows;
         public IReadOnlyList<CombatantStart> Combatants { get; }
 
         internal BattlefieldView(BattlefieldDefinition definition, Rules.BattleSetup setup,
             IReadOnlyDictionary<Rules.Cell, TerrainTile> terrain)
         {
-            this.setup = setup;
+            Setup = setup;
             this.terrain = terrain;
             Id = definition.Id;
             LayoutId = definition.LayoutId;
             ContentVersion = definition.ContentVersion;
 
             // BattleSetup validates and preserves input order. Reuse the immutable App values.
-            Combatants = definition.Combatants;
+            Participants = Combatants = definition.Combatants;
             for (int i = 0; i < setup.Combatants.Count; i++)
                 occupants.Add(setup.Combatants[i].Position, Combatants[i]);
         }
 
-        public MovementQuery MovementFor(string combatantId, int range) => new(setup, combatantId, range);
+        public IReadOnlyList<CombatantStart> Participants { get; }
+
+        internal BattlefieldView(BattlefieldView initial, Rules.BattleState state)
+        {
+            Setup = state.Setup;
+            movement = state.MovementRules;
+            terrain = initial.terrain;
+            Id = initial.Id;
+            LayoutId = initial.LayoutId;
+            ContentVersion = initial.ContentVersion;
+            Participants = Array.AsReadOnly(Setup.Participants.Select(c => new CombatantStart(
+                c.Id, (Team)c.Team, CellPosition.From(c.Position), (Facing)c.Facing,
+                c.Vitals.MaxHp, c.Vitals.Hp, c.Vitals.Shield, c.Vitals.ShieldLimit, c.DefinitionId)).ToArray());
+            Combatants = Array.AsReadOnly(Participants.Where(c => c.IsAlive).ToArray());
+            foreach (var actor in Combatants) occupants.Add(actor.Position.ToCell(), actor);
+        }
+
+        public MovementQuery MovementFor(string combatantId, int range) => new(Setup, combatantId, range, movement);
 
         public CellView CellAt(CellPosition position)
         {
             var cell = position.ToCell();
-            if (!setup.Field.Contains(cell)) throw new ArgumentOutOfRangeException(nameof(position));
+            if (!Setup.Field.Contains(cell)) throw new ArgumentOutOfRangeException(nameof(position));
             terrain.TryGetValue(cell, out var tile);
             occupants.TryGetValue(cell, out var occupant);
-            return new CellView(position, tile, setup.Field.Walkable(cell), occupant);
+            return new CellView(position, tile, Setup.Field.Walkable(cell), occupant);
         }
     }
 }

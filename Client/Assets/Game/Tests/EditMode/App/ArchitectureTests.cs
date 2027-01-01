@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using NUnit.Framework;
 
 namespace Game.App.Tests
 {
-    [Category("App")]
+    [Category("App"), Category("Session")]
     public sealed class ArchitectureTests
     {
         private static readonly Assembly App = typeof(BattlefieldReader).Assembly;
@@ -35,7 +36,55 @@ namespace Game.App.Tests
             Assert.That(leaks, Is.Empty);
         }
 
-        // Close a test-only API over a real Rules type without giving the consumer a Rules reference.
+        [Test]
+        public void BattleContractsArePublicAndOnlyDependOnAppAndFrameworkTypes()
+        {
+            foreach (var type in new[] { typeof(IBattleStore), typeof(StoredBattle), typeof(ConfirmedBattle),
+                typeof(BattleSession), typeof(BattleSnapshot), typeof(BattleRequest), typeof(ActionPreview),
+                typeof(Submission), typeof(CommittedChanges), typeof(EffectView), typeof(OpeningView) })
+            {
+                Assert.That(type.IsPublic, Is.True);
+                Assert.That(ExposesRules(type), Is.False, type.Name);
+            }
+            Assert.That(typeof(StoredBattle).GetConstructors(), Is.Empty);
+            Assert.That(typeof(BattleSession).GetConstructors(), Is.Empty);
+        }
+
+        [Test]
+        public void AppEnumProjectionsPreserveNamesAndValues()
+        {
+            foreach (var type in App.GetExportedTypes().Where(t => t.IsEnum))
+            {
+                string name = type.Name switch
+                {
+                    "BattleAction" => "CommandKind",
+                    "Rejection" => "CommandRejection",
+                    "OpeningFallback" => "TutorialFallback",
+                    _ => type.Name
+                };
+                var source = Rules.GetType("Game.Rules." + name);
+                if (source == null) continue;
+                Assert.That(Enum.GetNames(type), Is.EqualTo(Enum.GetNames(source)), name);
+                Assert.That(Enum.GetValues(type).Cast<object>().Select(Convert.ToInt32), Is.EqualTo(Enum.GetValues(source).Cast<object>().Select(Convert.ToInt32)), name);
+            }
+        }
+
+        private sealed class Constructor<T> { public Constructor(IList<T> items) { } }
+        private interface IAsync<T> { Task<IReadOnlyDictionary<string, T[]>> Read(); }
+        private interface IState<T> { T Current { get; } }
+        private delegate void Notify<T>(T value);
+
+        [Test]
+        public void GuardCatchesNestedConstructorDelegatePropertyAndAsyncSignatures()
+        {
+            var cell = Rules.GetType("Game.Rules.Cell", throwOnError: true);
+            foreach (var type in new[] { typeof(Constructor<>), typeof(IAsync<>), typeof(IState<>), typeof(Notify<>) })
+            {
+                Assert.That(ExposesRules(type.MakeGenericType(cell)), Is.True, type.Name);
+                Assert.That(ExposesRules(type.MakeGenericType(typeof(CellPosition))), Is.False);
+            }
+        }
+
         private interface IInvalidContract<T>
         {
             event Action<IReadOnlyList<T[]>> Changed;

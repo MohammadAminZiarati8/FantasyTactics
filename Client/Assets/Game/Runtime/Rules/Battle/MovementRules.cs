@@ -23,6 +23,9 @@ namespace Game.Rules
                     overrides.Add(BattleCatalog.Identifier(pair.Key), pair.Value);
         }
 
+        public Movement Search(BattleSetup setup, string actorId, int range) =>
+            Search(setup, setup.Find(actorId) ?? throw new ArgumentException("Unknown actor.", nameof(actorId)), range);
+
         internal Movement Search(BattleSetup setup, Combatant actor, int range)
         {
             overrides.TryGetValue(actor.Id, out var permissions);

@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="DotNet/Adapters/Game.Adapters.csproj" />
   <Project Path="DotNet/App/Game.App.csproj" />
   <Project Path="DotNet/App.Tests/Game.App.Tests.csproj" />
   <Project Path="DotNet/Rules/Game.Rules.csproj" />

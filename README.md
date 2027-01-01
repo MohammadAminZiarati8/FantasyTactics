@@ -154,9 +154,54 @@ dotnet test DotNet/Rules.Tests/Game.Rules.Tests.csproj -c Release --filter "Name
 dotnet test DotNet/Rules.Tests/Game.Rules.Tests.csproj -c Release --filter "Name~TargetingDiagrams|Name~M1SightForSling" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 ```
 
+<a id="battle-session"></a>
+
+### نشست ثبت‌شدهٔ نبرد
+
+[نشست P17](Client/Assets/Game/Runtime/App/Session/BattleSession.cs) یک نبرد را با یک نویسنده اداره می‌کند. در Bootstrap از رشتهٔ اصلی Unity شروع کن. مثال زیر با `Game.App`، `Game.Adapters` و `Game.Bootstrap` در روشی از نوع `async Task` اجرا می‌شود. در این مثال، تأیید آغاز و مجاز بودن اولین آموزش را آزمایش‌کننده صریحاً تأمین می‌کند. صحنهٔ آزمایشی به این فرمان‌ها وصل نیست.
+
+```csharp
+var store = new InMemoryBattleStore();
+var opened = await CampaignBootstrap.StartAsync(store, content =>
+    content.SampleM1("battle1", 42, firstConfirmedM1Start: true));
+if (opened.Status != StoreStatus.Success) return;
+var session = opened.Session;
+var move = session.Select(session.Current.Key.Move(5, new CellPosition(3, 4)));
+if (!move.IsValid || !session.Confirm(move).Applied) return;
+
+var resumed = BattleSession.Resume(store, "battle1");
+if (resumed.Status != StoreStatus.Success) return;
+session = resumed.Session;
+if (!session.Execute(session.Current.Key.ConfirmFacing(Facing.North)).Applied) return;
+var cut = session.Select(session.Current.Key.PlayCard(3, "m1_enemy_1"));
+var result = session.Confirm(cut);
+if (result.Applied)
+{
+    var snapshot = result.Changes.After;
+    var ordered = result.Changes.Ordered;
+}
+```
+
+- **ورودی آغاز** — `SampleM1` ورودی تأییدشدهٔ نمونه با دسته‌های آغازین، ترتیب Aldric، Lyra و Thorgar و لیدر Lyra است. آن را با `content.BindConfirmed(...)` عوض کن. فهرست مرتب `SavedHero` شناسهٔ حضور، شناسهٔ تعریف، جایگاه، جهت و شناسهٔ نسخهٔ هر جایگاه دسته را دارد. `OwnedCard` شناسهٔ نسخه، پایه و سطح واقعی آن را مشخص می‌کند. لیدر با شناسهٔ حضور تعیین می‌شود. چینش باید خانه‌های شروع همان میدان را پر کند. دشمنان با ترتیب و شناسهٔ حضور `initial` و تعریف `unit`، جان و جهت کاتالوگ وارد می‌شوند. `BattleSettings` اندازهٔ دست، قواعد نوبت، حرکت و هدف‌گیری را تثبیت می‌کند. نسخهٔ میدان، چیدمان، نسخهٔ کاتالوگ، تنظیمات آموزشی مرتبط، بذر و پرچم صریح در ورودی حفظ می‌شوند. تاریخچهٔ حساب و خدمت تأیید شروع خارج از این نمونه‌اند.
+- **ثبت و ادامه** — `BattleSession.Create(store, input)` پس از اعتبارسنجی، پخش و ثبت موفق بازبینی صفر نشست می‌دهد. خطای داده پیش از ثبت استثنا می‌دهد. [مخزن حافظه‌ای](Client/Assets/Game/Runtime/Adapters/InMemoryBattleStore.cs) در `Create` شناسهٔ تکراری را رد می‌کند. `Read` آخرین `StoredBattle` را می‌دهد و `Commit` شناسه، بازبینی مورد انتظار و جانشین مستقیم همان وضعیت را در یک قفل می‌سنجد. `Resume` از همان مخزن، بدون پخش، محاسبهٔ دوبارهٔ پیشنهاد یا اجرای فرمان، یک نشست با انتخاب خالی می‌سازد. حالت کامل قواعد، ترتیب مناطق کارت، ثبت‌های صف، سه جریان تصادف و انتظار جهت تا زمان حیات مخزن در حافظه می‌مانند.
+- **پیش‌نمایش و تأیید** — فرمان را از `Key` همان تصویر بساز. `Preview(request)` مستقل است. `Select(request)` یا `Select(preview.Request)` پیش‌نمایش تازه می‌دهد و انتخاب قبلی را باطل می‌کند. فقط خود آخرین شیء معتبر را به `Confirm` بده. `Cancel()` آن را لغو می‌کند. پرس‌وجو، انتخاب و لغو هیچ داده‌ای نمی‌نویسند و قرعه نمی‌گیرند. حرکت با کارت، قابلیت بازیکن و انتظار با تنظیم پیش‌فرض به انتخاب و تأیید نیاز دارند. برای تعویض، پایان پس از اقدام، تأیید جهت معلق و فرمان‌های مجاز دشمن می‌توان از `Execute` استفاده کرد. پس از حرکت، تا ثبت جهت فرمان دیگری پذیرفته نمی‌شود.
+- **نتیجهٔ ارسال** — بررسی دوباره و اجرا روی یک `Battle` موقت انجام می‌شود. هنگام نوشتن، `Current` همان تصویر پیشین است. ثبت موفق مقدار `Applied` را `true` می‌کند، انتخاب را پاک می‌کند و دقیقاً یک بازبینی و یک `CommittedChanges` می‌دهد. رد فرمان با `Rejection` و `TargetRejection` و خطای مخزن با `Storage` مشخص می‌شود. در هر دو حالت `Changes` تهی است. `WriteFailed` انتخاب و بازبینی را حفظ می‌کند. همان ارسال را دوباره امتحان کن یا انتخاب را لغو کن. هر ارسال تازه هم باید اعتبارسنجی و ثبت شود. پس از `Conflict` یا `Missing` در ثبت، نشست قدیمی دیگر نمی‌نویسد. با `Resume` وضعیت آخر را بخوان و نبود نبرد را جداگانه مدیریت کن. برای تزریق خطای بعدی پیش از ثبت از `FailNextWrite()` استفاده کن.
+- **دادهٔ نمایش** — `BattleSnapshot`، دست‌های مرتب و شمار مناطق، همهٔ شرکت‌کنندگان در `Field.Participants`، نیروهای زنده در `Field.Combatants`، اشغال، عملکرد و صف واقعی را نگه می‌دارد. `ExactTime` صورت و مخرج صحیح دارد. `ActionPreview.Order` نوبت جاری و نوبت فرضی با `IsProjected` را جدا می‌کند. `Opening` پیشنهاد تاریخی آغاز، نسخه‌ها، شناسه و بازبینی اولیه، مسیر و ضربه یا دلیل بازگشت به پخش عادی است. انتخاب و اجرای آن خودکار نیست. ترتیب پنهان کارت‌ها و وضعیت مولدها فقط در گزارش آزمون دیده می‌شوند.
+- **ترتیب تغییرات** — نتیجه را یک بار به ازای شناسه و بازبینی مصرف کن. `ActorId` اجراکننده و `ActiveAfter` نفر فعال پس از ثبت است. `Before`، `Action` و `After` وضعیت دو طرف، مسیر، اثر و هزینه را می‌دهند. ترتیب `Ordered` برای موارد رخ‌داده از مصرف یا تعویض و انتقال‌های واقعی کارت آغاز می‌شود. سپس تخلیهٔ مبدأ، حرکت، اشغال، چرخش و تأیید جهت، اثرهای مرتب با تغییر شیلد پیش از جان، مرگ، حذف و آزاد شدن خانه، هزینه و عملکرد می‌آیند. پایان نبرد همین‌جا خاتمه می‌دهد. در پایان معمول نوبت، تکمیل نوبت، پر شدن دست، ثبت و آغاز نوبت بعد می‌آیند. جایگزینی و بُر در همان نقطهٔ واقعی گردش کارت گزارش می‌شوند. برای بُر فقط تعداد منتشر می‌شود. تحویل از طریق مقدار بازگشتی است و اشتراک رویداد و گزارش ماندگار ندارد.
+
+برای بازتولید از ریشه، دو فرمان اول مسیر مستقل و گزارش دستی مقایسه با قواعد، خطا و تلاش دوباره را اجرا می‌کنند. فرمان سوم با Editor باز، مسیر تولید و بسته‌بندی را می‌سنجد. در گزارش `SessionTrace(North)` انتظار می‌رود حرکت D7 → D6 → D5 در بازبینی ۱، تأیید جهت در ۲ و ضربهٔ ۲۴ در ۳ ثبت شود. هزینهٔ ۴ و ۵، نوبت آلدریک را با شمارهٔ ثبت ۷ در زمان ۹ قرار می‌دهد.
+
+```powershell
+python Tools/run_tests.py --changed Client/Assets/Game/Runtime/App/Session/BattleSession.cs
+dotnet test DotNet/App.Tests/Game.App.Tests.csproj -c Release --filter "Name~SessionTrace|Name~RecoveryTrace" --logger "console;verbosity=detailed"
+unity command --project-path ./Client test run --mode editor --filter-type category --filter ContentLoad
+```
+
 ### بارگذاری میدان‌های کمپین
 
-[Campaign-Fields.json](Content/Campaign-Fields.json) تنها مرجع چیدمان‌هاست. در Editor، [CampaignFiles](Client/Assets/Game/Runtime/Adapters/CampaignFiles.cs) مسیر آن را از `Application.dataPath` پیدا می‌کند. فایل را زیر `Assets` کپی نکن. [آماده‌ساز ساخت](Client/Assets/Game/Editor/CampaignBuildProcessor.cs) قبل از ساخت Player داده را بررسی می‌کند و با [AddAdditionalPathToStreamingAssets](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html) فقط همان فایل را بدون بازنویسی در `StreamingAssets/Content/Campaign-Fields.json` می‌گذارد. نبود فایل یا خرابی چیدمان، ساخت را با پیام خطا متوقف می‌کند.
+[CampaignFiles](Client/Assets/Game/Runtime/Adapters/CampaignFiles.cs) در Editor از مسیر `Application.dataPath` به سه فایل مرجع نسخهٔ ۱ در ریشهٔ مخزن می‌رسد. `LoadAsync()` فقط [میدان‌ها](Content/Campaign-Fields.json) را برای پیش‌نمایش هر ۱۵ مرحله می‌خواند. `LoadBattleAsync()` علاوه بر آن [کاتالوگ](Content/Battle-Catalog.json) و [آموزش](Content/Tutorial-Opening.json) را با [خوانندهٔ مشترک](Client/Assets/Game/Runtime/Adapters/BattleJson.cs) می‌خواند. `Adapters` برای ساخت تعریف‌های نوع‌دار و استفادهٔ مستقیم از اعتبارسنجی کاتالوگ و دستهٔ آغازین به `Rules` ارجاع دارد. آزمون‌های قواعد و نشست از همان کد در [پروژهٔ مستقل](DotNet/Adapters/Game.Adapters.csproj) استفاده می‌کنند. قراردادهای عمومی App و وابستگی View از انواع قواعد مستقل‌اند.
+
+[آماده‌ساز ساخت](Client/Assets/Game/Editor/CampaignBuildProcessor.cs) پیش از اولین ثبت، هر سه فایل را با همان مسیر اعتبارسنجی بررسی می‌کند. فقط همین سه مسیر را با [AddAdditionalPathToStreamingAssets](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.BuildPlayerContext.AddAdditionalPathToStreamingAssets.html) بدون بازنویسی زیر `StreamingAssets/Content` ثبت می‌کند. زیر `Assets` کپی نساز. نبود فایل، UTF-8 نامعتبر، فیلد ناشناخته، شناسهٔ تکراری، نسخه یا ارجاع ناسازگار ساخت را متوقف می‌کند. قانونی بودن اجرای گزینهٔ آموزشی برای دست و میدان فعلی را P16 بررسی می‌کند. مأموریت معتبر بدون تنظیم مرتبط دست عادی می‌گیرد.
 
 در Player مسیر از `Application.streamingAssetsPath` به دست می‌آید. در Windows فایل روی دیسک است و در [Android](https://docs.unity3d.com/6000.3/Documentation/Manual/StreamingAssets.html) با `UnityWebRequest` خوانده می‌شود. در هر سه محیط [خوانندهٔ نسخهٔ ۱](Client/Assets/Game/Runtime/Adapters/CampaignContent.cs) با Newtonsoft JSON چیدمان و شروع نیروها را اعتبارسنجی می‌کند و هدف و دشواری فارسی را به شناسه‌های ثابت تبدیل می‌کند. `preview` در شروع نبرد نقشی ندارد.
 
@@ -205,6 +250,8 @@ python Tools/run_tests.py --plan
 
 | تغییر | بررسی خودکار |
 | --- | --- |
+| `Runtime/App/Session`، `InMemoryBattleStore.cs`، `BattleContent.cs` و فرادادهٔ مربوط | `Session` در App و `ContentLoad` در Unity. تغییر فقط در آزمون‌های نشست، `Session` را اجرا می‌کند. |
+| کد قواعد نبرد، [کاتالوگ](Content/Battle-Catalog.json) و [پیشنهاد آموزش](Content/Tutorial-Opening.json) | علاوه بر دسته‌های قواعد زیر، `Session` و `ContentLoad` هم انتخاب می‌شوند. `App` تمام آزمون‌های `Session` را در بر می‌گیرد. |
 | `Rules/Tutorial`، `TutorialFixture.cs`، `TutorialTests.cs`، `TutorialSelectionTests.cs`، `TutorialConfigTests.cs` یا [تنظیمات آموزش](Content/Tutorial-Opening.json) | `Tutorial` شامل اعتبار تنظیمات، پخش، پیشنهاد، اجرای نوبت و بازپخش. آزمون‌های مشترک با تغییر میدان، کاتالوگ و قواعد وابسته نیز انتخاب می‌شوند. |
 | `Rules/Battle`، `BattleFixture.cs`، `BattleTests.cs`، `BattleTurnTests.cs`، `BattleCardTests.cs` یا `BattleOutcomeTests.cs` | `Battle` شامل فرمان‌ها، رد، بازپخش، تطبیق پیش‌نمایش با اجرا، خروج و نتیجهٔ نبرد |
 | `Rules/Combat/ResolvedEffect.cs`، `CombatFixture.cs`، `CombatResolutionTests.cs` یا `CombatPreviewTests.cs` | `Combat` شامل بررسی اثر، هدف، هزینه، کارت، صف، شمارش عملکرد و پایان منطقی |
@@ -225,7 +272,7 @@ python Tools/run_tests.py --plan
 | [پیشرفت حساب](Content/Account-Progression.json) | محاسبهٔ سطح‌ها و سناریوهای پیشرفت |
 | مستندات یا فایل‌های مرجع هنری | تست خودکار بازی اجرا نمی‌شود |
 
-در اجرای انتخابی، دسته‌های قواعد یک‌جا روی [Game.Rules.Tests](DotNet/Rules.Tests/Game.Rules.Tests.csproj) و دستهٔ `App` جداگانه روی [Game.App.Tests](DotNet/App.Tests/Game.App.Tests.csproj) اجرا می‌شوند. هر پروژهٔ لازم فقط یک بار اجرا می‌شود. برای کامپایل مستقل [Game.App](DotNet/App/Game.App.csproj) از `dotnet build DotNet/App/Game.App.csproj -c Release` استفاده کن.
+در اجرای انتخابی، دسته‌های قواعد یک‌جا روی [Game.Rules.Tests](DotNet/Rules.Tests/Game.Rules.Tests.csproj) و دستهٔ `App` یا `Session` جداگانه روی [Game.App.Tests](DotNet/App.Tests/Game.App.Tests.csproj) اجرا می‌شوند. هر پروژهٔ لازم فقط یک بار اجرا می‌شود. برای کامپایل مستقل [Game.App](DotNet/App/Game.App.csproj) از `dotnet build DotNet/App/Game.App.csproj -c Release` استفاده کن.
 
 تغییر قراردادهای میدان در App، `Battlefield`، `BattleSetup`، `Vitals` یا کد بارگذاری و اتصال در Adapters و Bootstrap، فرمان‌های `ContentLoad`، `GridView` و `BattleInput` را هم نشان می‌دهد. برای آماده‌ساز ساخت و تست‌های خود بارگذاری، دستهٔ Unity همان `ContentLoad` است. ابزار فهرست مشترک صحنه‌ها، پروفایل‌ها و تنظیمات رندر وابسته را نیز رصد می‌کند. مبنای موفقیت محلی فقط بررسی‌های اجراشدهٔ دات‌نت و پایتون را پوشش می‌دهد. فرمان‌های Unity را جداگانه در Editor اجرا کن و نتیجه و شمار تست‌های کشف‌شده را بررسی کن. کشف صفر تست شکست است.
 
@@ -262,7 +309,7 @@ unity command --project-path ./Client test run --mode editor --filter-type categ
 unity command --project-path ./Client test run --mode editor --filter-type category --filter Campaign
 ```
 
-`ContentLoad` مسیر Editor، تبدیل به نمای App، تطبیق بایت‌های ورودی ساخت در پوشهٔ موقت و خواندن محلی با فایل و درخواست را می‌سنجد. اجرای واقعی Player و آزمون IL2CPP روی گوشی جداگانه‌اند. برای بررسی دستهٔ App یا همهٔ قواعد در Unity در صورت نیاز از فرمان‌های زیر استفاده کن.
+`ContentLoad` مسیر Editor و اجرای نوبت نمونه با Bootstrap، تبدیل به نمای App، تطبیق بایت‌های ورودی ساخت در پوشهٔ موقت و خواندن محلی با فایل و درخواست را می‌سنجد. اجرای واقعی Player و آزمون IL2CPP روی گوشی جداگانه‌اند. برای بررسی دستهٔ App یا همهٔ قواعد در Unity در صورت نیاز از فرمان‌های زیر استفاده کن.
 
 ```powershell
 unity command --project-path ./Client test run --mode editor --filter-type category --filter App

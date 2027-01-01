@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Rules/Game.Rules.csproj" />
+    <ProjectReference Include="../Adapters/Game.Adapters.csproj" />
     <Compile Include="../../Client/Assets/Game/Tests/EditMode/Rules/**/*.cs" />
     <None Include="../../Content/Campaign-Fields.json" Link="Campaign-Fields.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Content/Battle-Catalog.json" Link="Battle-Catalog.json" CopyToOutputDirectory="PreserveNewest" />

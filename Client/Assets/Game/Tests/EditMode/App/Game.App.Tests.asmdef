@@ -2,6 +2,8 @@
   "name": "Game.App.Tests",
   "rootNamespace": "Game.App.Tests",
   "references": [
+    "Game.Adapters",
+    "Game.Rules",
     "Game.App",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"

@@ -18,6 +18,11 @@ namespace Game.App
             if (definition == null || definition.Id != id)
                 throw new InvalidOperationException($"The source did not return battlefield '{id}'.");
 
+            return Convert(definition);
+        }
+
+        internal static BattlefieldView Convert(BattlefieldDefinition definition)
+        {
             var terrain = new Dictionary<Rules.Cell, TerrainTile>();
             var impassable = new List<Rules.Cell>();
             var opaque = new List<Rules.Cell>();
@@ -55,7 +60,7 @@ namespace Game.App
                 _ => throw new ArgumentOutOfRangeException(nameof(start.Facing))
             };
             var vitals = new Rules.Vitals(start.MaxHp, start.Hp, start.Shield, start.ShieldLimit);
-            return new Rules.Combatant(start.Id, team, start.Position.ToCell(), facing, vitals);
+            return new Rules.Combatant(start.Id, team, start.Position.ToCell(), facing, vitals, start.DefinitionId);
         }
     }
 }

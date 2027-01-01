@@ -251,7 +251,7 @@ namespace Game.Rules
             Heroes = WithCards(initial, cards);
         }
 
-        internal BattleState(BattleState source, BattlePreview plan) : this(source)
+        internal BattleState(BattleState source, BattlePreview plan, List<CardTransfer> transfers) : this(source)
         {
             Revision = checked(source.Revision + 1);
             Setup = plan.ProjectedSetup ?? source.Setup;
@@ -262,7 +262,7 @@ namespace Game.Rules
             bool refill = !terminal && plan.CompletesTurn && kind != CommandKind.Wait;
             bool changeCards = actor.Team == Team.Player && (playerPlay || kind == CommandKind.Exchange || refill);
             var trial = changeCards ? BattleRandom.Restore(source.Random) : null;
-            var cards = changeCards ? new HeroCards(source.Heroes[actor.Id], trial.Shuffle) : null;
+            var cards = changeCards ? new HeroCards(source.Heroes[actor.Id], trial.Shuffle, transfers) : null;
 
             if (playerPlay && !cards.TryConsume(plan.Cards[0].InstanceId,
                 kind == CommandKind.Move ? CardUse.NormalMove : CardUse.Ability))

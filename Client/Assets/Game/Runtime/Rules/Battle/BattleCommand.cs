@@ -135,10 +135,13 @@ namespace Game.Rules
         public BattleOutcome Outcome => State.Outcome;
         public BattlePerformance Performance => State.Performance;
 
-        internal BattleResult(BattleState state, BattlePreview preview)
+        public IReadOnlyList<CardTransfer> Transfers { get; }
+
+        internal BattleResult(BattleState state, BattlePreview preview, IReadOnlyList<CardTransfer> transfers = null)
         {
             State = state;
             Preview = preview;
+            Transfers = transfers ?? Array.Empty<CardTransfer>();
         }
     }
 }

@@ -17,6 +17,9 @@ namespace Game.App
 
         public CellPosition(int x, int y) { X = x; Y = y; }
 
+        internal static CellPosition From(Rules.Cell cell) => new(cell.X, cell.Y);
+        public override string ToString() => $"{(char)('A' + X)}{Y + 1}";
+
         internal Rules.Cell ToCell() => new(X, Y);
     }
 
@@ -43,6 +46,8 @@ namespace Game.App
     public sealed class CombatantStart
     {
         public string Id { get; }
+        public string DefinitionId { get; }
+        public bool IsAlive => Hp > 0;
         public Team Team { get; }
         public CellPosition Position { get; }
         public Facing Facing { get; }
@@ -52,9 +57,10 @@ namespace Game.App
         public int ShieldLimit { get; }
 
         public CombatantStart(string id, Team team, CellPosition position, Facing facing,
-            int maxHp, int hp, int shield, int shieldLimit)
+            int maxHp, int hp, int shield, int shieldLimit, string definitionId = null)
         {
             Id = id;
+            DefinitionId = definitionId ?? id;
             Team = team;
             Position = position;
             Facing = facing;

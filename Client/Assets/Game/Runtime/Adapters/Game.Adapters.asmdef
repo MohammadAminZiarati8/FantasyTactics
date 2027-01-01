@@ -2,6 +2,7 @@
   "name": "Game.Adapters",
   "rootNamespace": "Game.Adapters",
   "references": [
+    "Game.Rules",
     "Game.App"
   ],
   "noEngineReferences": false,

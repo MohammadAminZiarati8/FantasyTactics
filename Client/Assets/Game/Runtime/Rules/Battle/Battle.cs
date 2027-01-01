@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Rules
 {
@@ -32,8 +33,10 @@ namespace Game.Rules
         {
             if (plan.IsValid)
             {
-                State = new BattleState(State, plan);
+                var transfers = new List<CardTransfer>();
+                State = new BattleState(State, plan, transfers);
                 Cancel();
+                return new BattleResult(State, plan, transfers.AsReadOnly());
             }
             return new BattleResult(State, plan);
         }

@@ -20,8 +20,8 @@ namespace Game.Adapters
             this.shieldLimit = shieldLimit;
         }
 
-        internal CombatantStart At(string id, Team team, CellPosition position) =>
-            new(id, team, position, facing, maxHp, hp, shield, shieldLimit);
+        internal CombatantStart At(string id, Team team, CellPosition position, string definitionId = null) =>
+            new(id, team, position, facing, maxHp, hp, shield, shieldLimit, definitionId);
     }
 
     public sealed class CampaignSource : IBattlefieldSource
@@ -48,7 +48,7 @@ namespace Game.Adapters
             for (int i = 0; i < players.Length; ++i)
                 combatants.Add(players[i].Stats.At(players[i].Id, Team.Player, field.Starts[i]));
             foreach (var enemy in field.Initial)
-                combatants.Add(enemyStats(enemy).At(enemy.Id, Team.Enemy, enemy.Position));
+                combatants.Add(enemyStats(enemy).At(enemy.Id, Team.Enemy, enemy.Position, enemy.Unit));
 
             return new BattlefieldDefinition(field.Id, field.LayoutId, campaign.Version,
                 field.Columns, field.Rows, field.Terrain, combatants);

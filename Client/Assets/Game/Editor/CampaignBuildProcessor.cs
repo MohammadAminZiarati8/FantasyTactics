@@ -13,18 +13,18 @@ namespace Game.Editor
 
         public static void Prepare(string assetsPath, Action<string, string> addFile)
         {
-            string source = CampaignFiles.RepositoryPath(assetsPath);
+            string Source(string path) => CampaignFiles.RepositoryPath(assetsPath, path);
             try
             {
-                CampaignContent.Parse(File.ReadAllBytes(source));
-                // Register exactly the validated source file, never the surrounding directory.
-                addFile(source, CampaignFiles.RelativePath);
+                byte[] Read(string path) => File.ReadAllBytes(Source(path));
+                BattleContent.Parse(Read(CampaignFiles.RelativePath), Read(CampaignFiles.CatalogPath),
+                    Read(CampaignFiles.TutorialPath));
+                foreach (string path in CampaignFiles.BattlePaths) addFile(Source(path), path);
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
                                           error is InvalidDataException || error is ArgumentException)
             {
-                throw new BuildFailedException($"Cannot package campaign '{source}' as " +
-                    $"StreamingAssets/{CampaignFiles.RelativePath}: {error.Message}");
+                throw new BuildFailedException($"Cannot package campaign from '{assetsPath}': {error.Message}");
             }
         }
     }

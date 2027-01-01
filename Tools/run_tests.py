@@ -22,6 +22,8 @@ TUTORIAL = RULES + "Tutorial/"
 TESTS = "Client/Assets/Game/Tests/EditMode/Rules/"
 APP = "Client/Assets/Game/Runtime/App/"
 APP_TESTS = "Client/Assets/Game/Tests/EditMode/App/"
+SESSION = APP + "Session/"
+SESSION_TESTS = APP_TESTS + "Session/"
 ADAPTERS = "Client/Assets/Game/Runtime/Adapters/"
 BOOTSTRAP = "Client/Assets/Game/Runtime/Bootstrap/"
 EDITOR = "Client/Assets/Game/Editor/"
@@ -93,9 +95,16 @@ IMPACT = {
     APP_TESTS + "Game.App.Tests.asmdef": {"App", "selector"},
     "DotNet/App/Game.App.csproj": {"App", "selector"},
     APP_PROJECT: {"App", "selector"},
-    "Content/Campaign-Fields.json": {"Campaign", "fields", "progression"} | UNITY,
-    "Content/Battle-Catalog.json": {"Cards"},  # Validate the canonical data through the same Rules API.
-    "Content/Tutorial-Opening.json": {"Tutorial"},
+    "DotNet/Adapters/Game.Adapters.csproj": {"Session", "Cards", "Tutorial", "ContentLoad", "selector"},
+    ADAPTERS + "BattleJson.cs": {"Cards", "Tutorial", "Session", "ContentLoad", "selector"},
+    ADAPTERS + "BattleContent.cs": {"Session", "ContentLoad", "selector"},
+    ADAPTERS + "InMemoryBattleStore.cs": {"Session", "ContentLoad", "selector"},
+    ADAPTERS + "ContentJson.cs": {"Session", "selector"} | UNITY,
+    ADAPTERS + "CampaignContent.cs": {"Session", "selector"} | UNITY,
+    ADAPTERS + "CampaignField.cs": {"Session", "selector"} | UNITY,
+    "Content/Campaign-Fields.json": {"Session", "Campaign", "fields", "progression"} | UNITY,
+    "Content/Battle-Catalog.json": {"Cards", "Session", "ContentLoad"},
+    "Content/Tutorial-Opening.json": {"Tutorial", "Session", "ContentLoad"},
     "Content/Account-Progression.json": {"progression"},
     "Tools/check_fields.py": {"fields"},
     "Tools/check_progression.py": {"progression"},
@@ -104,6 +113,18 @@ IMPACT = {
 
 
 def affected(path):
+    name = path.removesuffix(".meta")
+    if name + "/" == SESSION or (name.startswith(SESSION) and name.endswith(".cs")):
+        return {"Session", "ContentLoad"}
+    if name + "/" == SESSION_TESTS or (name.startswith(SESSION_TESTS) and name.endswith(".cs")):
+        return {"Session"}
+    checks = direct_impact(path)
+    if name.startswith(RULES) and checks != ALL:
+        return checks | {"Session", "ContentLoad"}
+    return checks
+
+
+def direct_impact(path):
     if path.endswith(".meta"):
         path = path[:-5]
         if path + "/" == BATTLE:
@@ -176,6 +197,8 @@ def select(paths):
     checks = set().union(*(affected(p) for p in paths))
     if "*" in checks:
         return ALL
+    if "App" in checks:  # Every session test also carries App.
+        checks.discard("Session")
     if "Board" in checks:  # Both smaller suites are included in Board.
         checks -= {"Movement", "Campaign"}
     return checks
@@ -183,7 +206,7 @@ def select(paths):
 
 def inputs():
     # Track presentation dependencies without reading unrelated art or generated Unity projects.
-    for module in (RULES, BATTLE, COMBAT, CARDS, RANDOMNESS, TURNS, TARGETING, TUTORIAL, TESTS, APP, APP_TESTS,
+    for module in (RULES, BATTLE, COMBAT, CARDS, RANDOMNESS, TURNS, TARGETING, TUTORIAL, TESTS, APP, APP_TESTS, SESSION, SESSION_TESTS,
                    *CONTENT_MODULES, *GRID_MODULES, *INPUT_MODULES):
         yield ROOT / (module.rstrip("/") + ".meta")
     yield ROOT / BUILD_SCENES
@@ -242,11 +265,12 @@ def commands(checks):
     if "*" in checks:
         yield dotnet("FantasyTactics.slnx")
         return
-    rules = checks - {"fields", "progression", "selector", "App"} - UNITY
+    app = checks & {"App", "Session"}
+    rules = checks - {"fields", "progression", "selector"} - app - UNITY
     if rules:
         yield dotnet(PROJECT, rules)
-    if "App" in checks:
-        yield dotnet(APP_PROJECT, ["App"])
+    if app:
+        yield dotnet(APP_PROJECT, app)
 
 
 def main():
